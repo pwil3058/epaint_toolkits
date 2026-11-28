@@ -7,8 +7,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::fixed_denominator_rational_numbers::{
-    AsProportion, IntoProp, NumberConstants, Prop, UFDRNum,
+use crate::{
+    OrderedTriplet,
+    fixed_denominator_rational_numbers::{AsProportion, IntoProp, NumberConstants, Prop, UFDRNum},
 };
 
 use crate::{
@@ -16,8 +17,8 @@ use crate::{
     ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
     hue::{
-        CMYHue, ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets, RGBHue,
-        Sextant, SumChromaCompatibility, angle::Angle,
+        ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets,
+        SumChromaCompatibility, angle::Angle,
     },
     rgb::{IntoRGB, RGB},
 };
@@ -232,27 +233,6 @@ impl RGBConstants for HCV {
     };
 }
 
-fn sum_and_chroma_prop((hue, [red, green, blue]): (Hue, [Prop; 3])) -> (UFDRNum, Prop) {
-    let sum = red + green + blue;
-    let c_prop = match hue {
-        Hue::Primary(RGBHue::Red) => red - blue,
-        Hue::Primary(RGBHue::Green) => green - red,
-        Hue::Primary(RGBHue::Blue) => blue - green,
-        Hue::Secondary(CMYHue::Cyan) => blue - red,
-        Hue::Secondary(CMYHue::Magenta) => red - green,
-        Hue::Secondary(CMYHue::Yellow) => green - blue,
-        Hue::Sextant(sextant_hue) => match sextant_hue.sextant() {
-            Sextant::RedYellow => red - blue,
-            Sextant::RedMagenta => red - green,
-            Sextant::GreenYellow => green - blue,
-            Sextant::GreenCyan => green - red,
-            Sextant::BlueCyan => blue - red,
-            Sextant::BlueMagenta => blue - green,
-        },
-    };
-    (sum, c_prop)
-}
-
 pub trait IntoHCV: Sized + Copy {
     fn into_hcv(self) -> HCV;
 }
@@ -378,18 +358,18 @@ impl IntoProps for HCV {
 impl FromProps for HCV {
     fn from_proportions(props: [Prop; 3]) -> Self {
         if let Ok(hue) = Hue::try_from(props) {
-            let (sum, c_prop) = sum_and_chroma_prop((hue, props));
+            let ordered_triplet = OrderedTriplet::from(props.into_rgb::<Prop>());
             Self {
                 hue: Some(hue),
-                c_prop,
-                sum,
+                c_prop: ordered_triplet.chroma_prop(),
+                sum: ordered_triplet.sum(),
             }
         } else {
             // got here because all props were equal
             Self {
                 hue: None,
                 c_prop: Prop::ZERO,
-                sum: props[0] + props[1] + props[2],
+                sum: props.iter().fold(UFDRNum::ZERO, |sum, p| sum + *p),
             }
         }
     }

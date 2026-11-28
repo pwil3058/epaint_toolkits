@@ -18,11 +18,11 @@ use crate::fixed_denominator_rational_numbers::{
 };
 
 use crate::{
-    Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
-    ScalarAttributeType,
+    Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, OrderedTriplet,
+    RGBConstants, ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
     cmy::ComponentMask,
-    hue::{CMYHue, Hue, HueIfce, RGBHue, Sextant},
+    hue::{Hue, HueIfce},
 };
 
 pub trait IntoRGB {
@@ -180,29 +180,6 @@ impl<T: LightLevel> RGB<T> {
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.0.iter()
     }
-
-    /// Convert to a triplet o `Prop`s in value order.
-    ///
-    /// Example:
-    ///
-    /// ```
-    /// use colour_math::*;
-    ///
-    /// assert_eq!(RGB::<u8>::RED.into_ordered_triplet(), [Prop::ONE, Prop::ZERO, Prop::ZERO]);
-    /// assert_eq!(RGB::<u8>::GREEN.into_ordered_triplet(), [Prop::ONE, Prop::ZERO, Prop::ZERO]);
-    /// assert_eq!(RGB::<u8>::BLUE.into_ordered_triplet(), [Prop::ONE, Prop::ZERO, Prop::ZERO]);
-    /// assert_eq!(RGB::<u8>::YELLOW.into_ordered_triplet(), [Prop::ONE, Prop::ONE, Prop::ZERO]);
-    /// assert_eq!(RGB::<u8>::MAGENTA.into_ordered_triplet(), [Prop::ONE, Prop::ONE, Prop::ZERO]);
-    /// assert_eq!(RGB::<u8>::CYAN.into_ordered_triplet(), [Prop::ONE, Prop::ONE, Prop::ZERO]);
-    /// assert_eq!(RGB::<Prop>::RED_YELLOW.into_ordered_triplet(), [Prop::ONE, Prop::HALF, Prop::ZERO]);
-    /// assert_eq!(RGB::<Prop>::GREEN_CYAN.into_ordered_triplet(), [Prop::ONE, Prop::HALF, Prop::ZERO]);
-    /// ```
-    pub fn into_ordered_triplet(self) -> [Prop; 3] {
-        let mut result = self.into_proportions();
-        result.sort();
-        result.reverse();
-        result
-    }
 }
 
 impl<L: LightLevel> IntoIterator for RGB<L> {
@@ -228,53 +205,15 @@ impl<L: LightLevel + IntoProp> ColourAttributes for RGB<L> {
     }
 
     fn chroma(&self) -> Chroma {
-        if let Ok(hue) = Hue::try_from(self) {
-            let [red, green, blue] = self.into_proportions(); //<[Prop; 3]>::from(*self);
-            let sum = self.sum();
-            match hue {
-                Hue::Primary(RGBHue::Red) => Chroma::from((red - blue, hue, sum)),
-                Hue::Primary(RGBHue::Green) => Chroma::from((green - red, hue, sum)),
-                Hue::Primary(RGBHue::Blue) => Chroma::from((blue - green, hue, sum)),
-                Hue::Secondary(CMYHue::Cyan) => Chroma::from((blue - red, hue, sum)),
-                Hue::Secondary(CMYHue::Magenta) => Chroma::from((red - green, hue, sum)),
-                Hue::Secondary(CMYHue::Yellow) => Chroma::from((green - blue, hue, sum)),
-                Hue::Sextant(sextant_hue) => match sextant_hue.sextant() {
-                    Sextant::RedYellow => Chroma::from((red - blue, hue, sum)),
-                    Sextant::RedMagenta => Chroma::from((red - green, hue, sum)),
-                    Sextant::GreenYellow => Chroma::from((green - blue, hue, sum)),
-                    Sextant::GreenCyan => Chroma::from((green - red, hue, sum)),
-                    Sextant::BlueCyan => Chroma::from((blue - red, hue, sum)),
-                    Sextant::BlueMagenta => Chroma::from((blue - green, hue, sum)),
-                },
-            }
+        if let Some(chroma) = OrderedTriplet::from(*self).chroma() {
+            chroma
         } else {
             Chroma::ZERO
         }
     }
 
     fn chroma_prop(&self) -> Prop {
-        let [red, green, blue] = self.into_proportions(); //<[Prop; 3]>::from(*self);
-        match red.cmp(&green) {
-            Ordering::Greater => match green.cmp(&blue) {
-                Ordering::Greater | Ordering::Equal => red - blue,
-                Ordering::Less => match red.cmp(&blue) {
-                    Ordering::Greater | Ordering::Equal => red - green,
-                    Ordering::Less => blue - green,
-                },
-            },
-            Ordering::Equal => match green.cmp(&blue) {
-                Ordering::Equal => Prop::ZERO,
-                Ordering::Less => blue - green,
-                Ordering::Greater => green - blue,
-            },
-            Ordering::Less => match red.cmp(&blue) {
-                Ordering::Equal | Ordering::Greater => green - blue,
-                Ordering::Less => match green.cmp(&blue) {
-                    Ordering::Greater | Ordering::Equal => green - red,
-                    Ordering::Less => blue - red,
-                },
-            },
-        }
+        OrderedTriplet::from(*self).chroma_prop()
     }
 
     fn sum(&self) -> UFDRNum {
@@ -403,6 +342,7 @@ where
 
 impl<L: LightLevel> From<[L; 3]> for RGB<L> {
     fn from(array: [L; 3]) -> Self {
+        debug_assert!(array.iter().all(|a| *a >= L::ZERO && *a <= L::ONE));
         Self(array)
     }
 }

@@ -16,6 +16,7 @@ pub use crate::{
     hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue, angle::Angle},
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
+    ordered_triplet::*,
     rgb::{IntoRGB, RGB, RGBFrom},
     useful_consts::UsefulFloatConstants,
     // useful_traits::*,

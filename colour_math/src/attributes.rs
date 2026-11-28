@@ -13,8 +13,8 @@ use crate::fixed_denominator_rational_numbers::{
     debug::{AbsDiff, PropDiff},
 };
 
+use crate::HueConstants;
 use crate::hue::{Hue, HueBasics};
-use crate::{HueConstants, RGB};
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Chroma {
@@ -67,25 +67,6 @@ impl Chroma {
 
     pub fn abs_diff(&self, other: &Self) -> Prop {
         self.into_prop().abs_diff(&other.into_prop())
-    }
-
-    /// Calculate `Chroma` proportion
-    ///
-    /// Examples:
-    ///
-    /// ```
-    /// use colour_math::*;
-    ///
-    /// assert_eq!(Chroma::chroma_prop(RGB::<Prop>::RED), Prop::ONE);
-    /// assert_eq!(Chroma::chroma_prop(RGB::<Prop>::CYAN), Prop::ONE);
-    /// //assert_eq!(Chroma::chroma_prop(RGB::<Prop>::CYAN / 2), Prop::HALF);
-    /// //assert_eq!(Chroma::chroma_prop(RGB::<Prop>::RED_YELLOW), Prop::ONE);
-    ///
-    /// ```
-    pub fn chroma_prop(rgb: RGB<Prop>) -> Prop {
-        let [a, b, c] = rgb.into_ordered_triplet();
-        let bc = b - c;
-        (a * a + bc * bc - a * bc).sqrt().into_prop()
     }
 }
 

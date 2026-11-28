@@ -116,6 +116,11 @@ impl OrderedTriplet {
         }
     }
 
+    #[inline]
+    pub fn chroma_prop(self) -> Prop {
+        self[0] - self[2]
+    }
+
     /// Return the our chroma proportion.
     ///
     /// Examples:
@@ -136,7 +141,7 @@ impl OrderedTriplet {
         if self.is_grey() {
             None
         } else {
-            let c_prop = self[0] - self[2];
+            let c_prop = self.chroma_prop();
             match self
                 .sum()
                 .cmp(&(UFDRNum::ONE + ((self[1] - self[2]) / c_prop)))

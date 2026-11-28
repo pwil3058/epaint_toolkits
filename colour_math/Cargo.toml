@@ -14,4 +14,4 @@ serde.workspace = true
 gcd.workspace = true
 
 # crates from my github account
-approximately_equal.workspace = true
+#approximately_equal.workspace = true
