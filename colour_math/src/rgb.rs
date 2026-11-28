@@ -314,32 +314,6 @@ where
     }
 }
 
-// impl PartialOrd for RGB<f64> {
-//     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-//         Some(if self == other {
-//             Ordering::Equal
-//         } else if let Ok(hue) = Hue::try_from(self) {
-//             if let Ok(other_hue) = Hue::try_from(other) {
-//              // This orders via hue from CYAN to CYAN via GREEN, RED, BLUE in that order
-//                match hue.cmp(&other_hue) {
-//                     Ordering::Equal => match self.chroma().cmp(&other.chroma()) {
-//                         Ordering::Equal => self.sum().cmp(&self.sum()),
-//                         order => order,
-//                     },
-//                     order => order,
-//                 }
-//             } else {
-//                 Ordering::Greater
-//             }
-//         } else if Hue::try_from(other).is_ok() {
-//             Ordering::Less
-//         } else {
-//             // No need to look a chroma as it will be zero for both
-//             self.sum().cmp(&other.sum())
-//         })
-//     }
-// }
-
 impl<L: LightLevel> From<[L; 3]> for RGB<L> {
     fn from(array: [L; 3]) -> Self {
         debug_assert!(array.iter().all(|a| *a >= L::ZERO && *a <= L::ONE));
