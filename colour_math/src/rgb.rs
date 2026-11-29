@@ -21,7 +21,7 @@ use crate::{
     Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, OrderedTriplet,
     RGBConstants, ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
-    hue::{Hue, HueIfce},
+    new_hue::*,
 };
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Hash, PartialEq, Eq, Default)]
@@ -204,7 +204,7 @@ impl<T: LightLevel> RGB<T> {
     }
 
     pub fn max_chroma_rgb(&self) -> Option<RGB<T>> {
-        if let Ok(hue) = Hue::try_from(self) {
+        if let Ok(hue) = Hue::try_from(*self) {
             Some(hue.max_chroma_rgb::<T>())
         } else {
             None
@@ -227,7 +227,7 @@ impl<L: LightLevel> IntoIterator for RGB<L> {
 
 impl<L: LightLevel + IntoProp> ColourAttributes for RGB<L> {
     fn hue(&self) -> Option<Hue> {
-        self.try_into().ok()
+        (*self).try_into().ok()
     }
 
     fn family(&self) -> Option<Family> {
@@ -310,41 +310,29 @@ impl<T: LightLevel> IndexMut<usize> for RGB<T> {
 }
 
 // Comparisons
-impl<T: LightLevel> Ord for RGB<T>
-where
-    T: Ord,
-{
-    fn cmp(&self, other: &Self) -> Ordering {
+impl<T: LightLevel> PartialOrd for RGB<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         if self.0 == other.0 {
-            Ordering::Equal
-        } else if let Ok(hue) = Hue::try_from(self) {
-            if let Ok(other_hue) = Hue::try_from(other) {
+            Some(Ordering::Equal)
+        } else if let Ok(hue) = Hue::try_from(*self) {
+            if let Ok(other_hue) = Hue::try_from(*other) {
                 // This orders via hue from CYAN to CYAN via GREEN, RED, BLUE in that order
-                match hue.cmp(&other_hue) {
-                    Ordering::Equal => match self.chroma().cmp(&other.chroma()) {
-                        Ordering::Equal => self.sum().cmp(&self.sum()),
-                        order => order,
+                match hue.partial_cmp(&other_hue).unwrap() {
+                    Ordering::Equal => match self.chroma().partial_cmp(&other.chroma()).unwrap() {
+                        Ordering::Equal => self.sum().partial_cmp(&self.sum()),
+                        order => Some(order),
                     },
-                    order => order,
+                    order => Some(order),
                 }
             } else {
-                Ordering::Greater
+                Some(Ordering::Greater)
             }
-        } else if Hue::try_from(other).is_ok() {
-            Ordering::Less
+        } else if Hue::try_from(*other).is_ok() {
+            Some(Ordering::Less)
         } else {
             // No need to look a chroma as it will be zero for both
-            self.sum().cmp(&other.sum())
+            self.sum().partial_cmp(&other.sum())
         }
-    }
-}
-
-impl<T: LightLevel> PartialOrd for RGB<T>
-where
-    T: Ord + Eq,
-{
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
     }
 }
 

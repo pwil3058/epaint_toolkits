@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use hue::HueIfce;
+// use hue::HueIfce;
 use std::fmt::{Debug, UpperHex};
 
 pub use crate::fixed_denominator_rational_numbers::*;
@@ -13,9 +13,10 @@ pub use crate::{
     //     Unsigned, UnsignedInteger,
     // },
     hcv::*,
-    hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
+    //hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
+    new_hue::*,
     ordered_triplet::*,
     rgb::{ComponentMask, IntoRGB, RGB, RGBFrom},
     useful_consts::UsefulFloatConstants,
@@ -26,7 +27,7 @@ pub mod angle;
 pub mod attributes;
 pub mod fixed_denominator_rational_numbers;
 pub mod hcv;
-pub mod hue;
+// pub mod hue;
 pub mod manipulate;
 pub mod mixing;
 pub mod new_hue;

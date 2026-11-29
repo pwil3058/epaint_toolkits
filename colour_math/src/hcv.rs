@@ -13,12 +13,20 @@ use crate::{
 };
 
 use crate::{
-    Angle, Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
+    Angle,
+    Colour,
+    ColourAttributes,
+    FromProps,
+    HueConstants,
+    IntoProps,
+    LightLevel,
+    RGBConstants,
     ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
-    hue::{
-        ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets, SumChromaCompatibility,
-    },
+    new_hue::*,
+    // hue::{
+    //     ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets, SumChromaCompatibility,
+    // },
     rgb::{IntoRGB, RGB},
 };
 
@@ -30,37 +38,37 @@ pub struct HCV {
 }
 
 impl HCV {
-    pub fn try_new(hue_data: Option<(Hue, Prop)>, sum: UFDRNum) -> Result<Self, Self> {
-        debug_assert!(sum.is_valid_sum());
-        if let Some((hue, c_prop)) = hue_data {
-            debug_assert!(hue.sum_in_chroma_prop_range(sum, c_prop) || c_prop == Prop::ZERO);
-            match hue.try_rgb_ordered_triplet(sum, c_prop) {
-                Some(result) => match result {
-                    Ok(_) => Ok(Self {
-                        hue: Some(hue),
-                        c_prop,
-                        sum,
-                    }),
-                    Err(triplet) => Err(HCV::from_proportions(triplet)),
-                },
-                None => {
-                    debug_assert!(c_prop == Prop::ZERO && sum % 3u8 == UFDRNum::ZERO);
-                    Err(Self {
-                        hue: None,
-                        c_prop: Prop::ZERO,
-                        sum,
-                    })
-                }
-            }
-        } else {
-            debug_assert!(sum % 3u8 == UFDRNum::ZERO);
-            Ok(Self {
-                hue: None,
-                c_prop: Prop::ZERO,
-                sum,
-            })
-        }
-    }
+    // pub fn try_new(hue_data: Option<(Hue, Prop)>, sum: UFDRNum) -> Result<Self, Self> {
+    //     debug_assert!(sum.is_valid_sum());
+    //     if let Some((hue, c_prop)) = hue_data {
+    //         debug_assert!(hue.sum_in_chroma_prop_range(sum, c_prop) || c_prop == Prop::ZERO);
+    //         match hue.try_rgb_ordered_triplet(sum, c_prop) {
+    //             Some(result) => match result {
+    //                 Ok(_) => Ok(Self {
+    //                     hue: Some(hue),
+    //                     c_prop,
+    //                     sum,
+    //                 }),
+    //                 Err(triplet) => Err(HCV::from_proportions(triplet)),
+    //             },
+    //             None => {
+    //                 debug_assert!(c_prop == Prop::ZERO && sum % 3u8 == UFDRNum::ZERO);
+    //                 Err(Self {
+    //                     hue: None,
+    //                     c_prop: Prop::ZERO,
+    //                     sum,
+    //                 })
+    //             }
+    //         }
+    //     } else {
+    //         debug_assert!(sum % 3u8 == UFDRNum::ZERO);
+    //         Ok(Self {
+    //             hue: None,
+    //             c_prop: Prop::ZERO,
+    //             sum,
+    //         })
+    //     }
+    // }
 
     pub(crate) fn new_grey_sum(sum: UFDRNum) -> Self {
         debug_assert!(sum % 3u8 == UFDRNum::ZERO);
@@ -342,10 +350,11 @@ impl Colour for HCV {}
 
 impl IntoProps for HCV {
     fn proportions(self) -> impl Iterator<Item = Prop> {
-        debug_assert!(self.is_valid());
+        // debug_assert!(self.is_valid(), "BAD HCV: {self:?}");
         if let Some(hue) = self.hue {
-            hue.rgb_ordered_triplet(self.sum, self.c_prop)
-                .expect("Invalid Hue")
+            OrderedTriplet::try_from((self.sum, self.c_prop, hue.param))
+                .expect("hue should be valid")
+                .to_rgb_ordered_triplet(hue.sextant)
                 .into_iter()
         } else {
             let value: Prop = (self.sum / 3u8).into_prop();
@@ -356,8 +365,9 @@ impl IntoProps for HCV {
 
 impl FromProps for HCV {
     fn from_proportions(props: [Prop; 3]) -> Self {
-        if let Ok(hue) = Hue::try_from(props) {
-            let ordered_triplet = OrderedTriplet::from(props.into_rgb::<Prop>());
+        let rgb = props.into_rgb::<Prop>();
+        if let Ok(hue) = Hue::try_from(rgb) {
+            let ordered_triplet = OrderedTriplet::from(rgb);
             Self {
                 hue: Some(hue),
                 c_prop: ordered_triplet.chroma_prop(),
@@ -379,15 +389,19 @@ impl Add<Angle> for HCV {
 
     fn add(self, angle: Angle) -> Self {
         if let Some(hue) = self.hue {
+            use HueResult::*;
             let new_hue = hue + angle;
-            if let Some((c_prop, sum)) = new_hue.adjusted_favouring_chroma(self.sum, self.c_prop) {
-                // near enough is good enough
-                match HCV::try_new(Some((new_hue, c_prop)), sum) {
-                    Ok(hcv) => hcv,
-                    Err(hcv) => hcv,
-                }
-            } else {
-                HCV::new_grey_sum(self.sum)
+            match new_hue.adjust_favouring_chroma_prop(self.c_prop, self.sum) {
+                Hued((c_prop, sum)) => HCV {
+                    hue: Some(new_hue),
+                    c_prop,
+                    sum,
+                },
+                Grey((c_prop, sum)) => HCV {
+                    hue: None,
+                    c_prop,
+                    sum,
+                },
             }
         } else {
             self
@@ -400,15 +414,19 @@ impl Sub<Angle> for HCV {
 
     fn sub(self, angle: Angle) -> Self {
         if let Some(hue) = self.hue {
+            use HueResult::*;
             let new_hue = hue - angle;
-            if let Some((c_prop, sum)) = new_hue.adjusted_favouring_chroma(self.sum, self.c_prop) {
-                // near enough is good enough
-                match HCV::try_new(Some((new_hue, c_prop)), sum) {
-                    Ok(hcv) => hcv,
-                    Err(hcv) => hcv,
-                }
-            } else {
-                HCV::new_grey_sum(self.sum)
+            match new_hue.adjust_favouring_chroma_prop(self.c_prop, self.sum) {
+                Hued((c_prop, sum)) => HCV {
+                    hue: Some(new_hue),
+                    c_prop,
+                    sum,
+                },
+                Grey((c_prop, sum)) => HCV {
+                    hue: None,
+                    c_prop,
+                    sum,
+                },
             }
         } else {
             self

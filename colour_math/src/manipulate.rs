@@ -5,9 +5,8 @@ use std::cmp::Ordering;
 use crate::debug::ApproxEq;
 use crate::fixed_denominator_rational_numbers::*;
 use crate::{
-    Angle, ColourAttributes, FromProps, HCV, Hue, IntoHCV, IntoProps, IntoRGB, LightLevel,
-    PropsFrom, RGB, Value,
-    hue::{ColourModificationHelpers, HueBasics},
+    Angle, ColourAttributes, FromProps, HCV, Hue, HueResult, IntoHCV, IntoProps, IntoRGB,
+    LightLevel, PropsFrom, RGB, Value,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -127,14 +126,18 @@ impl ManipulatedColour for HCV {
                 } else {
                     self.sum
                 };
-            if let Some((c_prop, sum)) = hue.adjusted_favouring_chroma(new_sum, new_c_prop) {
-                // near enough is good enough
-                match HCV::try_new(Some((hue, c_prop)), sum) {
-                    Ok(hcv) => hcv,
-                    Err(hcv) => hcv,
-                }
-            } else {
-                HCV::new_grey((new_sum / 3u8).into())
+            use HueResult::*;
+            match hue.adjust_favouring_chroma_prop(new_c_prop, new_sum) {
+                Hued((c_prop, sum)) => HCV {
+                    hue: Some(hue),
+                    c_prop,
+                    sum,
+                },
+                Grey((c_prop, sum)) => HCV {
+                    hue: None,
+                    c_prop,
+                    sum,
+                },
             }
         } else {
             self
@@ -156,14 +159,18 @@ impl ManipulatedColour for HCV {
                 } else {
                     self.sum
                 };
-            if let Some((c_prop, sum)) = hue.adjusted_favouring_chroma(new_sum, new_c_prop) {
-                // near enough is good enough
-                match HCV::try_new(Some((hue, c_prop)), sum) {
-                    Ok(hcv) => hcv,
-                    Err(hcv) => hcv,
-                }
-            } else {
-                HCV::new_grey((new_sum / 3u8).into())
+            use HueResult::*;
+            match hue.adjust_favouring_chroma_prop(new_c_prop, new_sum) {
+                Hued((c_prop, sum)) => HCV {
+                    hue: Some(hue),
+                    c_prop,
+                    sum,
+                },
+                Grey((c_prop, sum)) => HCV {
+                    hue: None,
+                    c_prop,
+                    sum,
+                },
             }
         } else {
             self
@@ -212,21 +219,18 @@ impl ManipulatedColour for HCV {
                         if self.sum == new_sum {
                             Outcome::NoChange
                         } else {
-                            if let Some((c_prop, sum)) =
-                                hue.adjusted_favouring_sum(new_sum, self.c_prop)
-                            {
-                                let hcv = HCV {
+                            use HueResult::*;
+                            match hue.adjust_favouring_sum(new_sum, self.c_prop) {
+                                Hued((sum, c_prop)) => Outcome::Accommodated(HCV {
                                     hue: Some(hue),
                                     c_prop,
                                     sum,
-                                };
-                                debug_assert!(
-                                    hcv.is_valid(),
-                                    "{hcv:?} max {max_sum:?} new {new_sum:?}"
-                                );
-                                Outcome::Accommodated(hcv)
-                            } else {
-                                Outcome::Ok(HCV::new_grey(Value::from(new_sum / 3u64)))
+                                }),
+                                Grey((sum, c_prop)) => Outcome::Accommodated(HCV {
+                                    hue: None,
+                                    c_prop,
+                                    sum,
+                                }),
                             }
                         }
                     }
@@ -330,20 +334,18 @@ impl ManipulatedColour for HCV {
                 .max_chroma_prop_for_sum(self.sum)
                 .expect("sum is hue valid");
             if new_c_prop <= max_c_prop {
-                let (c_prop, sum) = hue.adjusted_favouring_sum(self.sum, new_c_prop).unwrap();
+                let (sum, c_prop) = hue
+                    .adjust_favouring_sum(self.sum, new_c_prop)
+                    .hued()
+                    .expect("chroma is not zero");
                 if c_prop == self.c_prop {
                     Outcome::NoChange
                 } else {
-                    let hcv = HCV {
+                    Outcome::Ok(HCV {
                         hue: Some(hue),
                         c_prop,
                         sum,
-                    };
-                    debug_assert!(
-                        hcv.is_valid(),
-                        "{hcv:?} max {max_c_prop:?} new {new_c_prop:?}"
-                    );
-                    Outcome::Ok(hcv)
+                    })
                 }
             } else {
                 match policy {
@@ -379,18 +381,17 @@ impl ManipulatedColour for HCV {
             match policy {
                 SetScalarPolicy::Accommodate => {
                     let (c_prop, sum) = new_hue
-                        .adjusted_favouring_chroma(self.sum, new_c_prop)
+                        .adjust_favouring_chroma_prop(new_c_prop, self.sum)
+                        .hued()
                         .expect("chroma {new_c_prop:?} is non zero");
                     if c_prop == self.c_prop {
                         Outcome::NoChange
                     } else {
-                        let hcv = HCV {
+                        Outcome::Accommodated(HCV {
                             hue: Some(new_hue),
                             c_prop: new_c_prop,
                             sum: sum,
-                        };
-                        debug_assert!(hcv.is_valid(), "{hcv:?}");
-                        Outcome::Accommodated(hcv)
+                        })
                     }
                 }
                 SetScalarPolicy::Clamp => {
@@ -416,6 +417,7 @@ impl ManipulatedColour for HCV {
     }
 
     fn try_decr_chroma_prop(self, delta: Prop, policy: SetScalarPolicy) -> Outcome<Self> {
+        use HueResult::*;
         let c_prop = if delta <= self.c_prop {
             self.c_prop - delta
         } else {
@@ -429,22 +431,19 @@ impl ManipulatedColour for HCV {
                 match policy {
                     SetScalarPolicy::Reject => Outcome::Rejected,
                     SetScalarPolicy::Clamp => {
-                        if let Some((c_prop, sum)) =
-                            hue.adjusted_favouring_sum(self.sum, Prop::ALMOST_ZERO)
-                        {
-                            if c_prop == self.c_prop {
-                                Outcome::NoChange
-                            } else {
-                                let hcv = HCV {
-                                    hue: Some(hue),
-                                    c_prop,
-                                    sum,
-                                };
-                                debug_assert!(hcv.is_valid());
-                                Outcome::Clamped(hcv)
+                        match hue.adjust_favouring_sum(self.sum, Prop::ALMOST_ZERO) {
+                            Hued((sum, c_prop)) => {
+                                if c_prop == self.c_prop {
+                                    Outcome::NoChange
+                                } else {
+                                    Outcome::Clamped(HCV {
+                                        hue: Some(hue),
+                                        c_prop,
+                                        sum,
+                                    })
+                                }
                             }
-                        } else {
-                            Outcome::Rejected
+                            Grey(_) => Outcome::Rejected,
                         }
                     }
                     SetScalarPolicy::Accommodate => {
@@ -465,33 +464,23 @@ impl ManipulatedColour for HCV {
                     match policy {
                         SetScalarPolicy::Reject => Outcome::Rejected,
                         SetScalarPolicy::Clamp => {
-                            if let Some((c_prop, sum)) =
-                                hue.adjusted_favouring_sum(self.sum, c_prop)
-                            {
-                                let hcv = HCV {
+                            match hue.adjust_favouring_sum(self.sum, c_prop) {
+                                Hued((sum, c_prop)) => Outcome::Clamped(HCV {
                                     hue: Some(hue),
                                     c_prop,
                                     sum,
-                                };
-                                debug_assert!(hcv.is_valid());
-                                Outcome::Clamped(hcv)
-                            } else {
-                                Outcome::Rejected
+                                }),
+                                Grey(_) => Outcome::Rejected,
                             }
                         }
                         SetScalarPolicy::Accommodate => {
-                            if let Some((c_prop, sum)) =
-                                hue.adjusted_favouring_chroma(self.sum, c_prop)
-                            {
-                                let hcv = HCV {
+                            match hue.adjust_favouring_chroma_prop(c_prop, self.sum) {
+                                Hued((c_prop, sum)) => Outcome::Accommodated(HCV {
                                     hue: Some(hue),
                                     c_prop,
                                     sum,
-                                };
-                                debug_assert!(hcv.is_valid());
-                                Outcome::Clamped(hcv)
-                            } else {
-                                Outcome::Rejected
+                                }),
+                                Grey(_) => Outcome::Rejected,
                             }
                         }
                     }
@@ -506,6 +495,7 @@ impl ManipulatedColour for HCV {
         match self.hue_angle() {
             None => None,
             Some(cur_angle) => {
+                use HueResult::*;
                 let new_angle = cur_angle + angle;
                 if new_angle == cur_angle {
                     None
@@ -513,33 +503,23 @@ impl ManipulatedColour for HCV {
                     let hue = Hue::from(new_angle);
                     match policy {
                         SetHuePolicy::FavourChroma => {
-                            if let Some((c_prop, sum)) =
-                                hue.adjusted_favouring_chroma(self.sum, self.c_prop)
-                            {
-                                let hcv = HCV {
+                            match hue.adjust_favouring_chroma_prop(self.c_prop, self.sum) {
+                                Hued((c_prop, sum)) => Some(HCV {
                                     hue: Some(hue),
                                     c_prop,
                                     sum,
-                                };
-                                // debug_assert!(hcv.is_valid(), "Invalid HCV: {hcv:?}");
-                                Some(hcv)
-                            } else {
-                                None
+                                }),
+                                Grey(_) => None,
                             }
                         }
                         SetHuePolicy::FavourValue => {
-                            if let Some((c_prop, sum)) =
-                                hue.adjusted_favouring_sum(self.sum, self.c_prop)
-                            {
-                                let hcv = HCV {
+                            match hue.adjust_favouring_sum(self.sum, self.c_prop) {
+                                Hued((sum, c_prop)) => Some(HCV {
                                     hue: Some(hue),
                                     c_prop,
                                     sum,
-                                };
-                                // debug_assert!(hcv.is_valid(), "Invalid HCV: {hcv:?}");
-                                Some(hcv)
-                            } else {
-                                None
+                                }),
+                                Grey(_) => None,
                             }
                         }
                     }

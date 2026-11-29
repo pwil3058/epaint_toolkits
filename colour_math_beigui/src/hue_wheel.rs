@@ -4,11 +4,8 @@ use std::cmp::Ordering;
 use colour_math::fixed_denominator_rational_numbers::*;
 
 use colour_math::{
-    Angle, Colour, ColourAttributes, HueConstants, LightLevel, RGBConstants, ScalarAttributeType,
-    attributes::Value,
-    hcv::HCV,
-    hue::{Hue, HueIfce},
-    rgb::RGB,
+    Colour, ColourAttributes, HueConstants, LightLevel, RGBConstants, ScalarAttributeType,
+    attributes::Value, hcv::HCV, new_hue::*, rgb::RGB,
 };
 
 use crate::{DrawShapes, Point};

@@ -3,7 +3,7 @@
 use std::{cmp::Ordering, ops::Index};
 
 use crate::fixed_denominator_rational_numbers::self::*;
-use crate::{Chroma, IntoProp, IntoProps, LightLevel, Prop, RGB, UFDRNum};
+use crate::{Chroma, IntoProp, IntoProps, LightLevel, Prop, RGB, Sextant, UFDRNum};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct OrderedTriplet([Prop; 3]);
@@ -150,6 +150,17 @@ impl OrderedTriplet {
                 Ordering::Equal => Some(Chroma::Neither(c_prop)),
                 Ordering::Greater => Some(Chroma::Tint(c_prop)),
             }
+        }
+    }
+
+    pub fn to_rgb_ordered_triplet(self, sextant: Sextant) -> [Prop; 3] {
+        match sextant {
+            Sextant::BlueGreen => [self[2], self[1], self[0]],
+            Sextant::BlueRed => [self[1], self[2], self[0]],
+            Sextant::RedBlue => [self[0], self[2], self[1]],
+            Sextant::RedGreen => [self[0], self[1], self[2]],
+            Sextant::GreenRed => [self[1], self[0], self[2]],
+            Sextant::GreenBlue => [self[2], self[0], self[1]],
         }
     }
 }

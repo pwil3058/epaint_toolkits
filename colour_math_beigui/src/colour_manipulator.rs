@@ -6,8 +6,8 @@ use colour_math::{
     Colour, ColourAttributes, HueConstants, LightLevel,
     angle::Angle,
     hcv::HCV,
-    hue::Hue,
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
+    new_hue::Hue,
     rgb::{IntoRGB, RGB},
 };
 

@@ -4,7 +4,7 @@ use crate::fixed_denominator_rational_numbers::{self::*, debug::ApproxEq};
 
 use crate::{
     ColourAttributes, HueConstants, IntoProp, ManipulatedColour, RGBConstants, angle::*,
-    attributes::Chroma, hcv::*, hue::Hue, rgb::RGB,
+    attributes::Chroma, hcv::*, new_hue::Hue, rgb::RGB,
 };
 
 use crate::Outcome::NoChange;

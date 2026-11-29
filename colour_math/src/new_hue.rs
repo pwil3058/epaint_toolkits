@@ -1,9 +1,17 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use std::{cmp::Ordering, fmt::Debug};
+use std::{
+    cmp::Ordering,
+    fmt::Debug,
+    ops::{Add, Sub},
+};
+
+use serde::{Deserialize, Serialize};
 
 use crate::fixed_denominator_rational_numbers::{self::*, debug::*};
-use crate::{Angle, Chroma, Family, HueConstants, LightLevel, RGB, Warmth, ordered_triplet::*};
+use crate::{
+    Angle, Chroma, Family, HCV, HueConstants, IntoRGB, LightLevel, RGB, Warmth, ordered_triplet::*,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum HueResult<T: Sized + Clone + Copy + PartialEq + Eq + Debug> {
@@ -12,10 +20,17 @@ pub enum HueResult<T: Sized + Clone + Copy + PartialEq + Eq + Debug> {
 }
 
 impl<T: Sized + Clone + Copy + PartialEq + Eq + Debug> HueResult<T> {
-    fn hued(&self) -> Result<T, &'static str> {
+    pub fn hued(&self) -> Result<T, &'static str> {
         match self {
             Self::Hued(t) => Ok(*t),
             Self::Grey(_) => Err("attempt to get hued value from grey"),
+        }
+    }
+
+    pub fn grey(&self) -> Result<T, &'static str> {
+        match self {
+            Self::Grey(t) => Ok(*t),
+            Self::Hued(_) => Err("attempt to get grey value from hued"),
         }
     }
 }
@@ -35,34 +50,34 @@ impl<T: Sized + Clone + Copy + PartialEq + Eq + Debug + ApproxEq> ApproxEq for H
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 // NB. These are in ascending order in agreement with Hue angle. So don't mess with them.
 pub enum Sextant {
     BlueGreen,
     BlueRed,
     RedBlue,
+    #[default]
     RedGreen,
     GreenRed,
     GreenBlue,
 }
 
-impl<L: LightLevel + Ord> TryFrom<RGB<L>> for Sextant {
+impl<L: LightLevel> TryFrom<RGB<L>> for Sextant {
     type Error = &'static str;
 
     fn try_from(rgb: RGB<L>) -> Result<Self, Self::Error> {
-        println!("RGB: {rgb:?}");
         use Sextant::*;
-        match rgb.red().cmp(&rgb.green()) {
-            Ordering::Equal => match rgb.red().cmp(&rgb.blue()) {
+        match rgb.red().partial_cmp(&rgb.green()).unwrap() {
+            Ordering::Equal => match rgb.red().partial_cmp(&rgb.blue()).unwrap() {
                 Ordering::Equal => Err("grey"),    // R == G == B
                 Ordering::Less => Ok(BlueRed),     // B > R == G - Blue
                 Ordering::Greater => Ok(RedGreen), // R == G > B - Yellow
             },
-            Ordering::Less => match rgb.red().cmp(&rgb.blue()) {
+            Ordering::Less => match rgb.red().partial_cmp(&rgb.blue()).unwrap() {
                 Ordering::Equal => Ok(GreenBlue), // G > R == B - Green
                 Ordering::Less => {
                     // G > R && B > R
-                    match rgb.green().cmp(&rgb.blue()) {
+                    match rgb.green().partial_cmp(&rgb.blue()).unwrap() {
                         Ordering::Equal => Ok(GreenBlue),   // G == B > R - Cyan
                         Ordering::Less => Ok(BlueGreen),    // B > G > R - BG
                         Ordering::Greater => Ok(GreenBlue), // G > B > R - GB
@@ -70,12 +85,12 @@ impl<L: LightLevel + Ord> TryFrom<RGB<L>> for Sextant {
                 }
                 Ordering::Greater => Ok(GreenRed), // G > R > B - GR
             },
-            Ordering::Greater => match rgb.red().cmp(&rgb.blue()) {
+            Ordering::Greater => match rgb.red().partial_cmp(&rgb.blue()).unwrap() {
                 Ordering::Equal => Ok(RedBlue), // R == B > G - Magenta
                 Ordering::Less => Ok(BlueRed),  // B > R > G - BR
                 Ordering::Greater => {
                     // R > G && R > B
-                    match rgb.green().cmp(&rgb.blue()) {
+                    match rgb.green().partial_cmp(&rgb.blue()).unwrap() {
                         Ordering::Equal => Ok(RedBlue),    // R > G == B - Red
                         Ordering::Less => Ok(RedBlue),     // R > B > G - RB
                         Ordering::Greater => Ok(RedGreen), // R > G > B - RG
@@ -86,7 +101,7 @@ impl<L: LightLevel + Ord> TryFrom<RGB<L>> for Sextant {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Default, Clone, Copy, Deserialize, Serialize)]
 pub struct Hue {
     pub sextant: Sextant,
     pub param: Prop,
@@ -209,7 +224,7 @@ impl PartialOrd for Hue {
     }
 }
 
-impl<L: LightLevel + Ord> TryFrom<RGB<L>> for Hue {
+impl<L: LightLevel> TryFrom<RGB<L>> for Hue {
     type Error = &'static str;
 
     /// Try to convert a `Hue` from an `RGB`. Fails if RGB is a grey.
@@ -328,6 +343,18 @@ impl Hue {
                     Family::Magentas
                 }
             }
+        }
+    }
+
+    pub fn max_chroma_rgb<T: LightLevel>(&self) -> RGB<T> {
+        self.max_chroma_hcv().into_rgb::<T>()
+    }
+
+    pub fn max_chroma_hcv(&self) -> HCV {
+        HCV {
+            hue: Some(*self),
+            c_prop: Prop::ONE,
+            sum: self.sum_for_max_chroma(),
         }
     }
 
@@ -466,7 +493,7 @@ impl Hue {
         }
     }
 
-    pub fn adjust_preferencing_chroma_prop(
+    pub fn adjust_favouring_chroma_prop(
         &self,
         c_prop: Prop,
         sum: UFDRNum,
@@ -479,11 +506,7 @@ impl Hue {
         }
     }
 
-    pub fn adjust_preferencing_sum(
-        &self,
-        sum: UFDRNum,
-        c_prop: Prop,
-    ) -> HueResult<(Prop, UFDRNum)> {
+    pub fn adjust_favouring_sum(&self, sum: UFDRNum, c_prop: Prop) -> HueResult<(UFDRNum, Prop)> {
         use HueResult::*;
         debug_assert!(sum.is_valid_sum());
         if let Some(max_c_prop) = self.max_chroma_prop_for_sum(sum)
@@ -494,9 +517,134 @@ impl Hue {
                 .adjusted_sum(sum, c_prop)
                 .hued()
                 .expect("c_prop is non zero");
-            Hued((c_prop, sum))
+            Hued((sum, c_prop))
         } else {
-            Grey((c_prop, sum.as_valid_grey_sum()))
+            Grey((sum.as_valid_grey_sum(), c_prop))
         }
+    }
+}
+
+impl Hue {
+    pub fn rgb_ordered_triplet(&self, sum: UFDRNum, c_prop: Prop) -> Option<[Prop; 3]> {
+        match OrderedTriplet::try_from((sum, c_prop, self.param)) {
+            Ok(ordered_triplet) => Some(ordered_triplet.to_rgb_ordered_triplet(self.sextant)),
+            Err(_) => None,
+        }
+    }
+
+    // fn try_rgb_ordered_triplet(
+    //     &self,
+    //     sum: UFDRNum,
+    //     c_prop: Prop,
+    // ) -> Option<Result<[Prop; 3], [Prop; 3]>> {
+    //     match self.try_ordered_triplet(sum, c_prop)? {
+    //         Ok(triplet) => {
+    //             debug_assert!(Self::has_valid_value_order(&triplet));
+    //             Some(Ok(self.triplet_to_rgb_order(&triplet)))
+    //         }
+    //         Err(triplet) => Some(Err(self.triplet_to_rgb_order(&triplet))),
+    //     }
+    // }
+}
+
+impl Hue {
+    pub fn sum_in_chroma_prop_range(&self, sum: UFDRNum, c_prop: Prop) -> bool {
+        if let Some((min_sum, max_sum)) = self.sum_range_for_chroma_prop(c_prop) {
+            sum >= min_sum && sum <= max_sum
+        } else {
+            false
+        }
+    }
+
+    pub fn sum_and_chroma_prop_are_compatible(&self, sum: UFDRNum, c_prop: Prop) -> bool {
+        if let Some((min_sum, max_sum)) = self.sum_range_for_chroma_prop(c_prop) {
+            sum >= min_sum
+                && sum <= max_sum
+                && (sum - self.sum_for_max_chroma() * c_prop) % 3u8 == UFDRNum::ZERO
+        } else {
+            false
+        }
+    }
+}
+
+impl From<Angle> for Hue {
+    fn from(angle: Angle) -> Self {
+        match angle {
+            Angle::RED => Hue::RED,
+            Angle::GREEN => Hue::GREEN,
+            Angle::BLUE => Hue::BLUE,
+            Angle::CYAN => Hue::CYAN,
+            Angle::MAGENTA => Hue::MAGENTA,
+            Angle::YELLOW => Hue::YELLOW,
+            Angle::BLUE_CYAN => Hue::BLUE_CYAN,
+            Angle::BLUE_MAGENTA => Hue::BLUE_MAGENTA,
+            Angle::RED_MAGENTA => Hue::RED_MAGENTA,
+            Angle::RED_YELLOW => Hue::RED_YELLOW,
+            Angle::GREEN_YELLOW => Hue::GREEN_YELLOW,
+            Angle::GREEN_CYAN => Hue::GREEN_CYAN,
+            _ => {
+                fn f(angle: Angle) -> Prop {
+                    (angle.sin() / (Angle::GREEN - angle).sin()).into_prop()
+                }
+                if angle >= Angle::RED {
+                    if angle < Angle::YELLOW {
+                        Hue {
+                            sextant: Sextant::RedGreen,
+                            param: f(angle),
+                        }
+                        // Hue::Sextant(SextantHue(Sextant::RedYellow, f(angle)))
+                    } else if angle < Angle::GREEN {
+                        Hue {
+                            sextant: Sextant::GreenRed,
+                            param: f(Angle::GREEN - angle),
+                        } // Hue::Sextant(SextantHue(Sextant::GreenYellow, f(Angle::GREEN - angle)))
+                    } else {
+                        Hue {
+                            sextant: Sextant::GreenBlue,
+                            param: f(angle - Angle::GREEN),
+                        } // Hue::Sextant(SextantHue(Sextant::GreenCyan, f(angle - Angle::GREEN)))
+                    }
+                } else if angle > Angle::MAGENTA {
+                    Hue {
+                        sextant: Sextant::RedBlue,
+                        param: f(-angle),
+                    } // Hue::Sextant(SextantHue(Sextant::RedMagenta, f(-angle)))
+                } else if angle > Angle::BLUE {
+                    Hue {
+                        sextant: Sextant::BlueRed,
+                        param: f(Angle::GREEN + angle),
+                    } // Hue::Sextant(SextantHue(Sextant::BlueMagenta, f(Angle::GREEN + angle)))
+                } else {
+                    Hue {
+                        sextant: Sextant::BlueGreen,
+                        param: f(-angle - Angle::GREEN),
+                    } // Hue::Sextant(SextantHue(Sextant::BlueCyan, f(-angle - Angle::GREEN)))
+                }
+            }
+        }
+    }
+}
+
+impl Sub for Hue {
+    type Output = Angle;
+
+    fn sub(self, other: Self) -> Angle {
+        self.angle().sub(other.angle())
+    }
+}
+
+impl Add<Angle> for Hue {
+    type Output = Self;
+
+    fn add(self, angle: Angle) -> Self {
+        Hue::from(self.angle().add(angle))
+    }
+}
+
+impl Sub<Angle> for Hue {
+    type Output = Self;
+
+    fn sub(self, angle: Angle) -> Self {
+        Hue::from(self.angle().sub(angle))
     }
 }
