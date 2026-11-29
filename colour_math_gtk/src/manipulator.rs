@@ -13,8 +13,7 @@ use gtk3_ext::{
 };
 
 use colour_math::{
-    IntoRGB, LightLevel, RGB, Value, fixed_denominator_rational_numbers::*, hcv::HCV,
-    hue::angle::Angle,
+    IntoRGB, LightLevel, RGB, Value, angle::Angle, fixed_denominator_rational_numbers::*, hcv::HCV,
 };
 use colour_math_beigui::{ColourManipulator, DeltaSize};
 use colour_math_cairo::Point;

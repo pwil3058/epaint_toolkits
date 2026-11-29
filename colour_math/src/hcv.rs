@@ -13,12 +13,11 @@ use crate::{
 };
 
 use crate::{
-    Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
+    Angle, Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
     ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
     hue::{
-        ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets,
-        SumChromaCompatibility, angle::Angle,
+        ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets, SumChromaCompatibility,
     },
     rgb::{IntoRGB, RGB},
 };

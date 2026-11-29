@@ -9,10 +9,10 @@ use std::{
 use crate::fixed_denominator_rational_numbers::*;
 
 use crate::{
-    LightLevel,
+    Angle, LightLevel,
     attributes::{Chroma, Family, Warmth},
     hcv::HCV,
-    hue::{self::*, angle::Angle},
+    hue::*,
     rgb::{IntoRGB, RGB},
 };
 

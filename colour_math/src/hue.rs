@@ -9,7 +9,6 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-pub mod angle;
 pub mod cmy_hue;
 pub mod rgb_hue;
 pub mod sextant_hue;
@@ -18,10 +17,9 @@ pub mod traits;
 use crate::fixed_denominator_rational_numbers::{self::*, debug::*};
 
 use crate::{
-    HueConstants, IntoProps, LightLevel,
+    Angle, HueConstants, IntoProps, LightLevel,
     attributes::{Chroma, Family, Warmth},
     hcv::HCV,
-    hue::angle::Angle,
     rgb::RGB,
 };
 

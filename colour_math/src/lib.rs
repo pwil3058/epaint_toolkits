@@ -6,13 +6,14 @@ use std::fmt::{Debug, UpperHex};
 pub use crate::fixed_denominator_rational_numbers::*;
 
 pub use crate::{
+    angle::*,
     attributes::{Chroma, Family, Greyness, ScalarAttribute, ScalarAttributeType, Value, Warmth},
     // fixed_denominator_rational_numbers::{
     //     debug, FDRNum, Float, IntoProp, NumberConstants, Prop, Signed, SignedInteger, UFDRNum,
     //     Unsigned, UnsignedInteger,
     // },
     hcv::*,
-    hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue, angle::Angle},
+    hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
     ordered_triplet::*,
@@ -21,6 +22,7 @@ pub use crate::{
     // useful_traits::*,
 };
 
+pub mod angle;
 pub mod attributes;
 pub mod fixed_denominator_rational_numbers;
 pub mod hcv;

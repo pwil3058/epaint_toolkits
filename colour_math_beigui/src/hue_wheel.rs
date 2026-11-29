@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use colour_math::fixed_denominator_rational_numbers::*;
 
 use colour_math::{
-    Colour, ColourAttributes, HueConstants, LightLevel, RGBConstants, ScalarAttributeType,
+    Angle, Colour, ColourAttributes, HueConstants, LightLevel, RGBConstants, ScalarAttributeType,
     attributes::Value,
     hcv::HCV,
     hue::{Hue, HueIfce},

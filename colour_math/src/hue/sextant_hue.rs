@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 use crate::fixed_denominator_rational_numbers::{self::*, debug::*};
 
 use crate::{
-    HueConstants,
+    Angle,
     attributes::{Chroma, Family, Warmth},
-    hue::{self::*, angle::Angle},
+    hue::self::*,
 };
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize, PartialOrd, Ord)]

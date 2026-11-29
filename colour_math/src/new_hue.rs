@@ -217,7 +217,7 @@ impl<L: LightLevel + Ord> TryFrom<RGB<L>> for Hue {
     /// Examples:
     ///
     /// ```
-    /// use colour_math::{new_hue::*, hue::angle::*, HueConstants, RGB};
+    /// use colour_math::{new_hue::*, angle::*, HueConstants, RGB};
     /// use colour_math::fixed_denominator_rational_numbers::*;
     ///
     /// assert_eq!(Hue::try_from(RGB::<Prop>::RED), Ok(Hue::RED));
@@ -248,7 +248,7 @@ impl Hue {
     /// Examples:
     ///
     /// ```
-    /// use colour_math::{new_hue::*, hue::angle::*, HueConstants, debug::*};
+    /// use colour_math::{new_hue::*, angle::*, HueConstants, debug::*};
     /// use approximately_equal::*;
     ///
     /// assert_eq!(Hue::RED.angle(), Angle::RED);

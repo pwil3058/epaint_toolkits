@@ -4,9 +4,9 @@ use colour_math::fixed_denominator_rational_numbers::*;
 
 use colour_math::{
     Colour, ColourAttributes, HueConstants, LightLevel,
+    angle::Angle,
     hcv::HCV,
     hue::Hue,
-    hue::angle::Angle,
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     rgb::{IntoRGB, RGB},
 };
