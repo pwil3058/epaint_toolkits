@@ -3,7 +3,7 @@ use std::{
     cmp::Ordering,
     convert::TryInto,
     convert::{From, TryFrom},
-    ops::{Div, DivAssign, Mul, MulAssign},
+    ops::{Deref, Div, DivAssign, Mul, MulAssign},
     ops::{Index, IndexMut},
     str::FromStr,
     sync::LazyLock,
@@ -21,9 +21,43 @@ use crate::{
     Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, OrderedTriplet,
     RGBConstants, ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
-    cmy::ComponentMask,
     hue::{Hue, HueIfce},
 };
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, Hash, PartialEq, Eq, Default)]
+pub struct ComponentMask(pub u8);
+
+impl Deref for ComponentMask {
+    type Target = u8;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl ComponentMask {
+    pub fn is_valid(self) -> bool {
+        (self.0 & (u8::MAX - 7)) == 0
+    }
+
+    pub fn intersection(self, other: ComponentMask) -> Self {
+        ComponentMask(self.0 & other.0)
+    }
+
+    pub fn count(self) -> u32 {
+        self.count_ones()
+    }
+
+    pub fn indices(self) -> Vec<usize> {
+        let mut indices = vec![];
+        for i in 0..3 {
+            if 1 << i & self.0 != 0 {
+                indices.push(i);
+            }
+        }
+        indices
+    }
+}
 
 pub trait IntoRGB {
     fn into_rgb<L: LightLevel>(self) -> RGB<L>;

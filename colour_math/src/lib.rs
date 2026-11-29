@@ -7,7 +7,6 @@ pub use crate::fixed_denominator_rational_numbers::*;
 
 pub use crate::{
     attributes::{Chroma, Family, Greyness, ScalarAttribute, ScalarAttributeType, Value, Warmth},
-    cmy::{CMY, ComponentMask, IntoCMY},
     // fixed_denominator_rational_numbers::{
     //     debug, FDRNum, Float, IntoProp, NumberConstants, Prop, Signed, SignedInteger, UFDRNum,
     //     Unsigned, UnsignedInteger,
@@ -17,13 +16,12 @@ pub use crate::{
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
     ordered_triplet::*,
-    rgb::{IntoRGB, RGB, RGBFrom},
+    rgb::{ComponentMask, IntoRGB, RGB, RGBFrom},
     useful_consts::UsefulFloatConstants,
     // useful_traits::*,
 };
 
 pub mod attributes;
-pub mod cmy;
 pub mod fixed_denominator_rational_numbers;
 pub mod hcv;
 pub mod hue;
@@ -222,7 +220,7 @@ pub trait ColourAttributes {
     }
 }
 
-pub trait Colour: Sized + Copy + ColourAttributes + IntoRGB + IntoHCV + IntoCMY {
+pub trait Colour: Sized + Copy + ColourAttributes + IntoRGB + IntoHCV {
     fn pango_string(&self) -> String {
         let rgb = self.into_rgb::<u8>();
         format!("#{:02X}{:02X}{:02X}", rgb.0[0], rgb.0[1], rgb.0[2])
