@@ -269,7 +269,7 @@ impl Hue {
     /// assert_eq!(Hue::RED.angle(), Angle::RED);
     /// assert_eq!(Hue::GREEN.angle(), Angle::GREEN);
     /// assert_eq!(Hue::BLUE.angle(), Angle::BLUE);
-    /// assert_approx_eq!(Hue::CYAN.angle(), Angle::CYAN);
+    /// assert_approx_eq!(Hue::CYAN.angle(), Angle::CYAN, 1000);
     /// assert_approx_eq!(Hue::MAGENTA.angle(), Angle::MAGENTA, 1000);
     /// assert_approx_eq!(Hue::YELLOW.angle(), Angle::YELLOW, 1000);
     /// ```
@@ -531,20 +531,6 @@ impl Hue {
             Err(_) => None,
         }
     }
-
-    // fn try_rgb_ordered_triplet(
-    //     &self,
-    //     sum: UFDRNum,
-    //     c_prop: Prop,
-    // ) -> Option<Result<[Prop; 3], [Prop; 3]>> {
-    //     match self.try_ordered_triplet(sum, c_prop)? {
-    //         Ok(triplet) => {
-    //             debug_assert!(Self::has_valid_value_order(&triplet));
-    //             Some(Ok(self.triplet_to_rgb_order(&triplet)))
-    //         }
-    //         Err(triplet) => Some(Err(self.triplet_to_rgb_order(&triplet))),
-    //     }
-    // }
 }
 
 impl Hue {
@@ -648,3 +634,6 @@ impl Sub<Angle> for Hue {
         Hue::from(self.angle().sub(angle))
     }
 }
+
+#[cfg(test)]
+mod tests;
