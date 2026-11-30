@@ -7,8 +7,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::fixed_denominator_rational_numbers::*;
 use crate::HueConstants;
+use crate::fixed_denominator_rational_numbers::*;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub struct Angle(i64);
@@ -38,12 +38,17 @@ impl Angle {
         self >= Self::MIN && self < Self::MAX
     }
 
+    pub fn abs(self) -> Self {
+        if self.0 < 0 { Self(self.0.neg()) } else { self }
+    }
+
     pub fn abs_diff(&self, other: &Self) -> Self {
         match self.0.cmp(&other.0) {
             Ordering::Equal => Self(0),
             Ordering::Greater => *self - *other,
             Ordering::Less => *other - *self,
         }
+        .abs()
     }
 
     pub fn approx_eq(&self, other: &Self, acceptable_rounding_error: Option<u64>) -> bool {
