@@ -572,7 +572,7 @@ impl ColourAttributeDisplayIfce for WarmthCAD {
     }
 
     fn attr_value(&self) -> Option<Prop> {
-        self.warmth.map(|warmth| warmth.into())
+        self.warmth.map(|warmth| warmth.into_prop())
     }
 
     fn attr_value_fg_colour(&self) -> HCV {
@@ -590,7 +590,8 @@ impl ColourAttributeDisplayIfce for WarmthCAD {
     }
 
     fn attr_target_value(&self) -> Option<Prop> {
-        self.target_warmth.map(|target_warmth| target_warmth.into())
+        self.target_warmth
+            .map(|target_warmth| target_warmth.into_prop())
     }
 
     fn attr_target_value_fg_colour(&self) -> HCV {

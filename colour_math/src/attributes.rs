@@ -9,7 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::fixed_denominator_rational_numbers::{
-    AsProportion, FDRNum, FromProp, IntoProp, Prop, UFDRNum,
+    AsProportion, FromProp, IntoProp, NumberConstants, Prop, UFDRNum,
     debug::{AbsDiff, PropDiff},
 };
 
@@ -21,6 +21,17 @@ pub enum Chroma {
     Shade(Prop),
     Tint(Prop),
     Neither(Prop),
+}
+
+impl Deref for Chroma {
+    type Target = Prop;
+
+    fn deref(&self) -> &Prop {
+        use Chroma::*;
+        match self {
+            Shade(proportion) | Tint(proportion) | Neither(proportion) => &proportion,
+        }
+    }
 }
 
 impl Chroma {
@@ -70,24 +81,30 @@ impl Chroma {
     }
 }
 
-impl From<Chroma> for Prop {
-    fn from(chroma: Chroma) -> Prop {
-        use Chroma::*;
-        match chroma {
-            Shade(proportion) | Tint(proportion) | Neither(proportion) => proportion,
-        }
-    }
-}
-
 impl IntoProp for Chroma {
     fn into_prop(self) -> Prop {
-        self.into()
+        *self
     }
 }
 
 impl Default for Chroma {
     fn default() -> Self {
         Self::ZERO
+    }
+}
+
+impl From<(Prop, Param, UFDRNum)> for Chroma {
+    fn from((prop, param, sum): (Prop, Param, UFDRNum)) -> Self {
+        debug_assert!(sum.is_valid_sum());
+        match prop {
+            Prop::ZERO => Chroma::ZERO,
+            Prop::ONE => Chroma::ONE,
+            prop => match sum.cmp(&(UFDRNum::ONE + *param)) {
+                Ordering::Greater => Self::Tint(prop),
+                Ordering::Less => Self::Shade(prop),
+                Ordering::Equal => Self::Neither(prop),
+            },
+        }
     }
 }
 
@@ -160,6 +177,17 @@ pub enum Greyness {
     Neither(Prop),
 }
 
+impl Deref for Greyness {
+    type Target = Prop;
+
+    fn deref(&self) -> &Prop {
+        use Greyness::*;
+        match self {
+            Shade(proportion) | Tint(proportion) | Neither(proportion) => &proportion,
+        }
+    }
+}
+
 impl Greyness {
     pub const ZERO: Self = Self::Neither(Prop::ZERO);
     pub const ONE: Self = Self::Neither(Prop::ONE);
@@ -185,18 +213,9 @@ impl Greyness {
     }
 }
 
-impl From<Greyness> for Prop {
-    fn from(greyness: Greyness) -> Prop {
-        use Greyness::*;
-        match greyness {
-            Shade(proportion) | Tint(proportion) | Neither(proportion) => proportion,
-        }
-    }
-}
-
 impl IntoProp for Greyness {
     fn into_prop(self) -> Prop {
-        self.into()
+        *self
     }
 }
 
@@ -266,33 +285,37 @@ impl From<Chroma> for Greyness {
 #[derive(
     Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default, Debug,
 )]
-pub struct Warmth(pub(crate) u64);
+pub struct Warmth(pub(crate) Prop);
+
+impl Deref for Warmth {
+    type Target = Prop;
+
+    fn deref(&self) -> &Prop {
+        &self.0
+    }
+}
 
 impl Warmth {
-    pub const ZERO: Self = Self(0);
+    pub const ZERO: Self = Self(Prop::ZERO);
 
-    pub const ONE_SIXTH: Self = Self(u64::MAX / 6);
+    pub const ONE_SIXTH: Self = Self(Prop(u64::MAX / 6));
 
-    pub const ONE_THIRD: Self = Self(u64::MAX / 3);
+    pub const ONE_THIRD: Self = Self(Prop(u64::MAX / 3));
 
-    pub const HALF: Self = Self(u64::MAX / 2);
+    pub const HALF: Self = Self(Prop::HALF);
 
-    pub const TWO_THIRDS: Self = Self(u64::MAX / 3 * 2);
+    pub const TWO_THIRDS: Self = Self(Prop(u64::MAX / 3 * 2));
 
-    pub const FIVE_SIXTHS: Self = Self(u64::MAX / 6 * 5);
+    pub const FIVE_SIXTHS: Self = Self(Prop(u64::MAX / 6 * 5));
 
-    pub const ONE: Self = Self(u64::MAX);
+    pub const ONE: Self = Self(Prop::ONE);
 
     pub fn calculate_monochrome(value: Value) -> Self {
-        ((Prop::ONE - value.into_prop()) / 2_u32).into()
+        Self((Prop::ONE - value.into_prop()) / 2_u32)
     }
 
     pub fn abs_diff(&self, other: &Self) -> Warmth {
-        match self.cmp(other) {
-            Ordering::Greater => Warmth(self.0 - other.0),
-            Ordering::Less => Warmth(other.0 - self.0),
-            Ordering::Equal => Warmth(0),
-        }
+        Self(self.into_prop().abs_diff(&other.into_prop()))
     }
 }
 
@@ -315,7 +338,7 @@ impl Mul<Prop> for Warmth {
     type Output = Self;
 
     fn mul(self, rhs: Prop) -> Self::Output {
-        Self(((self.0 as u128 * rhs.0 as u128) / u64::MAX as u128) as u64)
+        Self(*self * rhs)
     }
 }
 
@@ -324,7 +347,7 @@ impl Sub for Warmth {
 
     fn sub(self, rhs: Self) -> Self::Output {
         debug_assert!(rhs <= self);
-        Self(self.0 - rhs.0)
+        Self(*self - *rhs)
     }
 }
 
@@ -333,7 +356,7 @@ impl Add for Warmth {
 
     fn add(self, rhs: Self) -> Self::Output {
         debug_assert!(Self::ONE.0 - self.0 >= rhs.0);
-        Self(self.0 + rhs.0)
+        Self((*self + *rhs).into_prop())
     }
 }
 
@@ -343,44 +366,17 @@ impl PropDiff for Warmth {
     }
 }
 
-impl From<Prop> for Warmth {
-    fn from(prop: Prop) -> Self {
-        Self(prop.0)
-    }
-}
-
-impl From<Warmth> for Prop {
-    fn from(warmth: Warmth) -> Self {
-        Self(warmth.0)
+impl FromProp for Warmth {
+    fn from_prop(prop: Prop) -> Self {
+        Self(prop)
     }
 }
 
 impl IntoProp for Warmth {
     fn into_prop(self) -> Prop {
-        Prop(self.0)
+        *self
     }
 }
-
-macro_rules! impl_to_from_number {
-    ($number:ty, $core:ty, $proportion:ty) => {
-        impl From<$number> for $proportion {
-            // #[allow(unused_comparisons)]
-            fn from(arg: $number) -> Self {
-                debug_assert!((0..=u64::MAX as $core).contains(&arg.0)); //.0 >= 0 && arg.0 <= u64::MAX as $core);
-                Self(arg.0 as u64)
-            }
-        }
-
-        impl From<$proportion> for $number {
-            fn from(arg: $proportion) -> Self {
-                Self(arg.0 as $core)
-            }
-        }
-    };
-}
-
-impl_to_from_number!(UFDRNum, u128, Warmth);
-impl_to_from_number!(FDRNum, i128, Warmth);
 
 #[derive(
     Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default, Debug,

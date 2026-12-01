@@ -176,7 +176,7 @@ impl<T: LightLevel + Copy + FromProp> RGB<T> {
     }
 
     pub fn new_warmth_rgb(warmth: Warmth) -> Self {
-        let prop: Prop = warmth.into();
+        let prop = warmth.into_prop();
         Self::from_proportions([prop, Prop::ONE - prop, Prop::ONE - prop])
     }
 }
