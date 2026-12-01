@@ -2,15 +2,18 @@
 
 use std::{
     cmp::Ordering,
-    fmt::Debug,
-    ops::{Add, Sub},
+    fmt::{self, Debug, Formatter},
+    ops::{Add, Deref, Sub},
 };
 
 use serde::{Deserialize, Serialize};
 
-use crate::fixed_denominator_rational_numbers::{self::*, debug::*};
 use crate::{
     Angle, Chroma, Family, HCV, HueConstants, IntoRGB, LightLevel, RGB, Warmth, ordered_triplet::*,
+};
+use crate::{
+    FromProps,
+    fixed_denominator_rational_numbers::{self::*, debug::*},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -101,62 +104,126 @@ impl<L: LightLevel> TryFrom<RGB<L>> for Sextant {
     }
 }
 
+// Let the compiler police APIs
+#[derive(Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct Param(pub Prop);
+
+impl Deref for Param {
+    type Target = Prop;
+
+    fn deref(&self) -> &Prop {
+        &self.0
+    }
+}
+
+impl Debug for Param {
+    fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
+        write!(formatter, "Param({:?})", f64::from_prop(self.into_prop()))
+    }
+}
+
+impl IntoProp for Param {
+    fn into_prop(self) -> Prop {
+        self.0
+    }
+}
+
+impl FromProp for Param {
+    fn from_prop(prop: Prop) -> Self {
+        Self(prop)
+    }
+}
+
+impl AsProportion for Param {
+    const ZERO: Self = Self(Prop::ZERO);
+    const ALMOST_ZERO: Self = Self(Prop::ALMOST_ZERO);
+    const ONE: Self = Self(Prop::ONE);
+    const ALMOST_ONE: Self = Self(Prop::ALMOST_ONE);
+    const ONE_QUARTER: Self = Self(Prop::ONE_QUARTER);
+    const HALF: Self = Self(Prop::HALF);
+    const THREE_QUARTERS: Self = Self(Prop::THREE_QUARTERS);
+}
+
+// impl Add<Param> for UFDRNum {
+// type Output = Self;
+//
+// fn add(self, param: Param) -> Self {
+// self + param.into_prop()
+// }
+// }
+
+// impl Sub<Param> for UFDRNum {
+// type Output = Self;
+//
+// fn sub(self, param: Param) -> Self {
+// self - param.into_prop()
+// }
+// }
+//
+// impl Mul<Prop> for Param {
+// type Output = Prop;
+//
+// fn mul(self, prop: Prop) -> Prop {
+// self.into_prop() * prop
+// }
+// }
+
 #[derive(Debug, Default, Clone, Copy, Deserialize, Serialize)]
 pub struct Hue {
     pub sextant: Sextant,
-    pub param: Prop,
+    pub param: Param,
 }
 
 impl HueConstants for Hue {
     const RED: Self = Self {
         sextant: Sextant::RedBlue,
-        param: Prop::ZERO,
+        param: Param::ZERO,
     };
     const GREEN: Self = Self {
         sextant: Sextant::GreenRed,
-        param: Prop::ZERO,
+        param: Param::ZERO,
     };
     const BLUE: Self = Self {
         sextant: Sextant::BlueGreen,
-        param: Prop::ZERO,
+        param: Param::ZERO,
     };
 
     const CYAN: Self = Self {
         sextant: Sextant::GreenBlue,
-        param: Prop::ONE,
+        param: Param::ONE,
     };
     const MAGENTA: Self = Self {
         sextant: Sextant::BlueRed,
-        param: Prop::ONE,
+        param: Param::ONE,
     };
     const YELLOW: Self = Self {
         sextant: Sextant::RedGreen,
-        param: Prop::ONE,
+        param: Param::ONE,
     };
 
     const BLUE_CYAN: Self = Self {
         sextant: Sextant::BlueGreen,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
     const BLUE_MAGENTA: Self = Self {
         sextant: Sextant::BlueRed,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
     const RED_MAGENTA: Self = Self {
         sextant: Sextant::RedBlue,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
     const RED_YELLOW: Self = Self {
         sextant: Sextant::RedGreen,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
     const GREEN_YELLOW: Self = Self {
         sextant: Sextant::GreenRed,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
     const GREEN_CYAN: Self = Self {
         sextant: Sextant::GreenBlue,
-        param: Prop::HALF,
+        param: Param::HALF,
     };
 }
 
@@ -165,8 +232,8 @@ impl PartialEq for Hue {
         // We cant' gaurantee pure Red, Green, Blue, Cyan, Magenta and Yellow hues don't have different sextants
         use Sextant::*;
         match self.param {
-            Prop::ZERO => {
-                if other.param == Prop::ZERO {
+            Param::ZERO => {
+                if other.param == Param::ZERO {
                     match self.sextant {
                         RedGreen | RedBlue => [RedGreen, RedBlue].contains(&other.sextant),
                         GreenRed | GreenBlue => [GreenRed, GreenBlue].contains(&other.sextant),
@@ -176,8 +243,8 @@ impl PartialEq for Hue {
                     false
                 }
             }
-            Prop::ONE => {
-                if other.param == Prop::ONE {
+            Param::ONE => {
+                if other.param == Param::ONE {
                     match self.sextant {
                         RedGreen | GreenRed => [RedGreen, GreenRed].contains(&other.sextant),
                         BlueGreen | GreenBlue => [BlueGreen, GreenBlue].contains(&other.sextant),
@@ -257,6 +324,15 @@ impl<L: LightLevel> TryFrom<RGB<L>> for Hue {
     }
 }
 
+impl TryFrom<[Prop; 3]> for Hue {
+    type Error = &'static str;
+
+    fn try_from(props: [Prop; 3]) -> Result<Hue, Self::Error> {
+        let rgb = RGB::<Prop>::from_proportions(props);
+        Hue::try_from(rgb)
+    }
+}
+
 impl Hue {
     /// Convert a `Hue` into an `Angle` from Red on the circular spectrum `+`ve towards Green and`-`ve towards Blue.
     ///
@@ -274,7 +350,7 @@ impl Hue {
     /// assert_approx_eq!(Hue::YELLOW.angle(), Angle::YELLOW, 1000);
     /// ```
     pub fn angle(&self) -> Angle {
-        let k: FDRNum = self.param.prop_into();
+        let k: FDRNum = self.param.into_prop().prop_into();
         let dividend = FDRNum::SQRT_3 * k / 2;
         let divisor = (FDRNum::ONE - k + k * k).sqrt();
         let angle = Angle::asin(dividend / divisor);
@@ -290,7 +366,7 @@ impl Hue {
 
     pub fn warmth(&self) -> Warmth {
         use Sextant::*;
-        let delta_warmth = Warmth::ONE_THIRD * self.param;
+        let delta_warmth = Warmth::ONE_THIRD * self.param.into_prop();
         match self.sextant {
             GreenBlue | BlueGreen => Warmth::BLUE - delta_warmth,
             GreenRed | BlueRed => Warmth::BLUE + delta_warmth,
@@ -302,42 +378,42 @@ impl Hue {
         use Sextant::*;
         match self.sextant {
             GreenBlue => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Greens
                 } else {
                     Family::Cyans
                 }
             }
             BlueGreen => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Blues
                 } else {
                     Family::Cyans
                 }
             }
             GreenRed => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Greens
                 } else {
                     Family::Yellows
                 }
             }
             BlueRed => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Blues
                 } else {
                     Family::Magentas
                 }
             }
             RedGreen => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Reds
                 } else {
                     Family::Yellows
                 }
             }
             RedBlue => {
-                if self.param < Prop::HALF {
+                if self.param < Param::HALF {
                     Family::Reds
                 } else {
                     Family::Magentas
@@ -359,18 +435,18 @@ impl Hue {
     }
 
     pub fn sum_for_max_chroma(&self) -> UFDRNum {
-        UFDRNum::ONE + self.param
+        UFDRNum::ONE + *self.param
     }
 
     pub fn min_sum_for_chroma_prop(&self, c_prop: Prop) -> Option<UFDRNum> {
         match c_prop {
             Prop::ZERO => None,
-            c_prop => Some(c_prop + self.param * c_prop),
+            c_prop => Some(c_prop + *self.param * c_prop),
         }
     }
 
     pub fn max_sum_for_chroma_prop(&self, c_prop: Prop) -> Option<UFDRNum> {
-        match (UFDRNum::TWO - self.param) * c_prop {
+        match (UFDRNum::TWO - *self.param) * c_prop {
             UFDRNum::ZERO => None,
             sum => Some(UFDRNum::THREE - sum),
         }
@@ -386,9 +462,9 @@ impl Hue {
         debug_assert!(chroma.is_valid());
         match chroma {
             Chroma::ZERO => None,
-            Chroma::Neither(_) => Some(UFDRNum::ONE + self.param),
-            Chroma::Shade(c_prop) => Some(c_prop + self.param * c_prop),
-            Chroma::Tint(_) => Some(UFDRNum::ONE + self.param + UFDRNum(1)),
+            Chroma::Neither(_) => Some(UFDRNum::ONE + *self.param),
+            Chroma::Shade(c_prop) => Some(c_prop + *self.param * c_prop),
+            Chroma::Tint(_) => Some(UFDRNum::ONE + *self.param + UFDRNum(1)),
         }
     }
 
@@ -396,8 +472,8 @@ impl Hue {
         debug_assert!(chroma.is_valid());
         match chroma {
             Chroma::ZERO => None,
-            Chroma::Neither(_) => Some(UFDRNum::ONE + self.param),
-            Chroma::Shade(_) => Some(UFDRNum::ONE + self.param - UFDRNum(1)),
+            Chroma::Neither(_) => Some(UFDRNum::ONE + *self.param),
+            Chroma::Shade(_) => Some(UFDRNum::ONE + *self.param - UFDRNum(1)),
             Chroma::Tint(c_prop) => self.max_sum_for_chroma_prop(c_prop),
         }
     }
@@ -416,19 +492,19 @@ impl Hue {
     pub fn max_chroma_for_sum(&self, sum: UFDRNum) -> Option<Chroma> {
         debug_assert!(sum.is_valid_sum(), "sum: {sum:?}");
         if sum.is_hue_valid() {
-            match sum.cmp(&(UFDRNum::ONE + self.param)) {
+            match sum.cmp(&(UFDRNum::ONE + *self.param)) {
                 Ordering::Equal => Some(Chroma::ONE),
                 Ordering::Less => {
-                    let mut temp = sum / (UFDRNum::ONE + self.param);
+                    let mut temp = sum / (UFDRNum::ONE + *self.param);
                     // NB: check for and fix rounding error
-                    while sum < (UFDRNum::ONE + self.param) * temp {
+                    while sum < (UFDRNum::ONE + *self.param) * temp {
                         temp -= UFDRNum(1);
                     }
                     Some(Chroma::Shade(temp.into_prop()))
                 }
                 Ordering::Greater => {
                     // NB: make sure it doesn't round to one
-                    let c_prop = ((UFDRNum::THREE - sum) / (UFDRNum::TWO - self.param))
+                    let c_prop = ((UFDRNum::THREE - sum) / (UFDRNum::TWO - *self.param))
                         .into_prop()
                         .min(Prop::ALMOST_ONE);
                     Some(Chroma::Tint(c_prop))
@@ -452,11 +528,11 @@ impl Hue {
     /// use Sextant::*;
     ///
     /// assert_eq!(
-    ///     Hue{sextant: RedGreen, param: Prop::ZERO}.adjusted_sum(UFDRNum::TWO, Prop::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum(UFDRNum::TWO, Prop::ONE),
     ///     HueResult::Hued(UFDRNum::ONE)
     /// ) ;
     /// assert_approx_eq!(
-    ///     Hue{sextant: RedGreen, param: Prop::HALF}.adjusted_sum(UFDRNum::TWO, Prop::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum(UFDRNum::TWO, Prop::ONE),
     ///     HueResult::Hued(UFDRNum::from_rational_num(3, 2))
     /// ) ;
     /// ```
@@ -569,8 +645,10 @@ impl From<Angle> for Hue {
             Angle::GREEN_YELLOW => Hue::GREEN_YELLOW,
             Angle::GREEN_CYAN => Hue::GREEN_CYAN,
             _ => {
-                fn f(angle: Angle) -> Prop {
-                    (angle.sin() / (Angle::GREEN - angle).sin()).into_prop()
+                fn f(angle: Angle) -> Param {
+                    (angle.sin() / (Angle::GREEN - angle).sin())
+                        .into_prop()
+                        .prop_into()
                 }
                 if angle >= Angle::RED {
                     if angle < Angle::YELLOW {

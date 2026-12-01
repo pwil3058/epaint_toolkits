@@ -140,6 +140,7 @@ pub trait IntoProp: Sized + Copy {
 pub trait PropFrom<T: IntoProp + Sized + Copy> {
     fn prop_from(arg: T) -> Prop;
 }
+
 impl<T: IntoProp> PropFrom<T> for Prop {
     fn prop_from(arg: T) -> Prop {
         arg.into_prop()

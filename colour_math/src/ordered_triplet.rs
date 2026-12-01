@@ -3,7 +3,7 @@
 use std::{cmp::Ordering, ops::Index};
 
 use crate::fixed_denominator_rational_numbers::self::*;
-use crate::{Chroma, IntoProp, IntoProps, LightLevel, Prop, RGB, Sextant, UFDRNum};
+use crate::{Chroma, IntoProp, IntoProps, LightLevel, Param, Prop, RGB, Sextant, UFDRNum};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct OrderedTriplet([Prop; 3]);
@@ -31,6 +31,14 @@ impl Index<usize> for OrderedTriplet {
 impl<L: LightLevel> From<RGB<L>> for OrderedTriplet {
     fn from(rgb: RGB<L>) -> Self {
         let mut ot = rgb.into_proportions();
+        ot.sort_by(|l, r| r.cmp(l));
+        Self(ot)
+    }
+}
+
+impl From<[Prop; 3]> for OrderedTriplet {
+    fn from(props: [Prop; 3]) -> Self {
+        let mut ot = props;
         ot.sort_by(|l, r| r.cmp(l));
         Self(ot)
     }
@@ -79,29 +87,50 @@ impl OrderedTriplet {
     /// Examples:
     ///
     /// ```
-    /// use colour_math::{self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet, fixed_denominator_rational_numbers::*};
+    /// use colour_math::{
+    ///     self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet,
+    ///      fixed_denominator_rational_numbers::*
+    /// };
     /// use approximately_equal::assert_approx_eq;
     ///
-    /// assert_eq!(OrderedTriplet::from(RGB::<u8>::RED).sextant_param(), Some(Prop::ZERO));
-    /// assert_approx_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.35])).sextant_param().unwrap(), Prop::ZERO);
-    /// assert_eq!(OrderedTriplet::from(RGB::<u8>::YELLOW).sextant_param(), Some(Prop::ONE));
-    /// assert_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([1.0, 1.0, 0.2])).sextant_param(), Some(Prop::ONE));
-    /// assert_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([0.5, 0.5, 0.4])).sextant_param(), Some(Prop::ONE));
-    /// assert_eq!(OrderedTriplet::from(RGB::<Prop>::RED_YELLOW).sextant_param(), Some(Prop::HALF));
-    /// assert_approx_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.0])).sextant_param().unwrap(), Prop::HALF);
-    /// assert_approx_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.2])).sextant_param().unwrap(), Prop::prop_from(0.3), 1000);
-    /// assert_approx_eq!(OrderedTriplet::from(RGB::<Prop>::rgb_from([0.6, 0.2, 0.0])).sextant_param().unwrap(), Prop::from_fraction(1, 3), 1000);
+    /// assert_eq!(OrderedTriplet::from(RGB::<u8>::RED).sextant_param(), Some(Param::ZERO));
+    /// assert_approx_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.35])).
+    ///     sextant_param().unwrap(), Param::ZERO
+    /// );
+    /// assert_eq!(OrderedTriplet::from(RGB::<u8>::YELLOW).sextant_param(), Some(Param::ONE));
+    /// assert_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([1.0, 1.0, 0.2])).sextant_param(),
+    ///     Some(Param::ONE)
+    /// );
+    /// assert_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([0.5, 0.5, 0.4])).sextant_param(),
+    ///     Some(Param::ONE)
+    /// );
+    /// assert_eq!(OrderedTriplet::from(RGB::<Prop>::RED_YELLOW).sextant_param(), Some(Param::HALF));
+    /// assert_approx_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.0])).sextant_param().unwrap(),
+    ///     Param::HALF
+    /// );
+    /// assert_approx_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([0.7, 0.35, 0.2])).sextant_param().unwrap(),
+    ///     Param(Prop::from_fraction(3, 10)), 1000
+    /// );
+    /// assert_approx_eq!(
+    ///     OrderedTriplet::from(RGB::<Prop>::rgb_from([0.6, 0.2, 0.0])).sextant_param().unwrap(),
+    ///     Param(Prop::from_fraction(1, 3)), 1000
+    /// );
     /// ```
-    pub fn sextant_param(self) -> Option<Prop> {
+    pub fn sextant_param(self) -> Option<Param> {
         debug_assert!(self.is_valid(), "{self:?}");
         if self.is_grey() {
             None
         } else if self[1] == self[2] {
             // Red, Blue or Green hue
-            Some(Prop::ZERO)
+            Some(Param::ZERO)
         } else if self[0] == self[1] {
             // Cyan, Magent or Yellow hue
-            Some(Prop::ONE)
+            Some(Param::ONE)
         } else {
             // one of the myriad of other colours
             let divisor = self[0] - self[2];
@@ -112,7 +141,7 @@ impl OrderedTriplet {
                 UFDRNum::from_prop(self[2]),
                 "{self:?}, {value:?}"
             );
-            Some(value.into_prop())
+            Some(value.into_prop().prop_into())
         }
     }
 
@@ -153,6 +182,44 @@ impl OrderedTriplet {
         }
     }
 
+    /// Convert to an `RGB` ordered triplet.
+    ///
+    /// Examples:
+    ///
+    /// ```
+    /// use colour_math::{
+    ///     self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet,
+    ///     fixed_denominator_rational_numbers::*
+    /// };
+    /// use Sextant::*;
+    ///
+    /// let ordered_triplet = OrderedTriplet::from([Prop::THREE_QUARTERS, Prop::HALF, Prop::ONE_QUARTER]);
+    ///
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(BlueGreen),
+    ///     [Prop::ONE_QUARTER, Prop::HALF, Prop::THREE_QUARTERS]
+    /// );
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(BlueRed),
+    ///     [Prop::HALF, Prop::ONE_QUARTER, Prop::THREE_QUARTERS]
+    /// );
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(RedBlue),
+    ///     [ Prop::THREE_QUARTERS, Prop::ONE_QUARTER, Prop::HALF]
+    /// );
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(RedGreen),
+    ///     [ Prop::THREE_QUARTERS, Prop::HALF, Prop::ONE_QUARTER]
+    /// );
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(GreenRed),
+    ///     [ Prop::HALF, Prop::THREE_QUARTERS, Prop::ONE_QUARTER]
+    /// );
+    /// assert_eq!(
+    ///     ordered_triplet.to_rgb_ordered_triplet(GreenBlue),
+    ///     [ Prop::ONE_QUARTER,Prop::THREE_QUARTERS, Prop::HALF]
+    /// );
+    /// ```
     pub fn to_rgb_ordered_triplet(self, sextant: Sextant) -> [Prop; 3] {
         match sextant {
             Sextant::BlueGreen => [self[2], self[1], self[0]],
@@ -165,7 +232,7 @@ impl OrderedTriplet {
     }
 }
 
-impl TryFrom<(UFDRNum, Prop, Prop)> for OrderedTriplet {
+impl TryFrom<(UFDRNum, Prop, Param)> for OrderedTriplet {
     type Error = &'static str;
 
     /// Try to construct an `OrderedTriplet` from a sum, chroma proportion and a sextant parameter.
@@ -177,19 +244,19 @@ impl TryFrom<(UFDRNum, Prop, Prop)> for OrderedTriplet {
     /// use approximately_equal::assert_approx_eq;
     ///
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::ONE, Prop::ONE, Prop::ZERO)).unwrap(),
+    ///     OrderedTriplet::try_from((UFDRNum::ONE, Prop::ONE, Param::ZERO)).unwrap(),
     ///     [Prop::ONE, Prop::ZERO, Prop::ZERO]
     /// );
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::ONE, Prop::ONE)).unwrap(),
+    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::ONE, Param::ONE)).unwrap(),
     ///     [Prop::ONE, Prop::ONE, Prop::ZERO]
     /// );
     /// assert!(
-    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::HALF, Prop::ONE)).is_ok()
+    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::HALF, Param::ONE)).is_ok()
     /// );
     /// ```
     fn try_from(
-        (sum, chroma_prop, sextant_parameter): (UFDRNum, Prop, Prop),
+        (sum, chroma_prop, hue_parameter): (UFDRNum, Prop, Param),
     ) -> Result<OrderedTriplet, Self::Error> {
         if chroma_prop == Prop::ZERO {
             if chroma_prop % 3 == Prop::ZERO {
@@ -199,12 +266,12 @@ impl TryFrom<(UFDRNum, Prop, Prop)> for OrderedTriplet {
                 Err("Sum for zero chroma is not a multiple of 3.")
             }
         } else {
-            let min_sum = (UFDRNum::ONE + sextant_parameter) * chroma_prop;
+            let min_sum = (UFDRNum::ONE + *hue_parameter) * chroma_prop;
             match sum.cmp(&min_sum) {
                 Ordering::Less => Err("Sum is too small for chroma and sector parameter."),
                 Ordering::Equal => Ok(Self([
                     chroma_prop,
-                    sextant_parameter * chroma_prop,
+                    *hue_parameter * chroma_prop,
                     Prop::ZERO,
                 ])),
                 Ordering::Greater => {
