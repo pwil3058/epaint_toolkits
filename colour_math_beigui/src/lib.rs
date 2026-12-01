@@ -3,7 +3,7 @@ use std::ops::{Add, Mul, Sub};
 
 use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, Prop, UFDRNum};
 
-use colour_math::{Colour, angle::Angle, hcv::HCV};
+use colour_math::{Colour, RGB, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
 pub mod colour_manipulator;
@@ -29,6 +29,19 @@ pub use crate::{
     widgets::*,
 };
 
+#[derive(Debug, Default, Clone)]
+pub struct Image {
+    pub width: usize,
+    pub pixels: Vec<RGB<u8>>,
+}
+
+impl Image {
+    pub fn height(&self) -> usize {
+        debug_assert!(self.pixels.len() % self.width == 0 && self.pixels.len() >= self.width);
+        self.pixels.len() / self.width
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Point {
     pub x: FDRNum,
@@ -38,7 +51,7 @@ pub struct Point {
 impl Point {
     pub fn hypot(self) -> UFDRNum {
         let arg = self.x * self.x + self.y * self.y;
-        UFDRNum::from(f64::from(arg).sqrt())
+        arg.sqrt().into()
     }
 }
 
@@ -359,4 +372,8 @@ pub trait DrawShapes: DrawIsosceles {
         ];
         self.draw_line(&points);
     }
+}
+
+pub trait InsertImage {
+    fn insert_image(&self, at_point: Point, image: &Image);
 }
