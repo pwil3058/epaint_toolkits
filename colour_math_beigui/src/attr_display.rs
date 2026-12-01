@@ -399,7 +399,7 @@ impl ColourAttributeDisplayIfce for ValueCAD {
     }
 
     fn attr_value(&self) -> Option<Prop> {
-        Some(self.value?.into())
+        Some(self.value?.into_prop())
     }
 
     fn attr_value_fg_colour(&self) -> HCV {
@@ -417,7 +417,7 @@ impl ColourAttributeDisplayIfce for ValueCAD {
     }
 
     fn attr_target_value(&self) -> Option<Prop> {
-        Some(self.target_value?.into())
+        Some(self.target_value?.into_prop())
     }
 
     fn attr_target_value_fg_colour(&self) -> HCV {

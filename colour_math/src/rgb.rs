@@ -171,7 +171,7 @@ impl<T: LightLevel> RGBConstants for RGB<T> {
 
 impl<T: LightLevel + Copy + FromProp> RGB<T> {
     pub fn new_grey(value: Value) -> Self {
-        let value: Prop = value.into();
+        let value: Prop = value.into_prop();
         Self::from_proportions([value, value, value])
     }
 

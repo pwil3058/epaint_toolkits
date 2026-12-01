@@ -3,7 +3,7 @@
 use std::{
     cmp::Ordering,
     fmt::Debug,
-    ops::{Add, Div, Mul, Sub},
+    ops::{Add, Deref, Div, Mul, Sub},
 };
 
 use serde::{Deserialize, Serialize};
@@ -284,7 +284,7 @@ impl Warmth {
     pub const ONE: Self = Self(u64::MAX);
 
     pub fn calculate_monochrome(value: Value) -> Self {
-        ((Prop::ONE - Prop::from(value)) / 2_u32).into()
+        ((Prop::ONE - value.into_prop()) / 2_u32).into()
     }
 
     pub fn abs_diff(&self, other: &Self) -> Warmth {
@@ -387,6 +387,14 @@ impl_to_from_number!(FDRNum, i128, Warmth);
 )]
 pub struct Value(pub(crate) Prop);
 
+impl Deref for Value {
+    type Target = Prop;
+
+    fn deref(&self) -> &Prop {
+        &self.0
+    }
+}
+
 impl Value {
     pub const ZERO: Self = Self(Prop::ZERO);
     pub const ONE: Self = Self(Prop::ONE);
@@ -420,18 +428,6 @@ impl Mul<i32> for Value {
     }
 }
 
-impl From<Prop> for Value {
-    fn from(prop: Prop) -> Self {
-        Self(prop)
-    }
-}
-
-impl From<Value> for Prop {
-    fn from(value: Value) -> Self {
-        value.0
-    }
-}
-
 impl From<UFDRNum> for Value {
     fn from(num: UFDRNum) -> Self {
         Self(num.into_prop())
@@ -449,9 +445,6 @@ impl FromProp for Value {
         Self(prop)
     }
 }
-
-// impl_to_from_number!(UFDRNum, u128, Value);
-// impl_to_from_number!(FDRNum, i128, Value);
 
 /// Scalar attributes are those that can be placed on a hue wheel.
 /// i.e. they can be given a value between 0 and 1 (`Prop`) and their value is partially
