@@ -158,7 +158,7 @@ pub trait ColourAttributes {
     fn chroma_prop(&self) -> Prop;
     fn sum(&self) -> UFDRNum;
     fn value(&self) -> Value {
-        (self.sum() / 3u8).into()
+        Value::from_prop(Prop::prop_from(self.sum() / 3u8))
     }
 
     fn greyness(&self) -> Greyness {

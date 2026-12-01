@@ -118,7 +118,7 @@ impl ColouredShape {
         } else {
             CachedPoint::Grey(Point {
                 x: FDRNum::from(-1.05),
-                y: FDRNum::ONE - FDRNum::from(colour.value()) * 2,
+                y: FDRNum::ONE - FDRNum::from_prop(colour.value().into_prop()) * 2,
             })
         };
         Self {

@@ -9,7 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::fixed_denominator_rational_numbers::{
-    AsProportion, FDRNum, IntoProp, Prop, UFDRNum,
+    AsProportion, FDRNum, FromProp, IntoProp, Prop, UFDRNum,
     debug::{AbsDiff, PropDiff},
 };
 
@@ -385,18 +385,14 @@ impl_to_from_number!(FDRNum, i128, Warmth);
 #[derive(
     Serialize, Deserialize, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Default, Debug,
 )]
-pub struct Value(pub(crate) u64);
+pub struct Value(pub(crate) Prop);
 
 impl Value {
-    pub const ZERO: Self = Self(0);
-    pub const ONE: Self = Self(u64::MAX);
+    pub const ZERO: Self = Self(Prop::ZERO);
+    pub const ONE: Self = Self(Prop::ONE);
 
     pub fn abs_diff(&self, other: &Self) -> Value {
-        match self.cmp(other) {
-            Ordering::Greater => Value(self.0 - other.0),
-            Ordering::Less => Value(other.0 - self.0),
-            Ordering::Equal => Value(0),
-        }
+        Self(self.0.abs_diff(&other.0))
     }
 }
 
@@ -420,30 +416,42 @@ impl Mul<i32> for Value {
 
     fn mul(self, rhs: i32) -> UFDRNum {
         debug_assert!(rhs >= 0);
-        UFDRNum(self.0 as u128 * rhs as u128)
+        UFDRNum::from(self.0 * rhs)
     }
 }
 
 impl From<Prop> for Value {
     fn from(prop: Prop) -> Self {
-        Self(prop.0)
+        Self(prop)
     }
 }
 
 impl From<Value> for Prop {
     fn from(value: Value) -> Self {
-        Self(value.0)
+        value.0
+    }
+}
+
+impl From<UFDRNum> for Value {
+    fn from(num: UFDRNum) -> Self {
+        Self(num.into_prop())
     }
 }
 
 impl IntoProp for Value {
     fn into_prop(self) -> Prop {
-        Prop(self.0)
+        self.0
     }
 }
 
-impl_to_from_number!(UFDRNum, u128, Value);
-impl_to_from_number!(FDRNum, i128, Value);
+impl FromProp for Value {
+    fn from_prop(prop: Prop) -> Self {
+        Self(prop)
+    }
+}
+
+// impl_to_from_number!(UFDRNum, u128, Value);
+// impl_to_from_number!(FDRNum, i128, Value);
 
 /// Scalar attributes are those that can be placed on a hue wheel.
 /// i.e. they can be given a value between 0 and 1 (`Prop`) and their value is partially

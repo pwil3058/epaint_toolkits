@@ -300,7 +300,7 @@ impl ManipulatedColour for HCV {
                 },
             }
         } else {
-            let hcv = HCV::new_grey(Value::from(new_sum / 3u64));
+            let hcv = HCV::new_grey(Value::from_prop((new_sum / 3u64).into_prop()));
             if hcv.sum == self.sum {
                 Outcome::NoChange
             } else {
