@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 use std::{
-    cmp::Ordering,
     convert::TryFrom,
     ops::{Add, Sub},
 };
@@ -33,7 +32,7 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 pub struct HCV {
     pub hue: Option<Hue>,
-    pub c_prop: Prop,
+    pub chroma: Chroma,
     pub sum: UFDRNum,
 }
 
@@ -74,7 +73,7 @@ impl HCV {
         debug_assert!(sum % 3u8 == UFDRNum::ZERO);
         Self {
             hue: None,
-            c_prop: Prop::ZERO,
+            chroma: Chroma::ZERO,
             sum,
         }
     }
@@ -84,14 +83,16 @@ impl HCV {
     }
 
     pub fn is_grey(&self) -> bool {
-        self.c_prop == Prop::ZERO
+        self.chroma == Chroma::ZERO
     }
 
     pub fn is_valid(&self) -> bool {
         if let Some(hue) = self.hue {
-            hue.sum_and_chroma_prop_are_compatible(self.sum, self.c_prop)
+            hue.sum_and_chroma_prop_are_compatible(self.sum, *self.chroma)
         } else {
-            self.c_prop == Prop::ZERO && self.sum <= UFDRNum::THREE && self.sum.0.is_multiple_of(3)
+            self.chroma == Chroma::ZERO
+                && self.sum <= UFDRNum::THREE
+                && self.sum.0.is_multiple_of(3)
         }
     }
 
@@ -109,7 +110,7 @@ impl HCV {
 
     pub fn sum_range_for_current_chroma_prop(&self) -> (UFDRNum, UFDRNum) {
         if let Some(hue) = self.hue {
-            if let Some(range) = hue.sum_range_for_chroma_prop(self.c_prop) {
+            if let Some(range) = hue.sum_range_for_chroma_prop(*self.chroma) {
                 range
             } else {
                 (UFDRNum::ZERO, UFDRNum::THREE)
@@ -137,73 +138,73 @@ const ONE_PT_5: UFDRNum = UFDRNum(u64::MAX as u128 + u64::MAX as u128 / 2);
 impl HueConstants for HCV {
     const RED: Self = Self {
         hue: Some(Hue::RED),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::ONE,
     };
 
     const GREEN: Self = Self {
         hue: Some(Hue::GREEN),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::ONE,
     };
 
     const BLUE: Self = Self {
         hue: Some(Hue::BLUE),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::ONE,
     };
 
     const CYAN: Self = Self {
         hue: Some(Hue::CYAN),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::TWO,
     };
 
     const MAGENTA: Self = Self {
         hue: Some(Hue::MAGENTA),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::TWO,
     };
 
     const YELLOW: Self = Self {
         hue: Some(Hue::YELLOW),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: UFDRNum::TWO,
     };
 
     const BLUE_CYAN: Self = Self {
         hue: Some(Hue::BLUE_CYAN),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 
     const BLUE_MAGENTA: Self = Self {
         hue: Some(Hue::BLUE_MAGENTA),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 
     const RED_MAGENTA: Self = Self {
         hue: Some(Hue::RED_MAGENTA),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 
     const RED_YELLOW: Self = Self {
         hue: Some(Hue::RED_YELLOW),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 
     const GREEN_YELLOW: Self = Self {
         hue: Some(Hue::GREEN_YELLOW),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 
     const GREEN_CYAN: Self = Self {
         hue: Some(Hue::GREEN_CYAN),
-        c_prop: Prop::ONE,
+        chroma: Chroma::ONE,
         sum: ONE_PT_5,
     };
 }
@@ -211,31 +212,31 @@ impl HueConstants for HCV {
 impl RGBConstants for HCV {
     const WHITE: Self = Self {
         hue: None,
-        c_prop: Prop::ZERO,
+        chroma: Chroma::ZERO,
         sum: UFDRNum::THREE,
     };
 
     const LIGHT_GREY: Self = Self {
         hue: None,
-        c_prop: Prop::ZERO,
+        chroma: Chroma::ZERO,
         sum: UFDRNum(u64::MAX as u128 / 4 * 3),
     };
 
     const MEDIUM_GREY: Self = Self {
         hue: None,
-        c_prop: Prop::ZERO,
+        chroma: Chroma::ZERO,
         sum: UFDRNum(u64::MAX as u128 + u64::MAX as u128 / 6 * 3),
     };
 
     const DARK_GREY: Self = Self {
         hue: None,
-        c_prop: Prop::ZERO,
+        chroma: Chroma::ZERO,
         sum: UFDRNum(u64::MAX as u128 * 2 + u64::MAX as u128 / 12 * 3),
     };
 
     const BLACK: Self = Self {
         hue: None,
-        c_prop: Prop::ZERO,
+        chroma: Chroma::ZERO,
         sum: UFDRNum::ZERO,
     };
 }
@@ -297,31 +298,15 @@ impl ColourAttributes for HCV {
     }
 
     fn is_grey(&self) -> bool {
-        self.c_prop == Prop::ZERO
+        self.chroma == Chroma::ZERO
     }
 
     fn chroma(&self) -> Chroma {
-        match self.c_prop {
-            Prop::ZERO => {
-                debug_assert_eq!(self.hue, None);
-                Chroma::ZERO
-            }
-            _ => match self.hue {
-                Some(hue) => match self.sum.cmp(&hue.sum_for_max_chroma()) {
-                    Ordering::Less => Chroma::Shade(self.c_prop),
-                    Ordering::Greater => Chroma::Tint(self.c_prop),
-                    Ordering::Equal => Chroma::Neither(self.c_prop),
-                },
-                None => {
-                    debug_assert_eq!(self.c_prop, Prop::ZERO);
-                    Chroma::ZERO
-                }
-            },
-        }
+        self.chroma
     }
 
     fn chroma_prop(&self) -> Prop {
-        self.c_prop
+        *self.chroma
     }
 
     fn sum(&self) -> UFDRNum {
@@ -352,7 +337,7 @@ impl IntoProps for HCV {
     fn proportions(self) -> impl Iterator<Item = Prop> {
         // debug_assert!(self.is_valid(), "BAD HCV: {self:?}");
         if let Some(hue) = self.hue {
-            OrderedTriplet::try_from((self.sum, self.c_prop, hue.param))
+            OrderedTriplet::try_from((self.sum, self.chroma, hue.param))
                 .expect("hue should be valid")
                 .to_rgb_ordered_triplet(hue.sextant)
                 .into_iter()
@@ -370,14 +355,14 @@ impl FromProps for HCV {
             let ordered_triplet = OrderedTriplet::from(rgb);
             Self {
                 hue: Some(hue),
-                c_prop: ordered_triplet.chroma_prop(),
+                chroma: ordered_triplet.chroma().expect("it's not grey"),
                 sum: ordered_triplet.sum(),
             }
         } else {
             // got here because all props were equal
             Self {
                 hue: None,
-                c_prop: Prop::ZERO,
+                chroma: Chroma::ZERO,
                 sum: props.iter().fold(UFDRNum::ZERO, |sum, p| sum + *p),
             }
         }
@@ -391,15 +376,15 @@ impl Add<Angle> for HCV {
         if let Some(hue) = self.hue {
             use HueResult::*;
             let new_hue = hue + angle;
-            match new_hue.adjust_favouring_chroma_prop(self.c_prop, self.sum) {
+            match new_hue.adjust_favouring_chroma_prop(self.chroma, self.sum) {
                 Hued((c_prop, sum)) => HCV {
                     hue: Some(new_hue),
-                    c_prop,
+                    chroma: c_prop,
                     sum,
                 },
                 Grey((c_prop, sum)) => HCV {
                     hue: None,
-                    c_prop,
+                    chroma: c_prop,
                     sum,
                 },
             }
@@ -416,15 +401,15 @@ impl Sub<Angle> for HCV {
         if let Some(hue) = self.hue {
             use HueResult::*;
             let new_hue = hue - angle;
-            match new_hue.adjust_favouring_chroma_prop(self.c_prop, self.sum) {
+            match new_hue.adjust_favouring_chroma_prop(self.chroma, self.sum) {
                 Hued((c_prop, sum)) => HCV {
                     hue: Some(new_hue),
-                    c_prop,
+                    chroma: c_prop,
                     sum,
                 },
                 Grey((c_prop, sum)) => HCV {
                     hue: None,
-                    c_prop,
+                    chroma: c_prop,
                     sum,
                 },
             }

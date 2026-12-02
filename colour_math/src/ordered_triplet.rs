@@ -232,7 +232,7 @@ impl OrderedTriplet {
     }
 }
 
-impl TryFrom<(UFDRNum, Prop, Param)> for OrderedTriplet {
+impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
     type Error = &'static str;
 
     /// Try to construct an `OrderedTriplet` from a sum, chroma proportion and a sextant parameter.
@@ -244,43 +244,41 @@ impl TryFrom<(UFDRNum, Prop, Param)> for OrderedTriplet {
     /// use approximately_equal::assert_approx_eq;
     ///
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::ONE, Prop::ONE, Param::ZERO)).unwrap(),
+    ///     OrderedTriplet::try_from((UFDRNum::ONE, Chroma::ONE, Param::ZERO)).unwrap(),
     ///     [Prop::ONE, Prop::ZERO, Prop::ZERO]
     /// );
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::ONE, Param::ONE)).unwrap(),
+    ///     OrderedTriplet::try_from((UFDRNum::TWO, Chroma::ONE, Param::ONE)).unwrap(),
     ///     [Prop::ONE, Prop::ONE, Prop::ZERO]
     /// );
     /// assert!(
-    ///     OrderedTriplet::try_from((UFDRNum::TWO, Prop::HALF, Param::ONE)).is_ok()
+    ///     OrderedTriplet::try_from(
+    ///         (UFDRNum::TWO, Chroma::Shade(Prop::HALF), Param::ONE)
+    ///     ).is_ok()
     /// );
     /// ```
     fn try_from(
-        (sum, chroma_prop, hue_parameter): (UFDRNum, Prop, Param),
+        (sum, chroma, hue_parameter): (UFDRNum, Chroma, Param),
     ) -> Result<OrderedTriplet, Self::Error> {
-        if chroma_prop == Prop::ZERO {
-            if chroma_prop % 3 == Prop::ZERO {
-                let value = chroma_prop / 3;
+        if chroma == Chroma::ZERO {
+            if sum % 3u8 == UFDRNum::ZERO {
+                let value = (sum / 3u8).into_prop();
                 Ok(Self([value, value, value]))
             } else {
                 Err("Sum for zero chroma is not a multiple of 3.")
             }
         } else {
-            let min_sum = (UFDRNum::ONE + *hue_parameter) * chroma_prop;
+            let min_sum = (UFDRNum::ONE + *hue_parameter) * *chroma;
             match sum.cmp(&min_sum) {
                 Ordering::Less => Err("Sum is too small for chroma and sector parameter."),
-                Ordering::Equal => Ok(Self([
-                    chroma_prop,
-                    *hue_parameter * chroma_prop,
-                    Prop::ZERO,
-                ])),
+                Ordering::Equal => Ok(Self([*chroma, *hue_parameter * *chroma, Prop::ZERO])),
                 Ordering::Greater => {
                     let third = (sum - min_sum) / 3u8;
-                    let first = third + chroma_prop;
+                    let first = third + *chroma;
                     if first.is_proportion() {
                         let second = sum - first - third;
                         debug_assert_eq!(first + second + third, sum);
-                        debug_assert_eq!(first - third, UFDRNum::from_prop(chroma_prop));
+                        debug_assert_eq!(first - third, UFDRNum::from_prop(*chroma));
                         Ok(Self([
                             first.into_prop(),
                             second.into_prop(),
