@@ -13,6 +13,7 @@ pub use useful_traits::*;
 
 pub trait NumberConstants {
     const ZERO: Self;
+    const ALMOST_ZERO: Self;
     const ONE: Self;
     const ALMOST_ONE: Self;
     const TWO: Self;

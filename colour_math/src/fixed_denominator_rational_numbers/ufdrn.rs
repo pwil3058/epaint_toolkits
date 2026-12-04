@@ -21,6 +21,7 @@ pub struct UFDRNum(pub u128);
 
 impl NumberConstants for UFDRNum {
     const ZERO: Self = Self(0);
+    const ALMOST_ZERO: Self = Self(1);
     const ONE: Self = Self(Self::DENOMINATOR);
     const ALMOST_ONE: Self = Self(Self::DENOMINATOR - 1);
     const TWO: Self = Self(Self::DENOMINATOR * 2);

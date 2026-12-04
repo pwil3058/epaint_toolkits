@@ -54,9 +54,9 @@ impl Chroma {
         matches!(self, Chroma::Neither(_))
     }
 
-    pub fn is_valid(self) -> bool {
+    pub fn is_superficially_valid(self) -> bool {
         match self {
-            Chroma::Neither(_) => true,
+            Chroma::Neither(c_prop) => c_prop == Prop::ZERO || c_prop == Prop::ONE,
             Chroma::Shade(c_prop) | Chroma::Tint(c_prop) => {
                 c_prop > Prop::ZERO && c_prop < Prop::ONE
             }
@@ -66,7 +66,9 @@ impl Chroma {
     pub fn is_valid_re(self, hue: Hue, sum: UFDRNum) -> bool {
         debug_assert!(sum.is_valid_sum());
         match self {
-            Chroma::Neither(_) => sum == hue.sum_for_max_chroma(),
+            Chroma::ZERO => false,
+            Chroma::ONE => sum == hue.sum_for_max_chroma(),
+            Chroma::Neither(_) => panic!("illegal chroma value"),
             Chroma::Shade(c_prop) => {
                 c_prop > Prop::ZERO && c_prop < Prop::ONE && sum < hue.sum_for_max_chroma()
             }

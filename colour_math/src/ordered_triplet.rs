@@ -1,12 +1,26 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use std::{cmp::Ordering, ops::Index};
+use std::cmp::Ordering;
 
 use crate::fixed_denominator_rational_numbers::self::*;
 use crate::{Chroma, IntoProp, IntoProps, LightLevel, Param, Prop, RGB, Sextant, UFDRNum};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct OrderedTriplet([Prop; 3]);
+
+impl OrderedTriplet {
+    pub fn first(&self) -> Prop {
+        self.0[0]
+    }
+
+    pub fn second(&self) -> Prop {
+        self.0[1]
+    }
+
+    pub fn third(&self) -> Prop {
+        self.0[2]
+    }
+}
 
 impl PartialEq<[Prop; 3]> for OrderedTriplet {
     fn eq(&self, other: &[Prop; 3]) -> bool {
@@ -17,14 +31,6 @@ impl PartialEq<[Prop; 3]> for OrderedTriplet {
 impl PartialEq<OrderedTriplet> for [Prop; 3] {
     fn eq(&self, other: &OrderedTriplet) -> bool {
         other == self
-    }
-}
-
-impl Index<usize> for OrderedTriplet {
-    type Output = Prop;
-
-    fn index(&self, idx: usize) -> &Prop {
-        &self.0[idx]
     }
 }
 
@@ -74,7 +80,7 @@ impl OrderedTriplet {
     /// ```
     #[inline]
     pub fn is_grey(&self) -> bool {
-        self[0] == self[2]
+        self.first() == self.third()
     }
 
     /// The sum of our elements.
@@ -125,20 +131,20 @@ impl OrderedTriplet {
         debug_assert!(self.is_valid(), "{self:?}");
         if self.is_grey() {
             None
-        } else if self[1] == self[2] {
+        } else if self.second() == self.third() {
             // Red, Blue or Green hue
             Some(Param::ZERO)
-        } else if self[0] == self[1] {
+        } else if self.first() == self.second() {
             // Cyan, Magent or Yellow hue
             Some(Param::ONE)
         } else {
             // one of the myriad of other colours
-            let divisor = self[0] - self[2];
-            let dividend = self[1] - self[2];
+            let divisor = self.first() - self.third();
+            let dividend = self.second() - self.third();
             let value = dividend / divisor;
             debug_assert_eq!(
                 (self.sum() - (UFDRNum::ONE + value) * divisor) / 3u8,
-                UFDRNum::from_prop(self[2]),
+                UFDRNum::from_prop(self.third()),
                 "{self:?}, {value:?}"
             );
             Some(value.into_prop().prop_into())
@@ -147,7 +153,7 @@ impl OrderedTriplet {
 
     #[inline]
     pub fn chroma_prop(self) -> Prop {
-        self[0] - self[2]
+        self.first() - self.third()
     }
 
     /// Return the our chroma proportion.
@@ -173,7 +179,7 @@ impl OrderedTriplet {
             let c_prop = self.chroma_prop();
             match self
                 .sum()
-                .cmp(&(UFDRNum::ONE + ((self[1] - self[2]) / c_prop)))
+                .cmp(&(UFDRNum::ONE + ((self.second() - self.third()) / c_prop)))
             {
                 Ordering::Less => Some(Chroma::Shade(c_prop)),
                 Ordering::Equal => Some(Chroma::Neither(c_prop)),
@@ -222,12 +228,12 @@ impl OrderedTriplet {
     /// ```
     pub fn to_rgb_ordered_triplet(self, sextant: Sextant) -> [Prop; 3] {
         match sextant {
-            Sextant::BlueGreen => [self[2], self[1], self[0]],
-            Sextant::BlueRed => [self[1], self[2], self[0]],
-            Sextant::RedBlue => [self[0], self[2], self[1]],
-            Sextant::RedGreen => [self[0], self[1], self[2]],
-            Sextant::GreenRed => [self[1], self[0], self[2]],
-            Sextant::GreenBlue => [self[2], self[0], self[1]],
+            Sextant::BlueGreen => [self.third(), self.second(), self.first()],
+            Sextant::BlueRed => [self.second(), self.third(), self.first()],
+            Sextant::RedBlue => [self.first(), self.third(), self.second()],
+            Sextant::RedGreen => [self.first(), self.second(), self.third()],
+            Sextant::GreenRed => [self.second(), self.first(), self.third()],
+            Sextant::GreenBlue => [self.third(), self.first(), self.second()],
         }
     }
 }
@@ -268,7 +274,8 @@ impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
                 Err("Sum for zero chroma is not a multiple of 3.")
             }
         } else {
-            let min_sum = (UFDRNum::ONE + *hue_parameter) * *chroma;
+            let max_chroma_sum = UFDRNum::ONE + *hue_parameter;
+            let min_sum = max_chroma_sum * *chroma;
             match sum.cmp(&min_sum) {
                 Ordering::Less => Err("Sum is too small for chroma and sector parameter."),
                 Ordering::Equal => Ok(Self([*chroma, *hue_parameter * *chroma, Prop::ZERO])),
