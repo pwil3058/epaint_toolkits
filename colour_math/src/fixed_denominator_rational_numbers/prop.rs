@@ -110,7 +110,7 @@ impl PropDiff for Prop {
 
 impl Debug for Prop {
     fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
-        write!(formatter, "Prop({:?})", f64::from_prop(*self))
+        write!(formatter, "Prop({:?})", f64::from_prop(*self),)
     }
 }
 
@@ -222,7 +222,7 @@ impl FromProp for f64 {
 
 impl IntoProp for UFDRNum {
     fn into_prop(self) -> Prop {
-        assert!((0..=u64::MAX as u128).contains(&self.0));
+        assert!((0..=u64::MAX as u128).contains(&self.0), "{self:?}");
         Prop(self.0 as u64)
     }
 }

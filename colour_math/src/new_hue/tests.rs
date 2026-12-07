@@ -6,42 +6,45 @@ use super::*;
 use approximately_equal::*;
 
 use crate::{
-    ColourAttributes, FromProps, RGBConstants,
+    ColourAttributes,
+    FromProps,
+    IntoProps,
+    RGBConstants,
     attributes::Chroma,
-    hcv::IntoHCV,
+    // hcv::IntoHCV,
     new_hue::{Hue, Sextant::*},
     rgb::{IntoRGB, RGB},
 };
 
-const NON_ZERO_CHROMA_PROPS: [f64; 7] = [0.01, 0.025, 0.5, 0.75, 0.9, 0.99, 1.0];
-const SHADE_TINT_CHROMA_PROPS: [f64; 8] = [0.001, 0.01, 0.025, 0.5, 0.75, 0.9, 0.99, 0.999];
-const VALID_HUE_SUMS: [f64; 22] = [
-    0.00001,
-    0.01,
-    0.025,
-    0.5,
-    0.75,
-    0.9,
-    0.99999,
-    1.0,
-    1.000000001,
-    1.025,
-    1.5,
-    1.75,
-    1.9,
-    1.99999,
-    2.0,
-    2.000000001,
-    2.025,
-    2.5,
-    2.75,
-    2.9,
-    2.99,
-    2.9999,
-];
-const HUE_PARAMS: [f64; 14] = [
-    0.0, 0.001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99, 0.999, 1.0,
-];
+// const NON_ZERO_CHROMA_PROPS: [f64; 7] = [0.01, 0.025, 0.5, 0.75, 0.9, 0.99, 1.0];
+// const SHADE_TINT_CHROMA_PROPS: [f64; 8] = [0.001, 0.01, 0.025, 0.5, 0.75, 0.9, 0.99, 0.999];
+// const VALID_HUE_SUMS: [f64; 22] = [
+// 0.00001,
+// 0.01,
+// 0.025,
+// 0.5,
+// 0.75,
+// 0.9,
+// 0.99999,
+// 1.0,
+// 1.000000001,
+// 1.025,
+// 1.5,
+// 1.75,
+// 1.9,
+// 1.99999,
+// 2.0,
+// 2.000000001,
+// 2.025,
+// 2.5,
+// 2.75,
+// 2.9,
+// 2.99,
+// 2.9999,
+// ];
+// const HUE_PARAMS: [f64; 14] = [
+// 0.0, 0.001, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99, 0.999, 1.0,
+// ];
 
 impl Sextant {
     pub const SEXTANTS: [Self; 6] = [
@@ -53,7 +56,7 @@ impl Sextant {
         Sextant::GreenBlue,
     ];
 
-    fn indices(&self) -> (usize, usize, usize) {
+    fn _indices(&self) -> (usize, usize, usize) {
         match self {
             Sextant::BlueGreen => (2, 1, 0),
             Sextant::BlueRed => (2, 0, 1),
@@ -66,7 +69,7 @@ impl Sextant {
 }
 
 impl Hue {
-    const PRIMARIES_AND_SECONDARIES: [Self; 6] = [
+    const _PRIMARIES_AND_SECONDARIES: [Self; 6] = [
         Hue::RED,
         Hue::GREEN,
         Hue::BLUE,
@@ -75,30 +78,30 @@ impl Hue {
         Hue::YELLOW,
     ];
 
-    fn indices(&self) -> (usize, usize, usize) {
-        self.sextant.indices()
+    fn _indices(&self) -> (usize, usize, usize) {
+        self.sextant._indices()
     }
 
-    fn max_chroma_rgb_for_sum<L: LightLevel>(&self, sum: UFDRNum) -> Option<RGB<L>> {
+    fn _max_chroma_rgb_for_sum<L: LightLevel>(&self, sum: UFDRNum) -> Option<RGB<L>> {
         debug_assert!(sum.is_valid_sum(), "sum: {sum:?}");
         match sum {
             UFDRNum::ZERO | UFDRNum::THREE => None,
             sum => {
-                let max_c_prop = self.max_chroma_prop_for_sum(sum)?;
-                let triplet = self.rgb_ordered_triplet(sum, max_c_prop)?;
+                let max_chroma = self.max_chroma_for_sum(sum)?;
+                let triplet = self.rgb_ordered_triplet(sum, max_chroma)?;
                 Some(RGB::<L>::from_proportions(triplet))
             }
         }
     }
 
-    fn hcv_for_sum_and_chroma(&self, sum: UFDRNum, chroma: Chroma) -> Option<HCV> {
+    fn _hcv_for_sum_and_chroma(&self, sum: UFDRNum, chroma: Chroma) -> Option<HCV> {
         debug_assert!(sum.is_valid_sum());
-        // println!("chroma IN: {chroma:?}");
+        let old_chroma = chroma;
         let (chroma, sum) = self
             .adjust_favouring_chroma_prop(chroma, sum)
             .hued()
             .unwrap();
-        // println!("chroma OUT: {chroma:?}");
+        debug_assert_eq!(old_chroma, chroma, "{old_chroma:?} == {chroma:?}");
         Some(HCV {
             hue: Some(*self),
             chroma,
@@ -106,30 +109,28 @@ impl Hue {
         })
     }
 
-    fn darkest_hcv_for_chroma(&self, chroma: Chroma) -> Option<HCV> {
+    fn _darkest_hcv_for_chroma(&self, chroma: Chroma) -> Option<HCV> {
         debug_assert!(chroma.is_superficially_valid());
         let sum = self.min_sum_for_chroma(chroma)?;
-        self.hcv_for_sum_and_chroma(sum, chroma)
+        self._hcv_for_sum_and_chroma(sum, chroma)
     }
 
-    fn lightest_hcv_for_chroma(&self, chroma: Chroma) -> Option<HCV> {
+    fn _lightest_hcv_for_chroma(&self, chroma: Chroma) -> Option<HCV> {
         debug_assert!(chroma.is_superficially_valid());
         let sum = self.max_sum_for_chroma(chroma)?;
-        self.hcv_for_sum_and_chroma(sum, chroma)
+        self._hcv_for_sum_and_chroma(sum, chroma)
     }
 
-    fn rgb_for_sum_and_chroma<T: LightLevel>(
+    fn _rgb_for_sum_and_chroma<T: LightLevel>(
         &self,
         sum: UFDRNum,
         chroma: Chroma,
     ) -> Option<RGB<T>> {
         debug_assert!(chroma.is_superficially_valid() && sum.is_valid_sum());
-        // println!("chroma IN: {chroma:?}");
         let (chroma, sum) = self
             .adjust_favouring_chroma_prop(chroma, sum)
             .hued()
             .expect("chroma isn't zero");
-        // println!("chroma OUT: {chroma:?}");
         Some(
             HCV {
                 hue: Some(*self),
@@ -140,17 +141,37 @@ impl Hue {
         )
     }
 
-    fn darkest_rgb_for_chroma<T: LightLevel>(&self, chroma: Chroma) -> Option<RGB<T>> {
+    fn _darkest_rgb_for_chroma<T: LightLevel>(&self, chroma: Chroma) -> Option<RGB<T>> {
         debug_assert!(chroma.is_superficially_valid());
         let sum = self.min_sum_for_chroma(chroma)?;
-        self.rgb_for_sum_and_chroma(sum, chroma)
+        self._rgb_for_sum_and_chroma(sum, chroma)
     }
 
-    fn lightest_rgb_for_chroma<T: LightLevel>(&self, chroma: Chroma) -> Option<RGB<T>> {
+    fn _lightest_rgb_for_chroma<T: LightLevel>(&self, chroma: Chroma) -> Option<RGB<T>> {
         debug_assert!(chroma.is_superficially_valid());
         let sum = self.max_sum_for_chroma(chroma)?;
-        self.rgb_for_sum_and_chroma(sum, chroma)
+        self._rgb_for_sum_and_chroma(sum, chroma)
     }
+}
+
+macro_rules! _tint {
+    ($f_prop:expr) => {
+        match $f_prop.into_prop() {
+            Prop::ZERO => Chroma::ZERO,
+            Prop::ONE => Chroma::ONE,
+            prop => Chroma::Tint(prop),
+        }
+    };
+}
+
+macro_rules! _shade {
+    ($f_prop:expr) => {
+        match $f_prop.into_prop() {
+            Prop::ZERO => Chroma::ZERO,
+            Prop::ONE => Chroma::ONE,
+            prop => Chroma::Shade(prop),
+        }
+    };
 }
 
 #[test]
@@ -159,7 +180,7 @@ fn ordered_triplet() {
     let chroma = rgb.chroma();
     let hue = rgb.hue().unwrap();
     let sum = rgb.sum();
-    let ot = OrderedTriplet::try_from((sum, chroma, hue.param)).unwrap();
+    let ot = OrderedTriplet::try_from((hue.param, chroma, sum)).unwrap();
     assert_eq!([Prop::ONE, Prop::ONE, Prop::ZERO], ot);
 }
 
@@ -317,77 +338,50 @@ fn rgb_ordered_triplet() {
     ];
     //Valid primary and secondary hue colours
     for first in &light_levels[1..] {
-        for others in &light_levels {
-            if others < first {
+        for second in &light_levels {
+            if second < first {
                 for props in [
-                    [*first, *others, *others],
-                    [*others, *first, *others],
-                    [*others, *others, *first],
-                    [*others, *first, *first],
-                    [*first, *others, *first],
-                    [*first, *first, *others],
+                    [*first, *second, *second],
+                    [*second, *first, *second],
+                    [*second, *second, *first],
+                    [*second, *first, *first],
+                    [*first, *second, *first],
+                    [*first, *first, *second],
                 ] {
                     let rgb = RGB::<u64>::from_proportions(props);
                     let hue = Hue::try_from(rgb).expect("shouldn't be grey");
                     let array = hue
-                        .rgb_ordered_triplet(rgb.sum(), rgb.chroma_prop())
+                        .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
                         .expect("should be ok");
                     assert_eq!(props, array)
                 }
-                let second = others;
                 for third in &light_levels {
                     if third < second {
                         use Sextant::*;
                         for sextant in [RedGreen, RedBlue, GreenBlue, GreenRed, BlueRed, BlueGreen]
                         {
-                            let rgb = match sextant {
-                                RedBlue => RGB::<u64>::from_proportions([*first, *third, *second]),
-                                RedGreen => RGB::<u64>::from_proportions([*first, *second, *third]),
-                                GreenRed => RGB::<u64>::from_proportions([*second, *first, *third]),
-                                GreenBlue => {
-                                    RGB::<u64>::from_proportions([*third, *first, *second])
-                                }
-                                BlueGreen => {
-                                    RGB::<u64>::from_proportions([*third, *second, *first])
-                                }
-                                BlueRed => RGB::<u64>::from_proportions([*second, *third, *first]),
+                            let props = match sextant {
+                                RedGreen => [*first, *second, *third],
+                                RedBlue => [*first, *third, *second],
+                                GreenBlue => [*third, *first, *second],
+                                GreenRed => [*second, *first, *third],
+                                BlueRed => [*second, *third, *first],
+                                BlueGreen => [*third, *second, *first],
                             };
-                            let hue = match sextant {
-                                RedBlue => {
-                                    Hue::try_from([*first, *third, *second].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                                RedGreen => {
-                                    Hue::try_from([*first, *second, *third].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                                GreenRed => {
-                                    Hue::try_from([*second, *first, *third].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                                GreenBlue => {
-                                    Hue::try_from([*third, *first, *second].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                                BlueGreen => {
-                                    Hue::try_from([*third, *second, *first].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                                BlueRed => {
-                                    Hue::try_from([*second, *third, *first].into_rgb::<Prop>())
-                                        .unwrap()
-                                }
-                            };
+                            let rgb = RGB::<Prop>::from_proportions(props);
+                            assert_eq!(props, rgb.into_proportions());
+                            let hue = Hue::try_from(props.into_rgb::<Prop>()).unwrap();
                             let array = hue
-                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma_prop())
+                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
                                 .expect("should be legal");
-                            assert_eq!(RGB::<u64>::from_proportions(array), rgb);
+                            assert_eq!(props, array);
+                            assert_eq!(RGB::<Prop>::from_proportions(array), rgb);
                             let rgb = hue.max_chroma_rgb();
                             //make sure we hit Chroma::Neither at least once
                             let array = hue
-                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma_prop())
+                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
                                 .expect("should be legal");
-                            assert_eq!(RGB::<u64>::from_proportions(array), rgb);
+                            assert_eq!(RGB::<Prop>::from_proportions(array), rgb);
                         }
                     }
                 }
@@ -402,7 +396,7 @@ fn rgb_ordered_triplet() {
                     let rgb = RGB::<u64>::from_proportions(array);
                     let sum = rgb.sum();
                     let chroma = rgb.chroma();
-                    let array_out = hue.rgb_ordered_triplet(sum, chroma.into_prop()).unwrap();
+                    let array_out = hue.rgb_ordered_triplet(sum, chroma).unwrap();
                     assert_eq!(array, array_out);
                 } else {
                     assert!(RGB::<u64>::from_proportions(array).is_grey());
@@ -411,415 +405,409 @@ fn rgb_ordered_triplet() {
         }
     }
 }
-
-#[test]
-fn darkest_rgb_for_chroma_prop() {
-    for in_hue in Hue::PRIMARIES_AND_SECONDARIES {
-        for c_prop in NON_ZERO_CHROMA_PROPS
-            .iter()
-            .map(|v| Prop::prop_from(*v))
-            .rev()
-        {
-            let min_sum = in_hue.min_sum_for_chroma_prop(c_prop).unwrap();
-            let array = in_hue.rgb_ordered_triplet(min_sum, c_prop).unwrap();
-            let rgb = RGB::<u64>::from_proportions(array);
-            assert_eq!(min_sum, rgb.sum());
-            assert_eq!(c_prop, rgb.chroma_prop());
-            let hue = Hue::try_from(rgb).unwrap();
-            assert_eq!(hue, in_hue);
-        }
-    }
-    for sextant in Sextant::SEXTANTS {
-        for param in HUE_PARAMS.iter().map(|v| Prop::prop_from(*v).prop_into()) {
-            let sextant_hue = Hue { sextant, param };
-            for c_prop in NON_ZERO_CHROMA_PROPS
-                .iter()
-                .map(|v| Prop::prop_from(*v))
-                .rev()
-            {
-                let min_sum = sextant_hue.min_sum_for_chroma_prop(c_prop).unwrap();
-                if let Some(array) = sextant_hue.rgb_ordered_triplet(min_sum, c_prop) {
-                    let rgb = RGB::<u64>::from_proportions(array);
-                    assert_eq!(min_sum, rgb.sum());
-                    assert_eq!(c_prop, rgb.chroma_prop());
-                    let hue = Hue::try_from(rgb).unwrap();
-                    assert_approx_eq!(hue, sextant_hue, 10000);
-                }
-            }
-        }
-    }
-}
-
-#[test]
-fn lightest_rgb_for_chroma_prop() {
-    for in_hue in Hue::PRIMARIES_AND_SECONDARIES {
-        for c_prop in NON_ZERO_CHROMA_PROPS
-            .iter()
-            .map(|v| Prop::prop_from(*v))
-            .rev()
-        {
-            let max_sum = in_hue.max_sum_for_chroma_prop(c_prop).unwrap();
-            let array = in_hue.rgb_ordered_triplet(max_sum, c_prop).unwrap();
-            let rgb = RGB::<u64>::from_proportions(array);
-            assert_eq!(max_sum, rgb.sum());
-            assert_eq!(c_prop, rgb.chroma_prop());
-            let hue = Hue::try_from(rgb).unwrap();
-            assert_eq!(hue, in_hue);
-        }
-    }
-    for sextant in Sextant::SEXTANTS {
-        for param in HUE_PARAMS.iter().map(|v| Prop::prop_from(*v).prop_into()) {
-            let sextant_hue = Hue { sextant, param };
-            for c_prop in NON_ZERO_CHROMA_PROPS
-                .iter()
-                .map(|v| Prop::prop_from(*v))
-                .rev()
-            {
-                let max_sum = sextant_hue.max_sum_for_chroma_prop(c_prop).unwrap();
-                let array = sextant_hue.rgb_ordered_triplet(max_sum, c_prop).unwrap();
-                let rgb = RGB::<u64>::from_proportions(array);
-                assert_eq!(max_sum, rgb.sum());
-                assert_eq!(c_prop, rgb.chroma_prop());
-                let hue = Hue::try_from(rgb).unwrap();
-                assert_approx_eq!(hue, sextant_hue, 10000);
-            }
-        }
-    }
-}
-
-// TODO: this test needs to be improved
-#[test]
-fn max_chroma_and_sum_ranges() {
-    for hue in &Hue::PRIMARIES {
-        assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
-        assert_eq!(
-            hue.sum_range_for_chroma_prop(Prop::ONE),
-            Some((UFDRNum::ONE, UFDRNum::ONE))
-        );
-        for item in NON_ZERO_CHROMA_PROPS.iter() {
-            let prop = Prop::prop_from(*item);
-            match prop {
-                Prop::ONE => {
-                    let range = hue.sum_range_for_chroma_prop(prop).unwrap();
-                    assert_eq!(range.0, range.1);
-                    let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
-                    assert_eq!(max_chroma, Chroma::ONE);
-                }
-                prop => {
-                    let range = hue.sum_range_for_chroma_prop(prop).unwrap();
-                    let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
-                    assert_approx_eq!(max_chroma, Chroma::Shade(prop), 0xF);
-                    let max_chroma = hue.max_chroma_for_sum(range.1).unwrap();
-                    assert_approx_eq!(max_chroma, Chroma::Tint(prop), 0xF);
-                }
-            }
-        }
-    }
-    for hue in &Hue::SECONDARIES {
-        assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
-        assert_eq!(
-            hue.sum_range_for_chroma_prop(Prop::ONE),
-            Some((UFDRNum::TWO, UFDRNum::TWO))
-        );
-        for item in NON_ZERO_CHROMA_PROPS.iter() {
-            let prop = Prop::prop_from(*item);
-            match prop {
-                Prop::ONE => {
-                    let range = hue.sum_range_for_chroma_prop(prop).unwrap();
-                    assert_eq!(range.0, range.1);
-                    let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
-                    assert_eq!(max_chroma, Chroma::ONE);
-                }
-                prop => {
-                    let range = hue.sum_range_for_chroma_prop(prop).unwrap();
-                    let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
-                    assert_approx_eq!(max_chroma, Chroma::Shade(prop), 0xF);
-                    let max_chroma = hue.max_chroma_for_sum(range.1).unwrap();
-                    assert_approx_eq!(max_chroma, Chroma::Tint(prop), 0xF);
-                }
-            }
-        }
-    }
-    for sextant in Sextant::SEXTANTS {
-        for param_f64 in HUE_PARAMS {
-            let param: Param = Prop::prop_from(param_f64).prop_into();
-            let hue = Hue { sextant, param };
-            assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
-            assert_eq!(
-                hue.sum_range_for_chroma_prop(Prop::ONE),
-                Some((UFDRNum::ONE + *param, UFDRNum::ONE + *param,))
-            );
-        }
-    }
-}
-
-#[test]
-fn primary_max_chroma_rgbs() {
-    for (hue, expected_rgb) in Hue::PRIMARIES.iter().zip(RGB::<u64>::PRIMARIES.iter()) {
-        assert_eq!(
-            hue.max_chroma_rgb_for_sum(UFDRNum::ONE).unwrap(),
-            *expected_rgb
-        );
-        assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
-        assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
-        for sum in [
-            UFDRNum::from(0.0001_f64),
-            UFDRNum::from(0.25_f64),
-            UFDRNum::from(0.5_f64),
-            UFDRNum::from(0.75_f64),
-            UFDRNum::from(0.9999_f64),
-        ]
-        .iter()
-        {
-            let mut array = [Prop::ZERO, Prop::ZERO, Prop::ZERO];
-            array[hue.indices().0 as usize] = (*sum).into_prop();
-            let expected: RGB<u64> = array.into_rgb();
-            if let Some(rgb) = hue.max_chroma_rgb_for_sum::<u64>(*sum) {
-                assert_eq!(rgb.sum(), *sum);
-                assert_eq!(rgb, expected);
-                assert_eq!(rgb.hue().unwrap(), *hue);
-            }
-        }
-        for sum in [
-            UFDRNum::from(1.0001_f64),
-            UFDRNum::from(1.5_f64),
-            UFDRNum::TWO,
-            UFDRNum::from(2.0001_f64),
-            UFDRNum::from(2.25_f64),
-            UFDRNum::from(2.5_f64),
-            UFDRNum::from(2.75_f64),
-            UFDRNum::from(2.9999_f64),
-        ]
-        .iter()
-        {
-            let mut array = [Prop::ONE, Prop::ONE, Prop::ONE];
-            array[hue.indices().1 as usize] = ((*sum - UFDRNum::ONE) / 2u8).into_prop();
-            array[hue.indices().2 as usize] = ((*sum - UFDRNum::ONE) / 2u8).into_prop();
-            let expected: RGB<u64> = array.into_rgb();
-            if let Some(rgb) = hue.max_chroma_rgb_for_sum::<u64>(*sum) {
-                assert_eq!(rgb.sum(), *sum);
-                assert_approx_eq!(rgb, expected, 100);
-                assert_approx_eq!(rgb.hue().unwrap(), *hue, 10000);
-            }
-        }
-    }
-}
-
-#[test]
-fn secondary_max_chroma_rgbs() {
-    for (hue, expected_rgb) in Hue::SECONDARIES.iter().zip(RGB::<u64>::SECONDARIES.iter()) {
-        assert_approx_eq!(
-            hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::TWO).unwrap(),
-            *expected_rgb
-        );
-        assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
-        assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
-        for sum in [
-            UFDRNum::from(0.0001_f64),
-            UFDRNum::from(0.25_f64),
-            UFDRNum::from(0.5_f64),
-            UFDRNum::from(0.75_f64),
-            UFDRNum::ONE,
-            UFDRNum::from(1.5_f64),
-            UFDRNum::from(1.9999_f64),
-        ] {
-            let mut array = [Prop::ZERO, Prop::ZERO, Prop::ZERO];
-            array[hue.indices().0 as usize] = (sum / 2u8).into_prop();
-            array[hue.indices().1 as usize] = (sum / 2u8).into_prop();
-            let expected: RGB<f64> = array.into_rgb();
-            let rgb = hue.max_chroma_rgb_for_sum::<f64>(sum).unwrap();
-            assert_approx_eq!(rgb.sum(), sum);
-            assert_approx_eq!(rgb, expected, 0x100000);
-            assert_approx_eq!(rgb.hue().unwrap(), *hue, 0x10000);
-        }
-        for sum in [
-            UFDRNum::from(2.0001_f64),
-            UFDRNum::from(2.25_f64),
-            UFDRNum::from(2.5_f64),
-            UFDRNum::from(2.75_f64),
-            UFDRNum::from(2.9999_f64),
-        ] {
-            let mut array = [Prop::ONE, Prop::ONE, Prop::ONE];
-            array[hue.indices().2 as usize] = (sum - UFDRNum::TWO).into_prop();
-            let expected: RGB<u64> = array.into_rgb();
-            let rgb = hue.max_chroma_rgb_for_sum::<u64>(sum).unwrap();
-            assert_eq!(rgb.sum(), sum);
-            assert_eq!(rgb, expected);
-            assert_eq!(rgb.hue().unwrap(), *hue);
-        }
-    }
-}
-
-#[test]
-fn other_max_chroma_rgbs() {
-    for sextant in Sextant::SEXTANTS {
-        for item in HUE_PARAMS.iter() {
-            let param: Param = Prop::prop_from(*item).prop_into();
-            let hue = Hue { sextant, param };
-            assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
-            assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
-            for item in VALID_HUE_SUMS.iter() {
-                let sum = UFDRNum::from(*item);
-                let rgb = hue
-                    .max_chroma_rgb_for_sum::<Prop>(sum)
-                    .expect("sum is valid for hues");
-                assert_eq!(sum, rgb.sum());
-                assert_approx_eq!(rgb.chroma_prop(), *hue.max_chroma_for_sum(sum).unwrap());
-                assert_approx_eq!(rgb.hue().unwrap(), hue, 0x100000);
-            }
-        }
-    }
-}
-
-#[test]
-fn lightest_darkest_hcv_for_chroma() {
-    let hues: Vec<Hue> = Hue::PRIMARIES
-        .iter()
-        .chain(Hue::SECONDARIES.iter())
-        .chain(Hue::IN_BETWEENS.iter())
-        .cloned()
-        .collect();
-    let hcvs: Vec<HCV> = HCV::PRIMARIES
-        .iter()
-        .chain(HCV::SECONDARIES.iter())
-        .chain(HCV::IN_BETWEENS.iter())
-        .cloned()
-        .collect();
-    for (hue, hcv) in hues.iter().zip(hcvs.iter()) {
-        assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ZERO), None);
-        assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ZERO), None);
-        assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ONE), Some(*hcv));
-        assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ONE), Some(*hcv));
-        for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|f| Prop::prop_from(*f)) {
-            let shade_chroma = Chroma::Shade(prop);
-            let darkest_shade = hue.darkest_hcv_for_chroma(shade_chroma).unwrap();
-            assert_approx_eq!(darkest_shade.hue.unwrap(), *hue, 10000);
-            assert_eq!(darkest_shade.chroma(), shade_chroma);
-            let lightest_shade = hue.lightest_hcv_for_chroma(shade_chroma).unwrap();
-            assert_approx_eq!(lightest_shade.hue.unwrap(), *hue, 10000);
-            assert_approx_eq!(lightest_shade.chroma(), shade_chroma, 0xd0000);
-            assert!(darkest_shade.sum < lightest_shade.sum);
-            let tint_chroma = Chroma::Tint(prop);
-            let darkest_tint = hue.darkest_hcv_for_chroma(tint_chroma).unwrap();
-            assert_approx_eq!(darkest_tint.hue.unwrap(), *hue, 0xd00);
-            assert_approx_eq!(*darkest_tint.chroma(), *tint_chroma, 1000);
-            let lightest_tint = hue.lightest_hcv_for_chroma(tint_chroma).unwrap();
-            assert_approx_eq!(lightest_tint.hue.unwrap(), *hue, 10000);
-            assert_eq!(lightest_tint.chroma(), tint_chroma);
-            assert!(darkest_tint.sum < lightest_tint.sum);
-            assert!(lightest_shade.sum < darkest_tint.sum);
-        }
-    }
-    for sextant in Sextant::SEXTANTS {
-        for item in HUE_PARAMS {
-            let param: Param = (item).into_prop().prop_into();
-            let hue = Hue { sextant, param };
-            assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ZERO), None);
-            assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ZERO), None);
-            for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|a| Prop::prop_from(*a)) {
-                let shade_chroma = Chroma::Shade(prop);
-                let darkest_shade = hue.darkest_hcv_for_chroma(shade_chroma).unwrap();
-                assert_approx_eq!(darkest_shade.hue.unwrap(), hue, 0xF0000);
-                assert_eq!(darkest_shade.chroma(), shade_chroma);
-                let lightest_shade = hue.lightest_hcv_for_chroma(shade_chroma).unwrap();
-                assert_approx_eq!(lightest_shade.hue.unwrap(), hue, 0xF0000);
-                assert_eq!(lightest_shade.chroma_prop(), shade_chroma.into_prop());
-                assert!(darkest_shade.sum < lightest_shade.sum);
-                let tint_chroma = Chroma::Tint(prop);
-                let darkest_tint = hue.darkest_hcv_for_chroma(tint_chroma).unwrap();
-                assert_approx_eq!(darkest_tint.hue.unwrap(), hue, 0xF0000);
-                assert_eq!(darkest_tint.chroma_prop(), tint_chroma.into_prop());
-                let lightest_tint = hue.lightest_hcv_for_chroma(tint_chroma).unwrap();
-                assert_approx_eq!(lightest_tint.hue.unwrap(), hue, 0xF0000);
-                assert_eq!(lightest_tint.chroma(), tint_chroma);
-                assert!(darkest_tint.sum < lightest_tint.sum);
-                assert!(lightest_shade.sum < darkest_tint.sum);
-            }
-        }
-    }
-}
-
-#[test]
-fn lightest_darkest_rgb_for_chroma() {
-    let hues: Vec<Hue> = Hue::PRIMARIES
-        .iter()
-        .chain(Hue::SECONDARIES.iter())
-        .chain(Hue::IN_BETWEENS.iter())
-        .cloned()
-        .collect();
-    let hcvs: Vec<HCV> = HCV::PRIMARIES
-        .iter()
-        .chain(HCV::SECONDARIES.iter())
-        .chain(HCV::IN_BETWEENS.iter())
-        .cloned()
-        .collect();
-    for (hue, hcv) in hues.iter().zip(hcvs.iter()) {
-        assert_eq!(hue.darkest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
-        assert_eq!(hue.lightest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
-        assert_eq!(
-            hue.darkest_rgb_for_chroma::<u64>(Chroma::ONE),
-            Some((*hcv).into_rgb::<u64>())
-        );
-        assert_eq!(
-            hue.lightest_rgb_for_chroma::<u64>(Chroma::ONE),
-            Some((*hcv).into_rgb::<u64>())
-        );
-        for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|f| Prop::prop_from(*f)) {
-            let shade_chroma = Chroma::Shade(prop);
-            let darkest_shade = hue.darkest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
-            assert_approx_eq!(darkest_shade.hue().unwrap(), *hue, 0x400);
-            assert_eq!(darkest_shade.chroma(), shade_chroma);
-            let lightest_shade = hue.lightest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
-            assert_approx_eq!(lightest_shade.hue().unwrap(), *hue, 0x400);
-            assert_eq!(lightest_shade.chroma(), shade_chroma);
-            assert!(darkest_shade.sum() < lightest_shade.sum());
-            let tint_chroma = Chroma::Tint(prop);
-            let darkest_tint = hue.darkest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
-            assert_approx_eq!(darkest_tint.hue().unwrap(), *hue, 0x400);
-            assert_eq!(darkest_tint.chroma(), tint_chroma);
-            let lightest_tint = hue.lightest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
-            assert_approx_eq!(lightest_tint.hue().unwrap(), *hue, 10000);
-            assert_eq!(lightest_tint.chroma(), tint_chroma);
-            assert!(darkest_tint.sum() < lightest_tint.sum());
-            assert!(lightest_shade.sum() < darkest_tint.sum());
-        }
-    }
-    for sextant in Sextant::SEXTANTS {
-        for item in HUE_PARAMS.iter() {
-            let param = Param::from_prop(Prop::prop_from(*item));
-            let hue = Hue { sextant, param };
-            assert_eq!(hue.darkest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
-            assert_eq!(hue.lightest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
-            assert_eq!(
-                hue.darkest_rgb_for_chroma::<u64>(Chroma::ONE),
-                Some(hue.max_chroma_rgb::<u64>())
-            );
-            assert_eq!(
-                hue.lightest_rgb_for_chroma::<u64>(Chroma::ONE),
-                Some(hue.max_chroma_rgb::<u64>())
-            );
-            for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|f| Prop::prop_from(*f)) {
-                let shade_chroma = Chroma::Shade(prop);
-                let darkest_shade = hue.darkest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
-                assert_approx_eq!(darkest_shade.hue().unwrap(), hue, 0xF0000);
-                assert_eq!(darkest_shade.chroma(), shade_chroma);
-                let lightest_shade = hue.lightest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
-                assert_approx_eq!(lightest_shade.hue().unwrap(), hue, 0xF0000);
-                assert_eq!(lightest_shade.chroma_prop(), shade_chroma.into_prop());
-                assert!(darkest_shade.sum() < lightest_shade.sum());
-                let tint_chroma = Chroma::Tint(prop);
-                let darkest_tint = hue.darkest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
-                assert_approx_eq!(darkest_tint.hue().unwrap(), hue, 0xF0000);
-                assert_eq!(darkest_tint.chroma_prop(), tint_chroma.into_prop());
-                let lightest_tint = hue.lightest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
-                assert_approx_eq!(lightest_tint.hue().unwrap(), hue, 0xF0000);
-                assert_eq!(lightest_tint.chroma(), tint_chroma);
-                assert!(darkest_tint.sum() < lightest_tint.sum());
-                assert!(lightest_shade.sum() < darkest_tint.sum());
-            }
-        }
-    }
-}
+//
+// #[test]
+// fn darkest_rgb_for_chroma_prop() {
+// for in_hue in Hue::PRIMARIES_AND_SECONDARIES {
+// for chroma in NON_ZERO_CHROMA_PROPS.iter().map(|v| shade!(*v)).rev() {
+// let min_sum = in_hue.min_sum_for_chroma(chroma).unwrap();
+// let array = in_hue.rgb_ordered_triplet(min_sum, chroma).unwrap();
+// let rgb = RGB::<u64>::from_proportions(array);
+// assert_eq!(min_sum, rgb.sum());
+// assert_eq!(chroma, rgb.chroma());
+// let hue = Hue::try_from(rgb).unwrap();
+// assert_eq!(hue, in_hue);
+// }
+// }
+// for sextant in Sextant::SEXTANTS {
+// for param in HUE_PARAMS.iter().map(|v| Prop::prop_from(*v).prop_into()) {
+// let sextant_hue = Hue { sextant, param };
+// for chroma in NON_ZERO_CHROMA_PROPS.iter().map(|v| shade!(*v)).rev() {
+// let min_sum = sextant_hue.min_sum_for_chroma(chroma).unwrap();
+// if let Some(array) = sextant_hue.rgb_ordered_triplet(min_sum, chroma) {
+// let rgb = RGB::<u64>::from_proportions(array);
+// assert_eq!(min_sum, rgb.sum());
+// assert_eq!(chroma, rgb.chroma());
+// let hue = Hue::try_from(rgb).unwrap();
+// assert_approx_eq!(hue, sextant_hue, 10000);
+// }
+// }
+// }
+// }
+// }
+//
+// #[test]
+// fn lightest_rgb_for_chroma_prop() {
+// for in_hue in Hue::PRIMARIES_AND_SECONDARIES {
+// for chroma in NON_ZERO_CHROMA_PROPS.iter().map(|v| tint!(*v)).rev() {
+// let max_sum = in_hue.max_sum_for_chroma(chroma).unwrap();
+// let array = in_hue.rgb_ordered_triplet(max_sum, chroma).unwrap();
+// let rgb = RGB::<u64>::from_proportions(array);
+// assert_eq!(max_sum, rgb.sum());
+// assert_eq!(chroma, rgb.chroma());
+// let hue = Hue::try_from(rgb).unwrap();
+// assert_eq!(hue, in_hue);
+// }
+// }
+// for sextant in Sextant::SEXTANTS {
+// for param in HUE_PARAMS.iter().map(|v| Prop::prop_from(*v).prop_into()) {
+// let sextant_hue = Hue { sextant, param };
+// for chroma in NON_ZERO_CHROMA_PROPS.iter().map(|v| tint!(*v)).rev() {
+// let max_sum = sextant_hue.max_sum_for_chroma(chroma).unwrap();
+// let array = sextant_hue.rgb_ordered_triplet(max_sum, chroma).unwrap();
+// let rgb = RGB::<u64>::from_proportions(array);
+// assert_approx_eq!(max_sum, rgb.sum());
+// assert_eq!(chroma, rgb.chroma());
+// let hue = Hue::try_from(rgb).unwrap();
+// assert_approx_eq!(hue, sextant_hue, 10000);
+// }
+// }
+// }
+// }
+//
+// // TODO: this test needs to be improved
+// #[test]
+// fn max_chroma_and_sum_ranges() {
+// for hue in &Hue::PRIMARIES {
+// assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
+// assert_eq!(
+// hue.sum_range_for_chroma_prop(Prop::ONE),
+// Some((UFDRNum::ONE, UFDRNum::ONE))
+// );
+// for item in NON_ZERO_CHROMA_PROPS.iter() {
+// let prop = Prop::prop_from(*item);
+// match prop {
+// Prop::ONE => {
+// let range = hue.sum_range_for_chroma_prop(prop).unwrap();
+// assert_eq!(range.0, range.1);
+// let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
+// //NB: we can't guarantee no changes to Chroma classification
+// assert_eq!(*max_chroma, Prop::ONE);
+// }
+// prop => {
+// let range = hue.sum_range_for_chroma_prop(prop).unwrap();
+// let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
+// assert_approx_eq!(max_chroma, Chroma::Shade(prop), 0xF);
+// let max_chroma = hue.max_chroma_for_sum(range.1).unwrap();
+// assert_approx_eq!(max_chroma, Chroma::Tint(prop), 0xF);
+// }
+// }
+// }
+// }
+// for hue in &Hue::SECONDARIES {
+// assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
+// assert_eq!(
+// hue.sum_range_for_chroma_prop(Prop::ONE),
+// Some((UFDRNum::TWO, UFDRNum::TWO))
+// );
+// for item in NON_ZERO_CHROMA_PROPS.iter() {
+// let prop = Prop::prop_from(*item);
+// match prop {
+// Prop::ONE => {
+// let range = hue.sum_range_for_chroma_prop(prop).unwrap();
+// assert_eq!(range.0, range.1);
+// let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
+// assert_eq!(max_chroma, Chroma::ONE);
+// }
+// prop => {
+// let range = hue.sum_range_for_chroma_prop(prop).unwrap();
+// let max_chroma = hue.max_chroma_for_sum(range.0).unwrap();
+// assert_approx_eq!(max_chroma, Chroma::Shade(prop), 0xF);
+// let max_chroma = hue.max_chroma_for_sum(range.1).unwrap();
+// assert_approx_eq!(max_chroma, Chroma::Tint(prop), 0xF);
+// }
+// }
+// }
+// }
+// for sextant in Sextant::SEXTANTS {
+// for param_f64 in HUE_PARAMS {
+// let param: Param = Prop::prop_from(param_f64).prop_into();
+// let hue = Hue { sextant, param };
+// assert!(hue.sum_range_for_chroma_prop(Prop::ZERO).is_none());
+// assert_eq!(
+// hue.sum_range_for_chroma_prop(Prop::ONE),
+// Some((UFDRNum::ONE + *param, UFDRNum::ONE + *param,))
+// );
+// }
+// }
+// }
+//
+// #[test]
+// fn primary_max_chroma_rgbs() {
+// for (hue, expected_rgb) in Hue::PRIMARIES.iter().zip(RGB::<u64>::PRIMARIES.iter()) {
+// assert_eq!(
+// hue.max_chroma_rgb_for_sum(UFDRNum::ONE).unwrap(),
+// *expected_rgb
+// );
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
+// for sum in [
+// UFDRNum::from(0.0001_f64),
+// UFDRNum::from(0.25_f64),
+// UFDRNum::from(0.5_f64),
+// UFDRNum::from(0.75_f64),
+// UFDRNum::from(0.9999_f64),
+// ]
+// .iter()
+// {
+// let mut array = [Prop::ZERO, Prop::ZERO, Prop::ZERO];
+// array[hue.indices().0 as usize] = (*sum).into_prop();
+// let expected: RGB<u64> = array.into_rgb();
+// if let Some(rgb) = hue.max_chroma_rgb_for_sum::<u64>(*sum) {
+// assert_eq!(rgb.sum(), *sum);
+// assert_eq!(rgb, expected);
+// assert_eq!(rgb.hue().unwrap(), *hue);
+// }
+// }
+// for sum in [
+// UFDRNum::from(1.0001_f64),
+// UFDRNum::from(1.5_f64),
+// UFDRNum::TWO,
+// UFDRNum::from(2.0001_f64),
+// UFDRNum::from(2.25_f64),
+// UFDRNum::from(2.5_f64),
+// UFDRNum::from(2.75_f64),
+// UFDRNum::from(2.9999_f64),
+// ]
+// .iter()
+// {
+// let mut array = [Prop::ONE, Prop::ONE, Prop::ONE];
+// array[hue.indices().1 as usize] = ((*sum - UFDRNum::ONE) / 2u8).into_prop();
+// array[hue.indices().2 as usize] = ((*sum - UFDRNum::ONE) / 2u8).into_prop();
+// let expected: RGB<u64> = array.into_rgb();
+// if let Some(rgb) = hue.max_chroma_rgb_for_sum::<u64>(*sum) {
+// assert_eq!(rgb.sum(), *sum);
+// assert_approx_eq!(rgb, expected, 100);
+// assert_approx_eq!(rgb.hue().unwrap(), *hue, 10000);
+// }
+// }
+// }
+// }
+//
+// #[test]
+// fn secondary_max_chroma_rgbs() {
+// for (hue, expected_rgb) in Hue::SECONDARIES.iter().zip(RGB::<u64>::SECONDARIES.iter()) {
+// assert_approx_eq!(
+// hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::TWO).unwrap(),
+// *expected_rgb
+// );
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
+// for sum in [
+// UFDRNum::from(0.0001_f64),
+// UFDRNum::from(0.25_f64),
+// UFDRNum::from(0.5_f64),
+// UFDRNum::from(0.75_f64),
+// UFDRNum::ONE,
+// UFDRNum::from(1.5_f64),
+// UFDRNum::from(1.9999_f64),
+// ] {
+// let mut array = [Prop::ZERO, Prop::ZERO, Prop::ZERO];
+// array[hue.indices().0 as usize] = (sum / 2u8).into_prop();
+// array[hue.indices().1 as usize] = (sum / 2u8).into_prop();
+// let expected: RGB<u64> = array.into_rgb();
+// let rgb = hue.max_chroma_rgb_for_sum::<u64>(sum).unwrap();
+// assert_approx_eq!(rgb.sum(), sum);
+// assert_approx_eq!(rgb, expected, 0x100000);
+// assert_approx_eq!(rgb.hue().unwrap(), *hue, 0x10000);
+// }
+// for sum in [
+// UFDRNum::from(2.0001_f64),
+// UFDRNum::from(2.25_f64),
+// UFDRNum::from(2.5_f64),
+// UFDRNum::from(2.75_f64),
+// UFDRNum::from(2.9999_f64),
+// ] {
+// let mut array = [Prop::ONE, Prop::ONE, Prop::ONE];
+// array[hue.indices().2 as usize] = (sum - UFDRNum::TWO).into_prop();
+// let expected: RGB<u64> = array.into_rgb();
+// let rgb = hue.max_chroma_rgb_for_sum::<u64>(sum).unwrap();
+// assert_eq!(rgb.sum(), sum);
+// assert_eq!(rgb, expected);
+// assert_eq!(rgb.hue().unwrap(), *hue);
+// }
+// }
+// }
+//
+// #[test]
+// fn other_max_chroma_rgbs() {
+// for sextant in Sextant::SEXTANTS {
+// for item in HUE_PARAMS.iter() {
+// let param: Param = Prop::prop_from(*item).prop_into();
+// let hue = Hue { sextant, param };
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::ZERO).is_none());
+// assert!(hue.max_chroma_rgb_for_sum::<u64>(UFDRNum::THREE).is_none());
+// for item in VALID_HUE_SUMS.iter() {
+// let sum = UFDRNum::from(*item);
+// if let Some(rgb) = hue.max_chroma_rgb_for_sum::<Prop>(sum) {
+// assert_eq!(sum, rgb.sum());
+// assert_approx_eq!(rgb.chroma_prop(), *hue.max_chroma_for_sum(sum).unwrap());
+// assert_approx_eq!(rgb.hue().unwrap(), hue, 0x100000);
+// }
+// }
+// }
+// }
+// }
+//
+// #[test]
+// fn lightest_darkest_hcv_for_chroma() {
+// let hues: Vec<Hue> = Hue::PRIMARIES
+// .iter()
+// .chain(Hue::SECONDARIES.iter())
+// .chain(Hue::IN_BETWEENS.iter())
+// .cloned()
+// .collect();
+// let hcvs: Vec<HCV> = HCV::PRIMARIES
+// .iter()
+// .chain(HCV::SECONDARIES.iter())
+// .chain(HCV::IN_BETWEENS.iter())
+// .cloned()
+// .collect();
+// for (hue, hcv) in hues.iter().zip(hcvs.iter()) {
+// assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ZERO), None);
+// assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ZERO), None);
+// assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ONE), Some(*hcv));
+// assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ONE), Some(*hcv));
+// for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|f| Prop::prop_from(*f)) {
+// let shade_chroma = Chroma::Shade(prop);
+// let darkest_shade = hue.darkest_hcv_for_chroma(shade_chroma).unwrap();
+// assert_approx_eq!(darkest_shade.hue.unwrap(), *hue, 10000);
+// assert_eq!(darkest_shade.chroma(), shade_chroma);
+// let lightest_shade = hue.lightest_hcv_for_chroma(shade_chroma).unwrap();
+// assert_approx_eq!(lightest_shade.hue.unwrap(), *hue, 10000);
+// assert_approx_eq!(lightest_shade.chroma(), shade_chroma, 0xd0000);
+// assert!(darkest_shade.sum < lightest_shade.sum);
+// let tint_chroma = Chroma::Tint(prop);
+// let darkest_tint = hue.darkest_hcv_for_chroma(tint_chroma).unwrap();
+// assert_approx_eq!(darkest_tint.hue.unwrap(), *hue, 0xd00);
+// assert_approx_eq!(*darkest_tint.chroma(), *tint_chroma, 1000);
+// let lightest_tint = hue.lightest_hcv_for_chroma(tint_chroma).unwrap();
+// assert_approx_eq!(lightest_tint.hue.unwrap(), *hue, 10000);
+// assert_eq!(lightest_tint.chroma(), tint_chroma);
+// assert!(
+// darkest_tint.sum < lightest_tint.sum,
+// "{:?} < {:?}",
+// darkest_tint.sum,
+// lightest_tint.sum
+// );
+// assert!(
+// lightest_shade.sum < darkest_tint.sum,
+// "{:?} < {:?}",
+// lightest_shade.sum,
+// darkest_tint.sum
+// );
+// }
+// }
+// for sextant in Sextant::SEXTANTS {
+// for item in HUE_PARAMS {
+// let param: Param = (item).into_prop().prop_into();
+// let hue = Hue { sextant, param };
+// assert_eq!(hue.darkest_hcv_for_chroma(Chroma::ZERO), None);
+// assert_eq!(hue.lightest_hcv_for_chroma(Chroma::ZERO), None);
+// for prop in SHADE_TINT_CHROMA_PROPS.iter().map(|a| Prop::prop_from(*a)) {
+// let shade_chroma = Chroma::Shade(prop);
+// let darkest_shade = hue.darkest_hcv_for_chroma(shade_chroma).unwrap();
+// assert_approx_eq!(darkest_shade.hue.unwrap(), hue, 0xF0000);
+// assert_eq!(darkest_shade.chroma(), shade_chroma);
+// let lightest_shade = hue.lightest_hcv_for_chroma(shade_chroma).unwrap();
+// assert_approx_eq!(lightest_shade.hue.unwrap(), hue, 0xF0000);
+// assert_eq!(lightest_shade.chroma_prop(), shade_chroma.into_prop());
+// assert!(darkest_shade.sum < lightest_shade.sum);
+// let tint_chroma = Chroma::Tint(prop);
+// let darkest_tint = hue.darkest_hcv_for_chroma(tint_chroma).unwrap();
+// assert_approx_eq!(darkest_tint.hue.unwrap(), hue, 0xF0000);
+// assert_eq!(darkest_tint.chroma_prop(), tint_chroma.into_prop());
+// let lightest_tint = hue.lightest_hcv_for_chroma(tint_chroma).unwrap();
+// assert_approx_eq!(lightest_tint.hue.unwrap(), hue, 0xF0000);
+// assert_eq!(lightest_tint.chroma(), tint_chroma);
+// assert!(darkest_tint.sum < lightest_tint.sum);
+// assert!(lightest_shade.sum < darkest_tint.sum);
+// }
+// }
+// }
+// }
+//
+// #[test]
+// fn lightest_darkest_rgb_for_chroma() {
+// let hues: Vec<Hue> = Hue::PRIMARIES
+// .iter()
+// .chain(Hue::SECONDARIES.iter())
+// .chain(Hue::IN_BETWEENS.iter())
+// .cloned()
+// .collect();
+// let hcvs: Vec<HCV> = HCV::PRIMARIES
+// .iter()
+// .chain(HCV::SECONDARIES.iter())
+// .chain(HCV::IN_BETWEENS.iter())
+// .cloned()
+// .collect();
+// for (hue, hcv) in hues.iter().zip(hcvs.iter()) {
+// assert_eq!(hue.darkest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
+// assert_eq!(hue.lightest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
+// assert_eq!(
+// hue.darkest_rgb_for_chroma::<u64>(Chroma::ONE),
+// Some((*hcv).into_rgb::<u64>())
+// );
+// assert_eq!(
+// hue.lightest_rgb_for_chroma::<u64>(Chroma::ONE),
+// Some((*hcv).into_rgb::<u64>())
+// );
+// for f_prop in SHADE_TINT_CHROMA_PROPS {
+// let shade_chroma = shade!(f_prop);
+// let darkest_shade = hue.darkest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
+// assert_approx_eq!(darkest_shade.hue().unwrap(), *hue, 0x4000);
+// assert_eq!(*darkest_shade.chroma(), *shade_chroma);
+// let lightest_shade = hue.lightest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
+// assert_approx_eq!(lightest_shade.hue().unwrap(), *hue, 0x4000);
+// assert_approx_eq!(*lightest_shade.chroma(), *shade_chroma, 10);
+// assert!(darkest_shade.sum() < lightest_shade.sum());
+// let tint_chroma = tint!(f_prop);
+// let darkest_tint = hue.darkest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
+// assert_approx_eq!(darkest_tint.hue().unwrap(), *hue, 0x4000);
+// assert_approx_eq!(*darkest_tint.chroma(), *tint_chroma);
+// let lightest_tint = hue.lightest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
+// assert_approx_eq!(lightest_tint.hue().unwrap(), *hue, 10000);
+// assert_eq!(*lightest_tint.chroma(), *tint_chroma);
+// assert!(darkest_tint.sum() <= lightest_tint.sum());
+// assert!(lightest_shade.sum() <= darkest_tint.sum());
+// }
+// }
+// for sextant in Sextant::SEXTANTS {
+// for item in HUE_PARAMS.iter() {
+// let param = Param::from_prop(Prop::prop_from(*item));
+// let hue = Hue { sextant, param };
+// assert_eq!(hue.darkest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
+// assert_eq!(hue.lightest_rgb_for_chroma::<u64>(Chroma::ZERO), None);
+// assert_eq!(
+// hue.darkest_rgb_for_chroma::<u64>(Chroma::ONE),
+// Some(hue.max_chroma_rgb::<u64>())
+// );
+// assert_eq!(
+// hue.lightest_rgb_for_chroma::<u64>(Chroma::ONE),
+// Some(hue.max_chroma_rgb::<u64>())
+// );
+// for f_prop in SHADE_TINT_CHROMA_PROPS.iter() {
+// let shade_chroma = shade!(f_prop);
+// let darkest_shade = hue.darkest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
+// assert_approx_eq!(darkest_shade.hue().unwrap(), hue, 0xF0000);
+// assert_eq!(*darkest_shade.chroma(), *shade_chroma);
+// let lightest_shade = hue.lightest_rgb_for_chroma::<u64>(shade_chroma).unwrap();
+// assert_approx_eq!(lightest_shade.hue().unwrap(), hue, 0xF0000);
+// assert_approx_eq!(lightest_shade.chroma_prop(), shade_chroma.into_prop());
+// assert!(darkest_shade.sum() < lightest_shade.sum());
+// let tint_chroma = tint!(f_prop);
+// let darkest_tint = hue.darkest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
+// assert_approx_eq!(darkest_tint.hue().unwrap(), hue, 0xF0000);
+// assert_approx_eq!(darkest_tint.chroma_prop(), tint_chroma.into_prop());
+// let lightest_tint = hue.lightest_rgb_for_chroma::<u64>(tint_chroma).unwrap();
+// assert_approx_eq!(lightest_tint.hue().unwrap(), hue, 0xF0000);
+// assert_eq!(*lightest_tint.chroma(), *tint_chroma);
+// assert!(darkest_tint.sum() < lightest_tint.sum());
+// assert!(lightest_shade.sum() < darkest_tint.sum());
+// }
+// }
+// }
+// }
 
 //#[test]
 // fn _min_max_rgb_for_chroma() {

@@ -56,7 +56,7 @@ impl Chroma {
 
     pub fn is_superficially_valid(self) -> bool {
         match self {
-            Chroma::Neither(c_prop) => c_prop == Prop::ZERO || c_prop == Prop::ONE,
+            Chroma::Neither(c_prop) => c_prop >= Prop::ZERO && c_prop <= Prop::ONE,
             Chroma::Shade(c_prop) | Chroma::Tint(c_prop) => {
                 c_prop > Prop::ZERO && c_prop < Prop::ONE
             }
@@ -154,21 +154,7 @@ impl Ord for Chroma {
 
 impl PropDiff for Chroma {
     fn prop_diff(&self, other: &Self) -> Option<Prop> {
-        use Chroma::*;
-        match self {
-            Shade(my_prop) => match other {
-                Shade(other_prop) => my_prop.prop_diff(other_prop),
-                _ => None,
-            },
-            Tint(my_prop) => match other {
-                Tint(other_prop) => my_prop.prop_diff(other_prop),
-                _ => None,
-            },
-            Neither(my_prop) => match other {
-                Neither(other_prop) => my_prop.prop_diff(other_prop),
-                _ => None,
-            },
-        }
+        self.0.prop_diff(&other.0)
     }
 }
 

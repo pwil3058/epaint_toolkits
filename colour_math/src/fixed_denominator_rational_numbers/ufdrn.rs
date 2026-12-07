@@ -57,6 +57,13 @@ impl UFDRNum {
         Self(((self.0 + 1) / 3) * 3)
     }
 
+    pub fn div_3_rounded(self) -> Self {
+        match self.0 % 3 {
+            2 => Self((self.0 + 1) / 3),
+            _ => Self(self.0 / 3),
+        }
+    }
+
     pub fn is_proportion(self) -> bool {
         self <= Self::ONE
     }
@@ -284,7 +291,7 @@ impl Sub for UFDRNum {
     /// assert_eq!(UFDRNum::from(7.5) - UFDRNum::from(5.2), UFDRNum::from(2.3));
     /// ```
     fn sub(self, rhs: Self) -> Self::Output {
-        assert!(self.0 >= rhs.0);
+        assert!(self.0 >= rhs.0, "{self:?} >= {rhs:?}");
         Self(self.0 - rhs.0)
     }
 }

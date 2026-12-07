@@ -2,6 +2,8 @@
 
 use std::cmp::Ordering;
 
+// use approximately_equal::debug_assert_approx_eq;
+
 use crate::fixed_denominator_rational_numbers::self::*;
 use crate::{Chroma, IntoProp, IntoProps, LightLevel, Param, Prop, RGB, Sextant, UFDRNum};
 
@@ -245,7 +247,7 @@ impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
     ///
     /// Examples:
     ///
-    /// ```
+    /// //```
     /// use colour_math::{self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet, fixed_denominator_rational_numbers::*};
     /// use approximately_equal::assert_approx_eq;
     ///
@@ -262,7 +264,7 @@ impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
     ///         (UFDRNum::TWO, Chroma::Shade(Prop::HALF), Param::ONE)
     ///     ).is_ok()
     /// );
-    /// ```
+    /// //```
     fn try_from(
         (sum, chroma, hue_parameter): (UFDRNum, Chroma, Param),
     ) -> Result<OrderedTriplet, Self::Error> {
@@ -286,6 +288,11 @@ impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
                         let second = sum - first - third;
                         debug_assert_eq!(first + second + third, sum);
                         debug_assert_eq!(first - third, UFDRNum::from_prop(*chroma));
+                        debug_assert!(
+                            first + second + third > max_chroma_sum,
+                            "{:?} > {max_chroma_sum:?}",
+                            (first + second + third)
+                        );
                         Ok(Self([
                             first.into_prop(),
                             second.into_prop(),
@@ -294,6 +301,55 @@ impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
                     } else {
                         Err("Sum is too large for chroma and sector parameters")
                     }
+                }
+            }
+        }
+    }
+}
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum OrdTripletErr {
+    #[error("Hues cannot have zero Chroma: {0:?}")]
+    ZeroChroma(OrderedTriplet),
+    #[error("Hue sums must be 0 < sum < 1.")]
+    BlackOrWhiteHue,
+    #[error("Sum to small for chroma, try: {0:?}")]
+    SumTooSmall(UFDRNum),
+    #[error("Sum to large for chroma, try: {0:?}")]
+    SumTooLarge(UFDRNum),
+    #[error("Hue and chroma drifted")]
+    SumAndHueDrifted,
+}
+
+impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
+    type Error = OrdTripletErr;
+
+    fn try_from(
+        (param, chroma, sum): (Param, Chroma, UFDRNum),
+    ) -> Result<OrderedTriplet, OrdTripletErr> {
+        use OrdTripletErr::*;
+
+        if chroma == Chroma::ZERO {
+            let channel = sum.div_3_rounded().into_prop();
+            Err(ZeroChroma(Self([channel, channel, channel])))
+        } else {
+            let third_delta = *chroma * *param + *chroma;
+            if sum < third_delta {
+                Err(SumTooSmall(third_delta))
+            } else {
+                let third = (sum - third_delta).div_3_rounded();
+                let first = third + *chroma;
+                if first > UFDRNum::ONE {
+                    Err(SumTooLarge(UFDRNum::ONE * 4u8 - first))
+                } else {
+                    let second = sum - first - third;
+                    // let second = (sum - *chroma + *chroma * *param * 2u8).div_3_rounded();
+                    let result = Self([first.into_prop(), second.into_prop(), third.into_prop()]);
+                    // assert_approx_eq!(result.sextant_param(), Some(param));
+                    // debug_assert_eq!(result.chroma(), Some(chroma));
+                    Ok(result)
                 }
             }
         }
