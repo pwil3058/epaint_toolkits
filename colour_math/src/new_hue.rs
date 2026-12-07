@@ -427,11 +427,7 @@ impl Hue {
     pub fn max_sum_for_chroma_prop(&self, c_prop: Prop) -> Option<UFDRNum> {
         match c_prop {
             Prop::ZERO => None,
-            c_prop => match self.param {
-                Param::ZERO => Some(UFDRNum::THREE - c_prop * 2u8),
-                Param::ONE => Some(UFDRNum::THREE - c_prop),
-                Param(p_prop) => Some(UFDRNum::THREE - (UFDRNum::TWO - p_prop) * c_prop),
-            },
+            c_prop => Some(UFDRNum::THREE - c_prop * 2u8 + *self.param * c_prop),
         }
     }
 
@@ -443,24 +439,29 @@ impl Hue {
 
     pub fn min_sum_for_chroma(&self, chroma: Chroma) -> Option<UFDRNum> {
         debug_assert!(chroma.is_superficially_valid(), "Chroma: {chroma:?}");
-        self.min_sum_for_chroma_prop(chroma.into_prop())
+        match chroma {
+            Chroma::ZERO => None,
+            Chroma::Neither(_) => Some(UFDRNum::ONE + *self.param),
+            Chroma::Shade(c_prop) => self.min_sum_for_chroma_prop(c_prop),
+            Chroma::Tint(_) => match self.param {
+                Param::ZERO => Some(UFDRNum::ONE + UFDRNum(2)),
+                Param::ONE => Some(UFDRNum::TWO + UFDRNum(1)),
+                Param(p_prop) => Some(UFDRNum::ONE + p_prop + UFDRNum(3)),
+            },
+        }
     }
 
     pub fn max_sum_for_chroma(&self, chroma: Chroma) -> Option<UFDRNum> {
         debug_assert!(chroma.is_superficially_valid(), "Chroma: {chroma:?}");
         match chroma {
             Chroma::ZERO => None,
-            Chroma::Neither(_) => match self.param {
-                Param::ZERO => Some(UFDRNum::ONE),
-                Param::ONE => Some(UFDRNum::TWO),
-                Param(p_prop) => Some(UFDRNum::ONE + p_prop),
-            },
+            Chroma::Neither(_) => Some(UFDRNum::ONE + *self.param),
             Chroma::Shade(_) => match self.param {
                 Param::ZERO => Some(UFDRNum::ONE - UFDRNum(1)),
                 Param::ONE => Some(UFDRNum::TWO - UFDRNum(2)),
                 Param(p_prop) => Some(UFDRNum::ONE + p_prop - UFDRNum(3)),
             },
-            Chroma::Tint(c_prop) => Some(UFDRNum::THREE - (UFDRNum::TWO - *self.param) * c_prop),
+            Chroma::Tint(c_prop) => self.max_sum_for_chroma_prop(c_prop),
         }
     }
 
