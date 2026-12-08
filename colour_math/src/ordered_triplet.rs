@@ -301,7 +301,8 @@ impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
                 if first > UFDRNum::ONE {
                     Err(SumTooLarge(UFDRNum::ONE * 4u8 - first))
                 } else {
-                    let second = sum - first - third;
+                    //let second = sum - first - third;
+                    let second = third + *chroma * *param;
                     let result = Self([first.into_prop(), second.into_prop(), third.into_prop()]);
                     // debug_assert_eq!(result.sum(), sum);
                     // debug_assert_eq!(result.chroma(), Some(chroma));

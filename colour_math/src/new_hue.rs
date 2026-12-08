@@ -607,9 +607,45 @@ impl Hue {
             Grey((sum.as_valid_grey_sum(), Chroma::ZERO))
         } else {
             match self.adjusted_chroma_for_sum(chroma, sum) {
-                Hued(chroma) => Hued((sum, chroma)),
+                Hued(chroma) => {
+                    let sum = self.adjusted_sum_for_chroma(sum, chroma).hued().unwrap();
+                    let chroma = self.chroma_for_prop_and_sum(*chroma, sum);
+                    Hued((sum, chroma))
+                }
                 Grey(chroma) => Grey((sum, chroma)),
             }
+        }
+    }
+
+    pub fn hcv_favouring_chroma(&self, chroma: Chroma, sum: UFDRNum) -> HueResult<HCV> {
+        use HueResult::*;
+        match self.adjust_favouring_chroma_prop(chroma, sum) {
+            Hued((chroma, sum)) => Hued(HCV {
+                hue: Some(*self),
+                chroma,
+                sum,
+            }),
+            Grey((chroma, sum)) => Grey(HCV {
+                hue: None,
+                chroma,
+                sum,
+            }),
+        }
+    }
+
+    pub fn hcv_favouring_sum(&self, chroma: Chroma, sum: UFDRNum) -> HueResult<HCV> {
+        use HueResult::*;
+        match self.adjust_favouring_sum(sum, chroma) {
+            Hued((sum, chroma)) => Hued(HCV {
+                hue: Some(*self),
+                chroma,
+                sum,
+            }),
+            Grey((sum, chroma)) => Grey(HCV {
+                hue: None,
+                chroma,
+                sum,
+            }),
         }
     }
 }

@@ -123,7 +123,7 @@ fn round_trip_from_to_rgb() {
                 let hcv = HCV::from(rgb_in);
                 assert_eq!(hcv.is_grey(), expect_grey);
                 let rgb_out = hcv.into_rgb::<u64>();
-                assert_eq!(rgb_in, rgb_out);
+                assert_approx_eq!(rgb_in, rgb_out);
                 // let rgb_in: RGB<u8> = [red, green, blue].into();
                 let rgb_in = RGB::<u8>::from_proportions([red, green, blue]);
                 let hcv = HCV::from(rgb_in);

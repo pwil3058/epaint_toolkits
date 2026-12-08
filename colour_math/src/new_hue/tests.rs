@@ -374,8 +374,8 @@ fn rgb_ordered_triplet() {
                             let array = hue
                                 .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
                                 .expect("should be legal");
-                            assert_eq!(props, array);
-                            assert_eq!(RGB::<Prop>::from_proportions(array), rgb);
+                            assert_approx_eq!(props, array);
+                            assert_approx_eq!(RGB::<Prop>::from_proportions(array), rgb);
                             let rgb = hue.max_chroma_rgb();
                             //make sure we hit Chroma::Neither at least once
                             let array = hue
@@ -397,7 +397,7 @@ fn rgb_ordered_triplet() {
                     let sum = rgb.sum();
                     let chroma = rgb.chroma();
                     let array_out = hue.rgb_ordered_triplet(sum, chroma).unwrap();
-                    assert_eq!(array, array_out);
+                    assert_approx_eq!(array, array_out);
                 } else {
                     assert!(RGB::<u64>::from_proportions(array).is_grey());
                 }

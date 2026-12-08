@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use std::cell::Cell;
+use std::fmt::Debug;
 use std::num::ParseIntError;
 use std::{cmp, mem};
 
@@ -8,6 +9,7 @@ use crate::ColouredLabel;
 
 pub trait Hexable:
     Default
+    + Debug
     + Ord
     + Clone
     + Copy
@@ -72,12 +74,17 @@ impl<U: Hexable> HexEntry<U> {
     }
 
     pub fn value(&self) -> U {
-        self.value.get()
+        let value = self.value.get();
+        println!("VALUE: {value:?}");
+        value
+        //self.value.get()
     }
 
     pub fn set_value(&self, value: U) -> Option<U> {
+        println!("SET: {value:?}");
         let old_value = self.value.get();
         self.value.set(value);
+        println!("NOW: {:?}", self.value.get());
         self.changed_value(old_value)
     }
 
@@ -98,6 +105,7 @@ impl<U: Hexable> HexEntry<U> {
         if self.value.get() < U::max_val() {
             self.bump_current_step()
         }
+        println!("INCR GET: {value:?}");
         self.changed_value(value)
     }
 
@@ -110,6 +118,7 @@ impl<U: Hexable> HexEntry<U> {
         if self.value.get() > U::zero() {
             self.bump_current_step()
         }
+        println!("DECR GET: {value:?}");
         self.changed_value(value)
     }
 
