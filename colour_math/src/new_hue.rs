@@ -15,11 +15,6 @@ use crate::{
 };
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum HueError<T: Sized + Clone + Copy + PartialEq + Eq + Debug> {
-    IsGrey(T),
-}
-
-#[derive(Debug, PartialEq, Eq)]
 pub enum HueResult<T: Sized + Clone + Copy + PartialEq + Eq + Debug> {
     Hued(T),
     Grey(T),
@@ -437,6 +432,14 @@ impl Hue {
         Some((min, max))
     }
 
+    pub fn sum_in_chroma_prop_range(&self, sum: UFDRNum, c_prop: Prop) -> bool {
+        if let Some((min_sum, max_sum)) = self.sum_range_for_chroma_prop(c_prop) {
+            sum >= min_sum && sum <= max_sum
+        } else {
+            false
+        }
+    }
+
     pub fn min_sum_for_chroma(&self, chroma: Chroma) -> Option<UFDRNum> {
         debug_assert!(chroma.is_superficially_valid(), "Chroma: {chroma:?}");
         match chroma {
@@ -524,15 +527,15 @@ impl Hue {
     /// use Sextant::*;
     ///
     /// assert_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum(UFDRNum::TWO, Chroma::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum_for_chroma(UFDRNum::TWO, Chroma::ONE),
     ///     HueResult::Hued(UFDRNum::ONE)
     /// ) ;
     /// assert_approx_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum(UFDRNum::TWO, Chroma::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum_for_chroma(UFDRNum::TWO, Chroma::ONE),
     ///     HueResult::Hued(UFDRNum::from_rational_num(3, 2))
     /// ) ;
     /// ```
-    pub fn adjusted_sum(self, sum: UFDRNum, chroma: Chroma) -> HueResult<UFDRNum> {
+    pub fn adjusted_sum_for_chroma(self, sum: UFDRNum, chroma: Chroma) -> HueResult<UFDRNum> {
         debug_assert!(sum.is_valid_sum());
         match chroma {
             Chroma::ZERO => match sum % 3u8 {
@@ -549,74 +552,9 @@ impl Hue {
                         ZeroChroma(ordered_triplet) => HueResult::Grey(ordered_triplet.sum()),
                         SumTooSmall(sum) => HueResult::Hued(sum),
                         SumTooLarge(sum) => HueResult::Hued(sum),
-                        _ => HueResult::Grey(sum),
                     },
                 }
-            } // Chroma::Tint(c_prop) => match self.param {
-              // Param::ZERO => {
-              // let third = if sum <= UFDRNum::ONE {
-              // UFDRNum::ALMOST_ZERO
-              // } else {
-              // sum.sub(UFDRNum::ONE)
-              // .div(2u8)
-              // .max(UFDRNum::ALMOST_ZERO)
-              // .min(UFDRNum::ALMOST_ONE)
-              // };
-              // HueResult::Hued(UFDRNum::ONE + third * 2u8)
-              // }
-              // Param::ONE => {
-              // let third = if sum <= UFDRNum::TWO {
-              // UFDRNum::ALMOST_ZERO
-              // } else {
-              // sum.sub(UFDRNum::TWO)
-              // .max(UFDRNum::ALMOST_ZERO)
-              // .min(UFDRNum::ALMOST_ONE)
-              // };
-              // HueResult::Hued(UFDRNum::TWO + third)
-              // }
-              // Param(p_prop) => {
-              // let max_chroma_sum = UFDRNum::ONE + p_prop;
-              // if sum <= max_chroma_sum {
-              // HueResult::Hued(max_chroma_sum + UFDRNum(3))
-              // } else {
-              // let third = sum
-              // .sub(max_chroma_sum * c_prop)
-              // .div(3u8)
-              // .max(UFDRNum::ALMOST_ZERO)
-              // .min(UFDRNum::ALMOST_ONE - UFDRNum::ALMOST_ZERO);
-              // let first = (third + c_prop).min(UFDRNum::ONE);
-              // let second = (sum - first - third).min(UFDRNum::ALMOST_ONE);
-              // debug_assert!(first > second && second > third);
-              // let sum = first + second + third;
-              // debug_assert!(sum > max_chroma_sum);
-              // HueResult::Hued(sum)
-              // }
-              // }
-              // },
-              // Chroma::Shade(c_prop) => match self.param {
-              // Param::ZERO => {
-              // HueResult::Hued(sum.max(UFDRNum::ALMOST_ZERO).min(UFDRNum::ALMOST_ONE))
-              // }
-              // Param::ONE => HueResult::Hued(sum.max(UFDRNum(2)).min(UFDRNum::ALMOST_ONE * 2u8)),
-              // Param(p_prop) => {
-              // let max_chroma_sum = UFDRNum::ONE + p_prop;
-              // if sum >= max_chroma_sum {
-              // HueResult::Hued(max_chroma_sum - UFDRNum(3))
-              // } else {
-              // let third = sum
-              // .sub(max_chroma_sum * c_prop)
-              // .div(3u8)
-              // .min(UFDRNum::ONE - UFDRNum(3));
-              // let first = (third + c_prop).min(UFDRNum::ONE);
-              // let second = (sum - first - third).min(UFDRNum::ONE - UFDRNum(2));
-              // debug_assert!(first > second && second > third);
-              // let sum = first + second + third;
-              // debug_assert!(sum < max_chroma_sum);
-              // HueResult::Hued(sum)
-              // }
-              // }
-              // },
-              // Chroma::Neither(_) => HueResult::Hued(UFDRNum::ONE + *self.param),
+            }
         }
     }
 
@@ -628,6 +566,20 @@ impl Hue {
         }
     }
 
+    pub fn adjusted_chroma_for_sum(self, chroma: Chroma, sum: UFDRNum) -> HueResult<Chroma> {
+        if chroma == Chroma::ZERO {
+            HueResult::Grey(chroma)
+        } else if !self.sum_in_chroma_prop_range(sum, *chroma) {
+            if let Some(chroma) = self.max_chroma_for_sum(sum) {
+                HueResult::Hued(chroma)
+            } else {
+                HueResult::Grey(Chroma::ZERO)
+            }
+        } else {
+            HueResult::Hued(chroma)
+        }
+    }
+
     pub fn adjust_favouring_chroma_prop(
         &self,
         chroma: Chroma,
@@ -635,7 +587,7 @@ impl Hue {
     ) -> HueResult<(Chroma, UFDRNum)> {
         use HueResult::*;
         debug_assert!(sum.is_valid_sum());
-        match self.adjusted_sum(sum, chroma) {
+        match self.adjusted_sum_for_chroma(sum, chroma) {
             Hued(adj_sum) => {
                 let chroma = self.chroma_for_prop_and_sum(*chroma, adj_sum);
                 Hued((chroma, adj_sum))
@@ -653,16 +605,11 @@ impl Hue {
         debug_assert!(sum.is_valid_sum());
         if chroma == Chroma::ZERO {
             Grey((sum.as_valid_grey_sum(), Chroma::ZERO))
-        } else if let Some(max_chroma) = self.max_chroma_for_sum(sum) {
-            let chroma = chroma.min(max_chroma);
-            let sum = self
-                .adjusted_sum(sum, chroma)
-                .hued()
-                .expect("chroma is non zero");
-            let chroma = self.chroma_for_prop_and_sum(*chroma, sum);
-            Hued((sum, chroma))
         } else {
-            Grey((sum, Chroma::ZERO))
+            match self.adjusted_chroma_for_sum(chroma, sum) {
+                Hued(chroma) => Hued((sum, chroma)),
+                Grey(chroma) => Grey((sum, chroma)),
+            }
         }
     }
 }
@@ -672,29 +619,6 @@ impl Hue {
         match OrderedTriplet::try_from((self.param, chroma, sum)) {
             Ok(ordered_triplet) => Some(ordered_triplet.to_rgb_ordered_triplet(self.sextant)),
             Err(_) => None,
-        }
-    }
-}
-
-impl Hue {
-    pub fn sum_in_chroma_prop_range(&self, sum: UFDRNum, c_prop: Prop) -> bool {
-        if let Some((min_sum, max_sum)) = self.sum_range_for_chroma_prop(c_prop) {
-            sum >= min_sum && sum <= max_sum
-        } else {
-            false
-        }
-    }
-
-    pub fn sum_and_chroma_prop_are_compatible(&self, sum: UFDRNum, c_prop: Prop) -> bool {
-        debug_assert!(sum.is_valid_sum());
-        if c_prop == Prop::ZERO {
-            sum % 3u8 == UFDRNum::ZERO
-        } else if let Some((min_sum, max_sum)) = self.sum_range_for_chroma_prop(c_prop) {
-            sum >= min_sum
-                && sum <= max_sum
-                && (sum - self.sum_for_max_chroma() * c_prop) % 3u8 == UFDRNum::ZERO
-        } else {
-            false
         }
     }
 }

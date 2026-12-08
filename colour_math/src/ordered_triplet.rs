@@ -240,92 +240,51 @@ impl OrderedTriplet {
     }
 }
 
-impl TryFrom<(UFDRNum, Chroma, Param)> for OrderedTriplet {
-    type Error = &'static str;
-
-    /// Try to construct an `OrderedTriplet` from a sum, chroma proportion and a sextant parameter.
-    ///
-    /// Examples:
-    ///
-    /// //```
-    /// use colour_math::{self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet, fixed_denominator_rational_numbers::*};
-    /// use approximately_equal::assert_approx_eq;
-    ///
-    /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::ONE, Chroma::ONE, Param::ZERO)).unwrap(),
-    ///     [Prop::ONE, Prop::ZERO, Prop::ZERO]
-    /// );
-    /// assert_eq!(
-    ///     OrderedTriplet::try_from((UFDRNum::TWO, Chroma::ONE, Param::ONE)).unwrap(),
-    ///     [Prop::ONE, Prop::ONE, Prop::ZERO]
-    /// );
-    /// assert!(
-    ///     OrderedTriplet::try_from(
-    ///         (UFDRNum::TWO, Chroma::Shade(Prop::HALF), Param::ONE)
-    ///     ).is_ok()
-    /// );
-    /// //```
-    fn try_from(
-        (sum, chroma, hue_parameter): (UFDRNum, Chroma, Param),
-    ) -> Result<OrderedTriplet, Self::Error> {
-        if chroma == Chroma::ZERO {
-            if sum % 3u8 == UFDRNum::ZERO {
-                let value = (sum / 3u8).into_prop();
-                Ok(Self([value, value, value]))
-            } else {
-                Err("Sum for zero chroma is not a multiple of 3.")
-            }
-        } else {
-            let max_chroma_sum = UFDRNum::ONE + *hue_parameter;
-            let min_sum = max_chroma_sum * *chroma;
-            match sum.cmp(&min_sum) {
-                Ordering::Less => Err("Sum is too small for chroma and sector parameter."),
-                Ordering::Equal => Ok(Self([*chroma, *hue_parameter * *chroma, Prop::ZERO])),
-                Ordering::Greater => {
-                    let third = (sum - min_sum) / 3u8;
-                    let first = third + *chroma;
-                    if first.is_proportion() {
-                        let second = sum - first - third;
-                        debug_assert_eq!(first + second + third, sum);
-                        debug_assert_eq!(first - third, UFDRNum::from_prop(*chroma));
-                        debug_assert!(
-                            first + second + third > max_chroma_sum,
-                            "{:?} > {max_chroma_sum:?}",
-                            (first + second + third)
-                        );
-                        Ok(Self([
-                            first.into_prop(),
-                            second.into_prop(),
-                            third.into_prop(),
-                        ]))
-                    } else {
-                        Err("Sum is too large for chroma and sector parameters")
-                    }
-                }
-            }
-        }
-    }
-}
-
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum OrdTripletErr {
     #[error("Hues cannot have zero Chroma: {0:?}")]
     ZeroChroma(OrderedTriplet),
-    #[error("Hue sums must be 0 < sum < 1.")]
-    BlackOrWhiteHue,
     #[error("Sum to small for chroma, try: {0:?}")]
     SumTooSmall(UFDRNum),
     #[error("Sum to large for chroma, try: {0:?}")]
     SumTooLarge(UFDRNum),
-    #[error("Hue and chroma drifted")]
-    SumAndHueDrifted,
 }
 
 impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
     type Error = OrdTripletErr;
 
+    /// Try to construct an `OrderedTriplet` from a sum, chroma and a sextant parameter.
+    /// The vast majority of the combinations of these three properties do not represent
+    /// a real colour and will be rejected. In addition, the inability to accurately represent
+    /// real numbers on a computer mean that the resulting triplet will not have a hue parameter
+    /// exactly the same as the requested value - this problem is worse for smaller sum values.
+    /// One consequence of this, for chroma near the maximum, is that although the numerical value
+    /// of the triplet's will be accurate it's `Shade`/`Tint`/`Neither` may not be the same as
+    /// requested.
+    ///
+    /// Examples:
+    ///
+    /// //```
+    /// use colour_math::{
+    ///     self::*, debug::ApproxEq, ordered_triplet::OrderedTriplet,
+    ///     fixed_denominator_rational_numbers::*
+    /// };
+    /// use approximately_equal::assert_approx_eq;
+    ///
+    /// assert_eq!(
+    ///     OrderedTriplet::try_from((Param::ZERO, Chroma::ONE, UFDRNum::ONE)).unwrap(),
+    ///     [Prop::ONE, Prop::ZERO, Prop::ZERO]
+    /// );
+    /// assert_eq!(
+    ///     OrderedTriplet::try_from((Param::ONE, Chroma::ONE, UFDRNum::TWO)).unwrap(),
+    ///     [Prop::ONE, Prop::ONE, Prop::ZERO]
+    /// );
+    /// assert!(
+    ///     OrderedTriplet::try_from((Param::ONE, Chroma::Shade(Prop::HALF), UFDRNum::TWO)).is_ok()
+    /// );
+    /// //```
     fn try_from(
         (param, chroma, sum): (Param, Chroma, UFDRNum),
     ) -> Result<OrderedTriplet, OrdTripletErr> {
@@ -345,9 +304,8 @@ impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
                     Err(SumTooLarge(UFDRNum::ONE * 4u8 - first))
                 } else {
                     let second = sum - first - third;
-                    // let second = (sum - *chroma + *chroma * *param * 2u8).div_3_rounded();
                     let result = Self([first.into_prop(), second.into_prop(), third.into_prop()]);
-                    // assert_approx_eq!(result.sextant_param(), Some(param));
+                    // debug_assert_eq!(result.sum(), sum);
                     // debug_assert_eq!(result.chroma(), Some(chroma));
                     Ok(result)
                 }

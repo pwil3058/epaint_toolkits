@@ -88,7 +88,13 @@ impl HCV {
 
     pub fn is_valid(&self) -> bool {
         if let Some(hue) = self.hue {
-            hue.sum_and_chroma_prop_are_compatible(self.sum, *self.chroma)
+            if let Some((min_sum, max_sum)) = hue.sum_range_for_chroma_prop(*self.chroma) {
+                self.sum >= min_sum
+                    && self.sum <= max_sum
+                    && (self.sum - hue.sum_for_max_chroma() * *self.chroma) % 3u8 == UFDRNum::ZERO
+            } else {
+                false
+            }
         } else {
             self.chroma == Chroma::ZERO
                 && self.sum <= UFDRNum::THREE
