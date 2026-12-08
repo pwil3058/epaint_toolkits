@@ -2,8 +2,6 @@
 
 use std::cmp::Ordering;
 
-// use approximately_equal::debug_assert_approx_eq;
-
 use crate::fixed_denominator_rational_numbers::self::*;
 use crate::{Chroma, IntoProp, IntoProps, LightLevel, Param, Prop, RGB, Sextant, UFDRNum};
 

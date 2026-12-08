@@ -12,20 +12,10 @@ use crate::{
 };
 
 use crate::{
-    Angle,
-    Colour,
-    ColourAttributes,
-    FromProps,
-    HueConstants,
-    IntoProps,
-    LightLevel,
-    RGBConstants,
+    Angle, Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
     ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
     new_hue::*,
-    // hue::{
-    //     ColourModificationHelpers, Hue, HueBasics, HueIfce, OrderedTriplets, SumChromaCompatibility,
-    // },
     rgb::{IntoRGB, RGB},
 };
 
@@ -37,38 +27,6 @@ pub struct HCV {
 }
 
 impl HCV {
-    // pub fn try_new(hue_data: Option<(Hue, Prop)>, sum: UFDRNum) -> Result<Self, Self> {
-    //     debug_assert!(sum.is_valid_sum());
-    //     if let Some((hue, c_prop)) = hue_data {
-    //         debug_assert!(hue.sum_in_chroma_prop_range(sum, c_prop) || c_prop == Prop::ZERO);
-    //         match hue.try_rgb_ordered_triplet(sum, c_prop) {
-    //             Some(result) => match result {
-    //                 Ok(_) => Ok(Self {
-    //                     hue: Some(hue),
-    //                     c_prop,
-    //                     sum,
-    //                 }),
-    //                 Err(triplet) => Err(HCV::from_proportions(triplet)),
-    //             },
-    //             None => {
-    //                 debug_assert!(c_prop == Prop::ZERO && sum % 3u8 == UFDRNum::ZERO);
-    //                 Err(Self {
-    //                     hue: None,
-    //                     c_prop: Prop::ZERO,
-    //                     sum,
-    //                 })
-    //             }
-    //         }
-    //     } else {
-    //         debug_assert!(sum % 3u8 == UFDRNum::ZERO);
-    //         Ok(Self {
-    //             hue: None,
-    //             c_prop: Prop::ZERO,
-    //             sum,
-    //         })
-    //     }
-    // }
-
     pub(crate) fn new_grey_sum(sum: UFDRNum) -> Self {
         debug_assert!(sum % 3u8 == UFDRNum::ZERO);
         Self {
