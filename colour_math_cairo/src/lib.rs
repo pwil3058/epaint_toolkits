@@ -5,7 +5,7 @@ use std::{cell::Cell, ops::Add, ops::Sub};
 use gtk3_ext::cairo;
 
 use colour_math::fixed_denominator_rational_numbers::*;
-use colour_math::{Colour, IntoProps, IntoRGB, RGBConstants, HCV, RGB};
+use colour_math::{Colour, HCV, IntoProps, IntoRGB, RGB, RGBConstants};
 use colour_math_beigui::{self, Draw, DrawIsosceles, DrawShapes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -181,6 +181,12 @@ impl<'a> Draw for Drawer<'a> {
         }
     }
 
+    fn set_background_colour(&self, colour: &impl Colour) {
+        self.cairo_context
+            .set_source_colour_rgb(&colour.into_rgb::<f64>());
+        self.cairo_context.paint().expect("couldn't paint");
+    }
+
     fn set_fill_colour(&self, colour: &impl Colour) {
         self.fill_colour.set(colour.into_rgb::<f64>());
     }
@@ -276,12 +282,6 @@ impl<'a> Draw for Drawer<'a> {
 impl<'a> DrawIsosceles for Drawer<'a> {}
 
 impl<'a> DrawShapes for Drawer<'a> {
-    fn set_background_colour(&self, colour: &impl Colour) {
-        self.cairo_context
-            .set_source_colour_rgb(&colour.into_rgb::<f64>());
-        self.cairo_context.paint().expect("couldn't paint");
-    }
-
     fn draw_circle(&self, centre: colour_math_beigui::Point, radius: UFDRNum, fill: bool) {
         const TWO_PI: f64 = 2.0 * std::f64::consts::PI;
         self.cairo_context

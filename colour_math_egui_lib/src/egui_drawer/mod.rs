@@ -85,6 +85,11 @@ impl<'a> Draw for EguiDrawer<'a> {
         [UFDRNum::from(size.x as f64), UFDRNum::from(size.y as f64)].into()
     }
 
+    fn set_background_colour(&self, colour: &impl Colour) {
+        self.painter
+            .rect_filled(self.canvas_rect, 0.0, Self::to_egui_color(colour));
+    }
+
     fn set_fill_colour(&self, colour: &impl Colour) {
         self.fill_colour.set(Self::to_egui_color(colour));
     }
@@ -220,11 +225,6 @@ impl<'a> Draw for EguiDrawer<'a> {
 impl<'a> DrawIsosceles for EguiDrawer<'a> {}
 
 impl<'a> DrawShapes for EguiDrawer<'a> {
-    fn set_background_colour(&self, colour: &impl Colour) {
-        self.painter
-            .rect_filled(self.canvas_rect, 0.0, Self::to_egui_color(colour));
-    }
-
     fn draw_circle(&self, centre: colour_math_beigui::Point, radius: UFDRNum, fill: bool) {
         let screen_center = self.to_egui_pos(centre);
         let screen_radius = if self.rect.height() < 32.0 {

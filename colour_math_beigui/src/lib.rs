@@ -39,6 +39,10 @@ impl Image {
         debug_assert!(self.pixels.len() % self.width == 0 && self.pixels.len() >= self.width);
         self.pixels.len() / self.width
     }
+
+    pub fn dimensions(&self) -> (usize, usize) {
+        (self.width, self.height())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -145,8 +149,8 @@ pub enum TextPosn {
 
 pub trait Draw {
     fn size(&self) -> Size;
-    fn draw_polygon(&self, polygon: &[Point], fill: bool);
 
+    fn set_background_colour(&self, colour: &impl Colour);
     fn set_fill_colour(&self, colour: &impl Colour);
     fn set_line_colour(&self, colour: &impl Colour);
     fn set_text_colour(&self, colour: &impl Colour);
@@ -155,6 +159,7 @@ pub trait Draw {
 
     fn draw_line(&self, line: &[Point]);
     fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum);
+    fn draw_polygon(&self, polygon: &[Point], fill: bool);
 
     fn paint_linear_gradient(&self, posn: Point, size: Size, colour_stops: &[(HCV, Prop)]);
 }
@@ -233,7 +238,6 @@ pub trait DrawIsosceles: Draw {
 }
 
 pub trait DrawShapes: DrawIsosceles {
-    fn set_background_colour(&self, colour: &impl Colour);
     fn draw_circle(&self, centre: Point, radius: UFDRNum, fill: bool);
 
     fn draw_diamond(&self, centre: Point, side_length: UFDRNum, fill: bool) {
