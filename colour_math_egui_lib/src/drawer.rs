@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 use colour_math::{Colour, FDRNum, FromProp, HCV, Prop, UFDRNum};
-use colour_math_beigui::{Draw, DrawIsosceles, DrawShapes, Point, Size, TextPosn};
+use colour_math_beigui::{Canvas, Draw, DrawIsosceles, DrawShapes, Point, Size, TextPosn};
 use egui::{Align2, Color32, Painter, Pos2, Rect, Vec2};
 use std::cell::Cell;
 
@@ -152,11 +152,18 @@ impl Drawer {
     }
 }
 
-impl Draw for Drawer {
+impl Canvas for Drawer {
     fn size(&self) -> Size {
         self.size
     }
 
+    fn set_background_colour(&self, colour: &impl Colour) {
+        self.painter
+            .rect_filled(self.rect, 0.0, colour.into_rgb::<u8>().into_color32());
+    }
+}
+
+impl Draw for Drawer {
     fn draw_polygon(&self, polygon: &[Point], fill: bool) {
         if polygon.len() > 1 {
             let points = self.transform_points(polygon);
@@ -262,11 +269,6 @@ impl Draw for Drawer {
 impl DrawIsosceles for Drawer {}
 
 impl DrawShapes for Drawer {
-    fn set_background_colour(&self, colour: &impl Colour) {
-        self.painter
-            .rect_filled(self.rect, 0.0, colour.into_rgb::<u8>().into_color32());
-    }
-
     fn draw_circle(&self, centre: colour_math_beigui::Point, radius: UFDRNum, fill: bool) {
         let screen_center = self.transform_point(centre);
         let screen_radius = f32::from(radius) * self.scale;

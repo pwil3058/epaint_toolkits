@@ -7,6 +7,7 @@ use colour_math::{Colour, RGB, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
 pub mod colour_manipulator;
+pub mod coloured_block;
 pub mod hex_entry;
 pub mod hue_wheel;
 pub mod rgb_hex_entry;
@@ -147,10 +148,13 @@ pub enum TextPosn {
     Centre(Point),
 }
 
-pub trait Draw {
+pub trait Canvas {
     fn size(&self) -> Size;
 
     fn set_background_colour(&self, colour: &impl Colour);
+}
+
+pub trait Draw: Canvas {
     fn set_fill_colour(&self, colour: &impl Colour);
     fn set_line_colour(&self, colour: &impl Colour);
     fn set_text_colour(&self, colour: &impl Colour);

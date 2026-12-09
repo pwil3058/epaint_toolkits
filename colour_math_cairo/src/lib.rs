@@ -6,7 +6,7 @@ use gtk3_ext::cairo;
 
 use colour_math::fixed_denominator_rational_numbers::*;
 use colour_math::{Colour, HCV, IntoProps, IntoRGB, RGB, RGBConstants};
-use colour_math_beigui::{self, Draw, DrawIsosceles, DrawShapes};
+use colour_math_beigui::{self, Canvas, Draw, DrawIsosceles, DrawShapes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Point {
@@ -158,11 +158,19 @@ impl<'a> Drawer<'a> {
     }
 }
 
-impl<'a> Draw for Drawer<'a> {
+impl<'a> Canvas for Drawer<'a> {
     fn size(&self) -> colour_math_beigui::Size {
         self.size.into()
     }
 
+    fn set_background_colour(&self, colour: &impl Colour) {
+        self.cairo_context
+            .set_source_colour_rgb(&colour.into_rgb::<f64>());
+        self.cairo_context.paint().expect("couldn't paint");
+    }
+}
+
+impl<'a> Draw for Drawer<'a> {
     fn draw_polygon(&self, polygon: &[colour_math_beigui::Point], fill: bool) {
         if let Some(istart) = polygon.first() {
             let start: Point = (*istart).into();
@@ -179,12 +187,6 @@ impl<'a> Draw for Drawer<'a> {
                 }
             }
         }
-    }
-
-    fn set_background_colour(&self, colour: &impl Colour) {
-        self.cairo_context
-            .set_source_colour_rgb(&colour.into_rgb::<f64>());
-        self.cairo_context.paint().expect("couldn't paint");
     }
 
     fn set_fill_colour(&self, colour: &impl Colour) {
