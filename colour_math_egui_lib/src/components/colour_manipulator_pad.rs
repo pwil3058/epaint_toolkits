@@ -91,7 +91,7 @@ impl ColourManipulatorPad {
 
                 if let Some(tex) = texture {
                     // Enforce actual-size rendering centered perfectly inside our field box footprint
-                    let actual_texture_size = tex.size_vec2();
+                    let actual_texture_size = tex.resolution_vec2();
                     let centered_image_rect = egui::Rect::from_center_size(
                         field_rect.center(),
                         egui::vec2(
@@ -189,7 +189,7 @@ impl ColourManipulatorPad {
 
                 // Manual AutoMatch action click trigger
                 if ui.button("AutoMatch").clicked() {
-                    let image_data_key = egui::Id::new("active_pasted_image_buffer_matrix");
+                    let image_data_key = egui::Id::unique("active_pasted_image_buffer_matrix");
                     if let Some(cropped_img) = ui.ctx().data_mut(|d| {
                         d.get_temp_mut_or_default::<Option<egui::ColorImage>>(image_data_key)
                             .clone()
@@ -197,10 +197,10 @@ impl ColourManipulatorPad {
                         let mut total_r: u64 = 0;
                         let mut total_g: u64 = 0;
                         let mut total_b: u64 = 0;
-                        let count = cropped_img.pixels.len() as u64;
+                        let count = cropped_img.pixels().len() as u64;
 
                         if count > 0 {
-                            for pixel in &cropped_img.pixels {
+                            for pixel in cropped_img.pixels() {
                                 let ch = pixel.to_array();
                                 total_r += ch[0] as u64;
                                 total_g += ch[1] as u64;
@@ -218,7 +218,7 @@ impl ColourManipulatorPad {
 
                 ui.add_space(16.0);
 
-                let storage_key = egui::Id::new("on_paste_auto_toggle");
+                let storage_key = egui::Id::unique("on_paste_auto_toggle");
                 let mut on_paste_automatic = ui
                     .ctx()
                     .data_mut(|d| *d.get_temp_mut_or_default::<bool>(storage_key));

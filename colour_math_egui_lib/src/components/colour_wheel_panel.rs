@@ -85,7 +85,7 @@ impl ColourWheelPanel {
                     .hue_wheel
                     .tooltip_for_point(backend_point, self.active_projection)
                 {
-                    let unique_id = egui::Id::new("drawing_canvas_tooltip");
+                    let unique_id = egui::Id::unique("drawing_canvas_tooltip");
 
                     egui::containers::Tooltip::always_open(
                         ui.ctx().clone(),

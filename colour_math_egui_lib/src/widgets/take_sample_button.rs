@@ -10,7 +10,7 @@ impl TakeSampleButton {
     pub fn show(ui: &mut egui::Ui) -> bool {
         if ui.button("📸 Take Screen Sample").clicked() {
             // 🌟 FIX: Signal the main frame loop to activate the crosshair marquee selection overlay
-            let trigger_key = egui::Id::new("take_sample_button_clicked_signal");
+            let trigger_key = egui::Id::unique("take_sample_button_clicked_signal");
             ui.ctx().data_mut(|d| d.insert_temp(trigger_key, true));
             true
         } else {

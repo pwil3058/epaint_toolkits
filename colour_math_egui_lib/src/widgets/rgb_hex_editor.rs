@@ -10,7 +10,7 @@ pub struct HexEditor;
 impl HexEditor {
     pub fn show(ui: &mut egui::Ui, field: &mut u8, label: &str, label_colour: egui::Color32) {
         ui.horizontal(|ui| {
-            let buffer_key = ui.id().with(label.to_owned() + "hex_buffer");
+            let buffer_key = ui.scope_id().with(label.to_owned() + "hex_buffer");
             let mut buffer = ui
                 .ctx()
                 .data_mut(|d| d.get_temp_mut_or_default::<String>(buffer_key).clone());
@@ -21,7 +21,7 @@ impl HexEditor {
 
             ui.colored_label(label_colour, label);
             let edit = egui::TextEdit::singleline(&mut buffer)
-                .id(ui.id().with(label.to_owned() + "r_field"))
+                .id(ui.scope_id().with(label.to_owned() + "r_field"))
                 .desired_width(45.0)
                 .font(egui::FontId::monospace(14.0));
             let response = ui.add(edit);

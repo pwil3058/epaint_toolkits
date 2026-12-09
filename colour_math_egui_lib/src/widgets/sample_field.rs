@@ -28,7 +28,7 @@ impl SampleField {
         let texture_handle = ctx.load_texture(&unique_id, image.clone(), Default::default());
 
         // Compute the complete mathematical bounding rectangle box instantly on paste
-        let size_vec = texture_handle.size_vec2();
+        let size_vec = texture_handle.resolution_vec2();
         let bound_rect = egui::Rect::from_min_size(dropped_pos, size_vec);
 
         self.texture_render_cache.push(texture_handle);
@@ -117,7 +117,7 @@ impl SampleField {
             ui.label("📋 Paste Hex Color String:");
 
             // Persist an isolated string edit buffer inside egui's temporary storage map
-            let buffer_key = ui.id().with("menu_paste_buffer");
+            let buffer_key = ui.scope_id().with("menu_paste_buffer");
             let mut text_buffer = ui
                 .ctx()
                 .data_mut(|d| d.get_temp_mut_or_default::<String>(buffer_key).clone());

@@ -167,7 +167,7 @@ impl AverageColour {
     }
 
     pub fn add_image(&mut self, image: &ColorImage) {
-        for colour in &image.pixels {
+        for colour in image.pixels() {
             self.add_rgb((*colour).dedans())
         }
     }
