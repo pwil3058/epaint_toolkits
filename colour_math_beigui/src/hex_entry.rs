@@ -75,16 +75,13 @@ impl<U: Hexable> HexEntry<U> {
 
     pub fn value(&self) -> U {
         let value = self.value.get();
-        println!("VALUE: {value:?}");
         value
         //self.value.get()
     }
 
     pub fn set_value(&self, value: U) -> Option<U> {
-        println!("SET: {value:?}");
         let old_value = self.value.get();
         self.value.set(value);
-        println!("NOW: {:?}", self.value.get());
         self.changed_value(old_value)
     }
 
@@ -105,7 +102,6 @@ impl<U: Hexable> HexEntry<U> {
         if self.value.get() < U::max_val() {
             self.bump_current_step()
         }
-        println!("INCR GET: {value:?}");
         self.changed_value(value)
     }
 
@@ -118,7 +114,6 @@ impl<U: Hexable> HexEntry<U> {
         if self.value.get() > U::zero() {
             self.bump_current_step()
         }
-        println!("DECR GET: {value:?}");
         self.changed_value(value)
     }
 

@@ -301,7 +301,6 @@ impl Colour for HCV {}
 impl IntoProps for HCV {
     fn proportions(self) -> impl Iterator<Item = Prop> {
         if let Some(hue) = self.hue {
-            println!("self: {self:?}");
             OrderedTriplet::try_from((hue.param, *self.chroma, self.sum))
                 .expect("hcv {self:?} should be valid")
                 .to_rgb_ordered_triplet(hue.sextant)
@@ -315,7 +314,6 @@ impl IntoProps for HCV {
 
 impl FromProps for HCV {
     fn from_proportions(props: [Prop; 3]) -> Self {
-        println!("props: {props:?}");
         if let Ok(hue) = Hue::try_from(props) {
             let ordered_triplet = OrderedTriplet::from(props);
             Self {
