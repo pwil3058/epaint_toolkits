@@ -136,7 +136,7 @@ impl<T: IntoProps> PropsFrom<T> for [Prop; 3] {
     }
 }
 
-pub trait ColourAttributes {
+pub trait ColourAttributes: Debug {
     fn hue(&self) -> Option<Hue>;
 
     fn hue_angle(&self) -> Option<Angle> {

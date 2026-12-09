@@ -43,7 +43,9 @@ impl GtkRGBHexEntry {
     }
 
     pub fn set_rgb(&self, rgb: &RGB<u8>) {
-        self.rgb_hex_entry.set_rgb(*rgb)
+        for (entry, value) in self.gtk_hex_entries.iter().zip(rgb.iter()) {
+            entry.set_value(*value)
+        }
     }
 
     pub fn connect_colour_changed<F: 'static + Fn(HCV)>(&self, callback: F) {

@@ -6,7 +6,7 @@ use gtk3_ext::{
     wrapper::*,
 };
 
-use colour_math::{hcv::HCV, LightLevel, ScalarAttributeType, Value, RGB};
+use colour_math::{LightLevel, RGB, ScalarAttributeType, Value, hcv::HCV};
 
 use crate::{
     attributes::ColourAttributeDisplayStack,
@@ -122,6 +122,8 @@ impl ColourEditorBuilder {
                 HCV::new_grey(Value::ONE / 2)
             },
         });
+
+        colour_editor.set_colour(&colour_editor.default_colour);
 
         colour_editor
             .vbox
