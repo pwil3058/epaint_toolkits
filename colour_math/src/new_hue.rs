@@ -527,11 +527,11 @@ impl Hue {
     /// use Sextant::*;
     ///
     /// assert_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum_for_chroma(UFDRNum::TWO, Chroma::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum_for_chroma_prop(UFDRNum::TWO, Prop::ONE),
     ///     HueResult::Hued(UFDRNum::ONE)
     /// ) ;
     /// assert_approx_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum_for_chroma(UFDRNum::TWO, Chroma::ONE),
+    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum_for_chroma_prop(UFDRNum::TWO, Prop::ONE),
     ///     HueResult::Hued(UFDRNum::from_rational_num(3, 2))
     /// ) ;
     /// ```

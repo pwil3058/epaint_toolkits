@@ -87,7 +87,7 @@ impl Hue {
         match sum {
             UFDRNum::ZERO | UFDRNum::THREE => None,
             sum => {
-                let max_chroma = self.max_chroma_for_sum(sum)?;
+                let max_chroma = self.max_chroma_prop_for_sum(sum)?;
                 let triplet = self.rgb_ordered_triplet(sum, max_chroma)?;
                 Some(RGB::<L>::from_proportions(triplet))
             }
@@ -98,10 +98,10 @@ impl Hue {
         debug_assert!(sum.is_valid_sum());
         let old_chroma = chroma;
         let (chroma, sum) = self
-            .adjust_favouring_chroma_prop(chroma, sum)
+            .adjust_favouring_chroma_prop(*chroma, sum)
             .hued()
             .unwrap();
-        debug_assert_eq!(old_chroma, chroma, "{old_chroma:?} == {chroma:?}");
+        debug_assert_eq!(*old_chroma, *chroma, "{old_chroma:?} == {chroma:?}");
         Some(HCV {
             hue: Some(*self),
             chroma,
@@ -128,7 +128,7 @@ impl Hue {
     ) -> Option<RGB<T>> {
         debug_assert!(chroma.is_superficially_valid() && sum.is_valid_sum());
         let (chroma, sum) = self
-            .adjust_favouring_chroma_prop(chroma, sum)
+            .adjust_favouring_chroma_prop(*chroma, sum)
             .hued()
             .expect("chroma isn't zero");
         Some(
@@ -180,7 +180,7 @@ fn ordered_triplet() {
     let chroma = rgb.chroma();
     let hue = rgb.hue().unwrap();
     let sum = rgb.sum();
-    let ot = OrderedTriplet::try_from((hue.param, chroma, sum)).unwrap();
+    let ot = OrderedTriplet::try_from((hue.param, *chroma, sum)).unwrap();
     assert_eq!([Prop::ONE, Prop::ONE, Prop::ZERO], ot);
 }
 
@@ -351,7 +351,7 @@ fn rgb_ordered_triplet() {
                     let rgb = RGB::<u64>::from_proportions(props);
                     let hue = Hue::try_from(rgb).expect("shouldn't be grey");
                     let array = hue
-                        .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
+                        .rgb_ordered_triplet(rgb.sum(), *rgb.chroma())
                         .expect("should be ok");
                     assert_eq!(props, array)
                 }
@@ -372,14 +372,14 @@ fn rgb_ordered_triplet() {
                             assert_eq!(props, rgb.into_proportions());
                             let hue = Hue::try_from(props.into_rgb::<Prop>()).unwrap();
                             let array = hue
-                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
+                                .rgb_ordered_triplet(rgb.sum(), *rgb.chroma())
                                 .expect("should be legal");
                             assert_approx_eq!(props, array);
                             assert_approx_eq!(RGB::<Prop>::from_proportions(array), rgb);
                             let rgb = hue.max_chroma_rgb();
                             //make sure we hit Chroma::Neither at least once
                             let array = hue
-                                .rgb_ordered_triplet(rgb.sum(), rgb.chroma())
+                                .rgb_ordered_triplet(rgb.sum(), *rgb.chroma())
                                 .expect("should be legal");
                             assert_eq!(RGB::<Prop>::from_proportions(array), rgb);
                         }
@@ -396,7 +396,7 @@ fn rgb_ordered_triplet() {
                     let rgb = RGB::<u64>::from_proportions(array);
                     let sum = rgb.sum();
                     let chroma = rgb.chroma();
-                    let array_out = hue.rgb_ordered_triplet(sum, chroma).unwrap();
+                    let array_out = hue.rgb_ordered_triplet(sum, *chroma).unwrap();
                     assert_approx_eq!(array, array_out);
                 } else {
                     assert!(RGB::<u64>::from_proportions(array).is_grey());
