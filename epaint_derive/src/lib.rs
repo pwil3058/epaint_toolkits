@@ -2,7 +2,7 @@
 
 extern crate proc_macro;
 
-use heck::KebabCase;
+use heck::ToKebabCase;
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{Data, DeriveInput, Expr, Ident, Lit, MetaNameValue, parse_macro_input};

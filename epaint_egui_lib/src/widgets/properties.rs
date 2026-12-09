@@ -119,7 +119,7 @@ pub fn draw_properties_editor_stack(
             ui.label(prop_type.prompt());
 
             // Build a stable identifier for this specific row in egui's layout cache
-            let row_id = Id::new(unique_editor_namespace).with(prop_type.name());
+            let row_id = Id::unique(unique_editor_namespace).with(prop_type.name());
             let mut state = PropertyScratchState::load_or_default(ui, row_id, prop_type);
 
             egui::ComboBox::from_id_salt(row_id)
@@ -144,7 +144,7 @@ pub fn draw_properties_editor_stack(
         let mut compiled_vec = Vec::with_capacity(active_types.len());
 
         for &prop_type in active_types {
-            let row_id = Id::new(unique_editor_namespace).with(prop_type.name());
+            let row_id = Id::unique(unique_editor_namespace).with(prop_type.name());
             let state = PropertyScratchState::load_or_default(ui, row_id, prop_type);
 
             // Turn our cached strings back into a physical, validated Property instance
