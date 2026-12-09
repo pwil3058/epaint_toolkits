@@ -250,7 +250,7 @@ pub enum OrdTripletErr {
     SumTooLarge(UFDRNum),
 }
 
-impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
+impl TryFrom<(Param, Prop, UFDRNum)> for OrderedTriplet {
     type Error = OrdTripletErr;
 
     /// Try to construct an `OrderedTriplet` from a sum, chroma and a sextant parameter.
@@ -272,37 +272,37 @@ impl TryFrom<(Param, Chroma, UFDRNum)> for OrderedTriplet {
     /// use approximately_equal::assert_approx_eq;
     ///
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((Param::ZERO, Chroma::ONE, UFDRNum::ONE)).unwrap(),
+    ///     OrderedTriplet::try_from((Param::ZERO, Prop::ONE, UFDRNum::ONE)).unwrap(),
     ///     [Prop::ONE, Prop::ZERO, Prop::ZERO]
     /// );
     /// assert_eq!(
-    ///     OrderedTriplet::try_from((Param::ONE, Chroma::ONE, UFDRNum::TWO)).unwrap(),
+    ///     OrderedTriplet::try_from((Param::ONE, Prop::ONE, UFDRNum::TWO)).unwrap(),
     ///     [Prop::ONE, Prop::ONE, Prop::ZERO]
     /// );
     /// assert!(
-    ///     OrderedTriplet::try_from((Param::ONE, Chroma::Shade(Prop::HALF), UFDRNum::TWO)).is_ok()
+    ///     OrderedTriplet::try_from((Param::ONE, Prop::HALF, UFDRNum::TWO)).is_ok()
     /// );
     /// //```
     fn try_from(
-        (param, chroma, sum): (Param, Chroma, UFDRNum),
+        (param, c_prop, sum): (Param, Prop, UFDRNum),
     ) -> Result<OrderedTriplet, OrdTripletErr> {
         use OrdTripletErr::*;
 
-        if chroma == Chroma::ZERO {
+        if c_prop == Prop::ZERO {
             let channel = sum.div_3_rounded().into_prop();
             Err(ZeroChroma(Self([channel, channel, channel])))
         } else {
-            let third_delta = *chroma * *param + *chroma;
+            let third_delta = c_prop * *param + c_prop;
             if sum < third_delta {
                 Err(SumTooSmall(third_delta))
             } else {
                 let third = (sum - third_delta).div_3_rounded();
-                let first = third + *chroma;
+                let first = third + c_prop;
                 if first > UFDRNum::ONE {
                     Err(SumTooLarge(UFDRNum::ONE * 4u8 - first))
                 } else {
                     //let second = sum - first - third;
-                    let second = third + *chroma * *param;
+                    let second = third + c_prop * *param;
                     let result = Self([first.into_prop(), second.into_prop(), third.into_prop()]);
                     // debug_assert_eq!(result.sum(), sum);
                     // debug_assert_eq!(result.chroma(), Some(chroma));

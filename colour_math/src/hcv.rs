@@ -302,7 +302,7 @@ impl IntoProps for HCV {
     fn proportions(self) -> impl Iterator<Item = Prop> {
         if let Some(hue) = self.hue {
             println!("self: {self:?}");
-            OrderedTriplet::try_from((hue.param, self.chroma, self.sum))
+            OrderedTriplet::try_from((hue.param, *self.chroma, self.sum))
                 .expect("hcv {self:?} should be valid")
                 .to_rgb_ordered_triplet(hue.sextant)
                 .into_iter()
@@ -341,15 +341,15 @@ impl Add<Angle> for HCV {
         if let Some(hue) = self.hue {
             use HueResult::*;
             let new_hue = hue + angle;
-            match new_hue.adjust_favouring_chroma_prop(self.chroma, self.sum) {
-                Hued((c_prop, sum)) => HCV {
+            match new_hue.adjust_favouring_chroma_prop(*self.chroma, self.sum) {
+                Hued((chroma, sum)) => HCV {
                     hue: Some(new_hue),
-                    chroma: c_prop,
+                    chroma,
                     sum,
                 },
-                Grey((c_prop, sum)) => HCV {
+                Grey((chroma, sum)) => HCV {
                     hue: None,
-                    chroma: c_prop,
+                    chroma,
                     sum,
                 },
             }
@@ -366,15 +366,15 @@ impl Sub<Angle> for HCV {
         if let Some(hue) = self.hue {
             use HueResult::*;
             let new_hue = hue - angle;
-            match new_hue.adjust_favouring_chroma_prop(self.chroma, self.sum) {
-                Hued((c_prop, sum)) => HCV {
+            match new_hue.adjust_favouring_chroma_prop(*self.chroma, self.sum) {
+                Hued((chroma, sum)) => HCV {
                     hue: Some(new_hue),
-                    chroma: c_prop,
+                    chroma,
                     sum,
                 },
-                Grey((c_prop, sum)) => HCV {
+                Grey((chroma, sum)) => HCV {
                     hue: None,
-                    chroma: c_prop,
+                    chroma,
                     sum,
                 },
             }
