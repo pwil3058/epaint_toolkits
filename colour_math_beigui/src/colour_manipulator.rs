@@ -11,6 +11,8 @@ use colour_math::{
     rgb::{IntoRGB, RGB},
 };
 
+use crate::ColouredBlock;
+
 #[derive(Debug, Default, PartialEq, Clone, Copy)]
 pub enum DeltaSize {
     Small,
@@ -48,6 +50,7 @@ impl DeltaSize {
 #[derive(Debug, Default)]
 pub struct ColourManipulator {
     hcv: HCV,
+    colour_display: ColouredBlock,
     set_scalar_policy: SetScalarPolicy,
     rotation_policy: SetHuePolicy,
     delta_size: DeltaSize,
@@ -68,7 +71,8 @@ impl ColourManipulator {
     }
 
     pub fn set_colour(&mut self, colour: &impl Colour) {
-        self.hcv = colour.into_hcv()
+        self.hcv = colour.into_hcv();
+        self.colour_display.set_colour(colour)
     }
 
     pub fn clamped(&self) -> bool {
@@ -107,7 +111,7 @@ impl ColourManipulator {
         let delta = self.delta_size.for_chroma();
         match self.hcv.try_decr_chroma_prop(delta, self.set_scalar_policy) {
             Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.hcv = hcv;
+                self.set_colour(&hcv);
                 true
             }
             _ => false,
@@ -122,7 +126,7 @@ impl ColourManipulator {
             .try_incr_chroma_prop(delta, self.set_scalar_policy, self.saved_hue)
         {
             Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.hcv = hcv;
+                self.set_colour(&hcv);
                 true
             }
             _ => false,
@@ -137,7 +141,7 @@ impl ColourManipulator {
         let delta = self.delta_size.for_value();
         match self.hcv.try_decr_value(delta, self.set_scalar_policy) {
             Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.hcv = hcv;
+                self.set_colour(&hcv);
                 true
             }
             _ => false,
@@ -152,7 +156,7 @@ impl ColourManipulator {
         let delta = self.delta_size.for_value();
         match self.hcv.try_incr_value(delta, self.set_scalar_policy) {
             Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.hcv = hcv;
+                self.set_colour(&hcv);
                 true
             }
             _ => false,
@@ -162,7 +166,7 @@ impl ColourManipulator {
     pub fn rotate_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(-angle, self.rotation_policy) {
-            self.hcv = hcv;
+            self.set_colour(&hcv);
             true
         } else {
             false
@@ -172,7 +176,7 @@ impl ColourManipulator {
     pub fn rotate_anti_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(angle, self.rotation_policy) {
-            self.hcv = hcv;
+            self.set_colour(&hcv);
             true
         } else {
             false
@@ -213,7 +217,9 @@ impl ColourManipulatorBuilder {
     }
 
     pub fn build(&self) -> ColourManipulator {
+        let mut colour_display = ColouredBlock::default();
         let hcv = self.init_hcv.unwrap_or_default();
+        colour_display.set_colour(&hcv);
         let saved_hue = if let Some(hue) = hcv.hue() {
             hue
         } else {
@@ -230,6 +236,7 @@ impl ColourManipulatorBuilder {
         };
         ColourManipulator {
             hcv,
+            colour_display,
             saved_hue,
             set_scalar_policy,
             rotation_policy: self.rotation_policy,

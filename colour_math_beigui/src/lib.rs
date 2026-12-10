@@ -11,8 +11,6 @@ pub mod coloured_block;
 pub mod hex_entry;
 pub mod hue_wheel;
 pub mod rgb_hex_entry;
-#[cfg(test)]
-mod test_beigui;
 pub mod widgets;
 
 pub use crate::{

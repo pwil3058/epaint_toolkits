@@ -52,7 +52,7 @@ impl ColouredBlock {
         self.size = size;
     }
 
-    pub fn set_colour(&mut self, colour: impl Colour) {
+    pub fn set_colour(&mut self, colour: &impl Colour) {
         self.colour = colour.into_rgb::<u8>()
     }
 
