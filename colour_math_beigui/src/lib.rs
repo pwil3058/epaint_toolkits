@@ -21,6 +21,7 @@ pub use crate::{
         ColourAttributesDisplay, DrawAll, GreynessCAD, HueCAD, ValueCAD, WarmthCAD,
     },
     colour_manipulator::*,
+    coloured_block::*,
     hex_entry::HexEntry,
     hue_wheel::{
         ColouredShape, Graticule, HueWheel, MakeColouredShape, Proximity, Shape, ShapeConsts, Zoom,
@@ -32,17 +33,26 @@ pub use crate::{
 #[derive(Debug, Default, Clone)]
 pub struct Image {
     pub width: usize,
-    pub pixels: Vec<RGB<u8>>,
+    pub bytes: Vec<u8>,
+    pub has_alpha: bool,
 }
 
 impl Image {
-    pub fn height(&self) -> usize {
-        debug_assert!(self.pixels.len() % self.width == 0 && self.pixels.len() >= self.width);
-        self.pixels.len() / self.width
+    pub fn bytes_per_pixel(&self) -> usize {
+        match self.has_alpha {
+            true => 4,
+            false => 3,
+        }
     }
 
-    pub fn dimensions(&self) -> (usize, usize) {
-        (self.width, self.height())
+    pub fn height(&self) -> usize {
+        let width = self.width * self.bytes_per_pixel();
+        debug_assert!(self.bytes.len() % width == 0 && self.bytes.len() >= width);
+        self.bytes.len() / self.width
+    }
+
+    pub fn dimensions(&self) -> [usize; 2] {
+        [self.width, self.height()]
     }
 }
 
