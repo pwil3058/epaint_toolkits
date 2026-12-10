@@ -77,3 +77,36 @@ impl EguiColourAttributesDisplay {
         });
     }
 }
+
+pub trait ShowAttrinutesDisplay {
+    fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        current_colour: Option<&impl Colour>,
+        target_colour: Option<&impl Colour>,
+        row_size: egui::Vec2,
+    );
+}
+
+impl ShowAttrinutesDisplay for ColourAttributesDisplay {
+    fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        current_colour: Option<&impl Colour>,
+        target_colour: Option<&impl Colour>,
+        row_size: egui::Vec2,
+    ) {
+        self.set_colour(current_colour);
+        self.set_target_colour(target_colour);
+        ui.vertical(|ui| {
+            let total_items = self.len();
+
+            for (count, cad) in self.colour_attribute_displays.iter().enumerate() {
+                cad.show(ui, row_size);
+                if count < total_items - 1 {
+                    ui.add_space(4.0);
+                }
+            }
+        });
+    }
+}
