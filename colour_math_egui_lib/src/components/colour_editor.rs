@@ -1,17 +1,18 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::{ColourAttributeType, ColourManipulator, RGBHexEntry};
+use colour_math_beigui::{
+    ColourAttributeType, ColourAttributesDisplay, ColourManipulator, RGBHexEntry,
+};
 
 use eframe::egui;
 
 use crate::components::colour_manipulator_pad::ColourManipulatorPad;
-use crate::widgets::attribute_display::EguiColourAttributesDisplay;
+use crate::widgets::attribute_display::ShowAttributesDisplay;
 use crate::widgets::rgb_hex_entry::*;
 
 pub struct ColourEditor {
     pub active_rgb: colour_math::RGB<u8>,
-    pub displayed_attributes: Vec<ColourAttributeType>,
-    pub attributes_display: EguiColourAttributesDisplay,
+    pub cads: ColourAttributesDisplay,
     pub manipulator: ColourManipulator,
     pub rgb_hex_entry: RGBHexEntry,
     pub manipulator_pad: ColourManipulatorPad,
@@ -21,14 +22,13 @@ pub struct ColourEditor {
 impl ColourEditor {
     pub fn new(
         initial_model: ColourManipulator,
-        attr_types: &[ColourAttributeType],
+        colour_attribute_types: &[ColourAttributeType],
         attribute_display_size: egui::Vec2,
     ) -> Self {
         Self {
             active_rgb: initial_model.rgb(),
-            displayed_attributes: attr_types.to_vec(),
+            cads: ColourAttributesDisplay::new(colour_attribute_types),
             manipulator: initial_model,
-            attributes_display: EguiColourAttributesDisplay::new(attr_types),
             rgb_hex_entry: RGBHexEntry::builder().build(),
             manipulator_pad: ColourManipulatorPad::new(),
             attribute_display_size,
@@ -40,12 +40,9 @@ impl ColourEditor {
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.add_space(4.0);
 
-            self.attributes_display.show(
-                ui,
-                Some(&self.manipulator.hcv()),
-                None::<&colour_math::HCV>,
-                self.attribute_display_size,
-            );
+            self.cads.set_colour(Some(&self.manipulator.hcv()));
+            self.cads.set_target_colour(None::<&colour_math::HCV>);
+            self.cads.show(ui, self.attribute_display_size);
 
             ui.add_space(14.0);
             ui.separator();
