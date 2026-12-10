@@ -381,6 +381,6 @@ pub trait DrawShapes: DrawIsosceles {
     }
 }
 
-pub trait InsertImage {
+pub trait InsertImage: Canvas {
     fn insert_image(&self, at_point: Point, image: &Image);
 }
