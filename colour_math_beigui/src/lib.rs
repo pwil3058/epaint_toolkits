@@ -3,7 +3,7 @@ use std::ops::{Add, Mul, Sub};
 
 use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, Prop, UFDRNum};
 
-use colour_math::{Colour, RGB, angle::Angle, hcv::HCV};
+use colour_math::{Colour, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
 pub mod colour_manipulator;

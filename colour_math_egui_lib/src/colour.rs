@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+use std::ops::{Deref, DerefMut};
+
+use eframe::egui::{Color32, ColorImage, Pos2, Rect};
+
 use colour_math::fixed_denominator_rational_numbers::{IntoProp, Prop};
 use colour_math::{HCV, IntoHCV, IntoRGB, LightLevel, RGB};
 use colour_math_beigui::ColouredLabel;
-use eframe::egui::{Color32, ColorImage, Pos2, Rect};
-use std::ops::{Deref, DerefMut};
 
 impl Depuis<ColouredLabel> for (&'static str, Color32) {
     fn depuis(label: ColouredLabel) -> (&'static str, Color32) {

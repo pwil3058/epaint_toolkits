@@ -42,11 +42,16 @@ impl From<(Image, Point)> for SampleImage {
 
 #[derive(Debug, Default, Clone)]
 pub struct ColouredBlock {
+    pub size: Size,
     pub colour: RGB<u8>,
     pub sample_images: Vec<SampleImage>,
 }
 
 impl ColouredBlock {
+    pub fn set_size(&mut self, size: Size) {
+        self.size = size;
+    }
+
     pub fn set_colour(&mut self, colour: impl Colour) {
         self.colour = colour.into_rgb::<u8>()
     }

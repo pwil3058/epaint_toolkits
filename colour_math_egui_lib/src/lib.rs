@@ -2,12 +2,11 @@
 
 pub mod colour;
 pub mod components;
-// pub mod egui_drawer;
 pub mod drawer;
 pub mod widgets;
+
 // Converation traits for where From/Into forbidden.
 // Use for traits to make direction of conversion clear.
-
 pub trait FromColourMath<T>: Sized {
     fn from_cm(arg: T) -> Self;
 }
