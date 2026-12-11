@@ -2,8 +2,10 @@
 
 use colour_math::fixed_denominator_rational_numbers::Prop;
 use colour_math::{Angle, AsProportion, HCV, IntoProp, manipulate::*};
-use colour_math_beigui::ColourManipulator;
+use colour_math_beigui::{ColourManipulator, Point};
 
+use crate::ColourMathFrom;
+use crate::clipboard::*;
 use crate::colour::IntoColor32;
 use crate::widgets::coloured_block::ShowColouredBlock;
 
@@ -73,7 +75,23 @@ impl ShowColourManipulator for ColourManipulator {
                     },
                 );
 
+                let click_pos = response.interact_pointer_pos().map(|screen_pos| {
+                    let local = screen_pos - response.rect.min;
+                    Point::cm_from(local) // Convert egui::Vec2 -> your beigui::Point
+                });
+
                 response.context_menu(|ui| {
+                    let sample = get_clipboard_sample(ui.ctx());
+
+                    if let Some(image) = sample {
+                        if ui.button("📋 Paste?").clicked() {
+                            if let Some(centre) = click_pos {
+                                self.colour_display.insert_image_at(image, centre);
+                            }
+                            ui.close();
+                        }
+                    }
+
                     if ui.button("❌ Delete Active Sample").clicked() {
                         println!("button clicked");
                         //self.colour_display.remove_image_at(point);
