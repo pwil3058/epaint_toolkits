@@ -9,14 +9,14 @@ use std::{
 // use recollections;
 
 use gtk3_ext::{
-    gtk::{self, prelude::*, MessageDialog},
+    gtk::{self, MessageDialog, prelude::*},
     gtkx::window::RememberGeometry,
     sample,
     wrapper::PackableWidgetObject,
 };
 use path_utilities::expand_home_dir_or_mine;
 
-use colour_math::{HueConstants, ScalarAttributeType, Value, HCV, RGB};
+use colour_math::{HCV, HueConstants, RGB, ScalarAttributeType, Value};
 use colour_math_beigui::hue_wheel::{ColouredShape, Shape};
 use colour_math_gtk::{
     attributes::ColourAttributeDisplayStack, colour_edit::ColourEditorBuilder,
@@ -131,13 +131,13 @@ mod tests {
     use colour_math::*;
     use colour_math_derive::*;
 
-    #[derive(Colour)]
+    #[derive(Debug, Colour)]
     pub struct ColourWrapper {
         colour: HCV,
         _dummy: u64,
     }
 
-    #[derive(Colour)]
+    #[derive(Debug, Colour)]
     pub struct RGBWrapper {
         _dummy: u64,
         #[colour]

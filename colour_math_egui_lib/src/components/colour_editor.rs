@@ -17,16 +17,14 @@ impl ShowColourEditor for ColourEditor {
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.add_space(4.0);
 
-            self.cads.set_colour(Some(&self.manipulator.hcv()));
-            self.cads.set_target_colour(None::<&colour_math::HCV>);
             self.cads.show(ui, *attribute_display_size);
 
             ui.add_space(14.0);
             ui.separator();
             ui.add_space(14.0);
 
-            if let Some(new_rgb) = self.rgb_hex_entry.show(ui, Some(self.manipulator.rgb())) {
-                self.manipulator.set_colour(&new_rgb);
+            if let Some(new_rgb) = self.rgb_hex_entry.show(ui, None) {
+                self.set_colour(&new_rgb);
             }
 
             ui.add_space(14.0);
@@ -34,7 +32,7 @@ impl ShowColourEditor for ColourEditor {
             ui.add_space(14.0);
 
             if let Some(hcv) = self.manipulator.show(ui) {
-                self.cads.set_colour(Some(&hcv));
+                self.set_colour(&hcv);
             }
 
             ui.add_space(8.0);
@@ -49,7 +47,6 @@ impl ShowColourEditor for ColourEditor {
                     (ui.available_width() - (content_width + (side_btn_width * 2.0))) / 2.0;
                 ui.add_space(footer_align_margin.max(0.0));
 
-                // Manual AutoMatch action click trigger
                 if ui.button("AutoMatch").clicked() {
                     self.auto_match_sample_rgb_average()
                 }
