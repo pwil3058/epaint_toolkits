@@ -65,7 +65,13 @@ impl ShowColourManipulator for ColourManipulator {
 
                 ui.add_space(4.0);
 
-                let response = self.colour_display.show(ui);
+                let response = self.colour_display.show(
+                    ui,
+                    &egui::Vec2 {
+                        x: content_width,
+                        y: content_height,
+                    },
+                );
 
                 response.context_menu(|ui| {
                     if ui.button("❌ Delete Active Sample").clicked() {

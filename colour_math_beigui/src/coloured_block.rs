@@ -16,8 +16,8 @@ impl Rectangle {
     }
 
     pub fn contains_point(&self, point: &Point) -> bool {
-        (point.x - self.centre.x).abs() <= self.size.width.into()
-            && (point.y - self.centre.y).abs() <= self.size.height.into()
+        (point.x - self.centre.x).abs() <= (self.size.width / 2u8).into()
+            && (point.y - self.centre.y).abs() <= (self.size.height / 2u8).into()
     }
 }
 
@@ -42,16 +42,11 @@ impl From<(Image, Point)> for SampleImage {
 
 #[derive(Debug, Default, Clone)]
 pub struct ColouredBlock {
-    pub size: Size,
     pub colour: RGB<u8>,
     pub sample_images: Vec<SampleImage>,
 }
 
 impl ColouredBlock {
-    pub fn set_size(&mut self, size: Size) {
-        self.size = size;
-    }
-
     pub fn set_colour(&mut self, colour: &impl Colour) {
         self.colour = colour.into_rgb::<u8>()
     }

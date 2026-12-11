@@ -68,8 +68,10 @@ impl InsertImage for Block {
             TextureOptions::default(),
         );
 
-        let top_left = Pos2::from_cm(at_point);
-        let rect = Rect::from_min_size(top_left, texture.resolution_vec2());
+        let local_centre = Pos2::from_cm(at_point).to_vec2();
+        let screen_centre = self.painter.clip_rect().min + local_centre;
+
+        let rect = Rect::from_min_size(screen_centre, texture.resolution_vec2());
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
 
         self.painter.image(texture.id(), rect, uv, Color32::WHITE);
@@ -79,13 +81,12 @@ impl InsertImage for Block {
 }
 
 pub trait ShowColouredBlock {
-    fn show(&self, ui: &mut egui::Ui) -> Response;
+    fn show(&self, ui: &mut egui::Ui, size: &Vec2) -> Response;
 }
 
 impl ShowColouredBlock for ColouredBlock {
-    fn show(&self, ui: &mut egui::Ui) -> Response {
-        let size = Vec2::depuis(self.size);
-        let (resp, painter) = ui.allocate_painter(size, Sense::CLICK);
+    fn show(&self, ui: &mut egui::Ui, size: &Vec2) -> Response {
+        let (resp, painter) = ui.allocate_painter(*size, Sense::CLICK);
 
         let block = Block::new(painter);
 

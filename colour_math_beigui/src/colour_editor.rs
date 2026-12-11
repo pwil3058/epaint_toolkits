@@ -2,7 +2,7 @@
 
 use colour_math::{Colour, RGB};
 
-use crate::{ColourAttributeType, ColourAttributesDisplay, ColourManipulator, RGBHexEntry};
+use crate::{ColourAttributeType, ColourAttributesDisplay, ColourManipulator, RGBHexEntry, Size};
 
 #[derive(Debug, Default)]
 pub struct ColourEditor {
