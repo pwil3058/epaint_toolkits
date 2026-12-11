@@ -40,6 +40,51 @@ impl From<(Image, Point)> for SampleImage {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AverageRGB {
+    sums: [u128; 3],
+    count: u128,
+}
+
+impl AverageRGB {
+    #[inline]
+    pub fn add_chunk(&mut self, chunk: &[u8; 3]) {
+        for (sum, u) in self.sums.iter_mut().zip(chunk.into_iter()) {
+            *sum += *u as u128
+        }
+        self.count += 1;
+    }
+
+    pub fn add_image(&mut self, image: &Image) {
+        if image.has_alpha {
+            let (chunks, _) = image.bytes.as_chunks::<4>();
+            for chunk in chunks {
+                self.add_chunk(chunk[0..3].try_into().unwrap())
+            }
+        } else {
+            let (chunks, _) = image.bytes.as_chunks::<3>();
+            for chunk in chunks {
+                self.add_chunk(chunk)
+            }
+        }
+    }
+
+    pub fn average(&self) -> Option<RGB<u8>> {
+        if self.count > 0 {
+            let avg: [u8; 3] = self
+                .sums
+                .iter()
+                .map(|s| (s / self.count).try_into().unwrap())
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+            Some(RGB::<u8>::from(avg))
+        } else {
+            None
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct ColouredBlock {
     pub colour: RGB<u8>,
@@ -76,5 +121,13 @@ impl ColouredBlock {
         } else {
             None
         }
+    }
+
+    pub fn average_sample_rgb(&self) -> Option<RGB<u8>> {
+        let mut averager = AverageRGB::default();
+        for sample_image in self.sample_images.iter() {
+            averager.add_image(&sample_image.image)
+        }
+        averager.average()
     }
 }
