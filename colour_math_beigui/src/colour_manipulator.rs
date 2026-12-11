@@ -50,7 +50,7 @@ impl DeltaSize {
 #[derive(Debug, Default)]
 pub struct ColourManipulator {
     hcv: HCV,
-    colour_display: ColouredBlock,
+    pub colour_display: ColouredBlock,
     set_scalar_policy: SetScalarPolicy,
     rotation_policy: SetHuePolicy,
     delta_size: DeltaSize,

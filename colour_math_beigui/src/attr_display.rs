@@ -699,6 +699,7 @@ impl DrawAll for ColourAttributeDisplay {
     }
 }
 
+#[derive(Debug, Default)]
 pub struct ColourAttributesDisplay {
     pub colour_attribute_displays: Vec<ColourAttributeDisplay>,
 }

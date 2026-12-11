@@ -6,6 +6,7 @@ use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, P
 use colour_math::{Colour, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
+pub mod colour_editor;
 pub mod colour_manipulator;
 pub mod coloured_block;
 pub mod hex_entry;
@@ -18,6 +19,7 @@ pub use crate::{
         ChromaCAD, ColourAttributeDisplay, ColourAttributeDisplayIfce, ColourAttributeType,
         ColourAttributesDisplay, DrawAll, GreynessCAD, HueCAD, ValueCAD, WarmthCAD,
     },
+    colour_editor::*,
     colour_manipulator::*,
     coloured_block::*,
     hex_entry::HexEntry,

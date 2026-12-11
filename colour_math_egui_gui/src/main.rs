@@ -2,6 +2,7 @@
 
 use colour_math::{HCV, HueConstants, RGBConstants};
 use colour_math_beigui::{ColourAttributeType, ColouredShape, Shape};
+use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
 use eframe::egui;
 
 mod app_shell;
@@ -84,7 +85,9 @@ impl eframe::App for GuiRunner {
                 // COLUMN 1 (LEFT): The Workbench Console Layout
                 ui.vertical(|ui| {
                     ui.set_width(360.0); // Protect the dashboard boundaries from collapsing
-                    self.core_shell.colour_editor.show(ui);
+                    self.core_shell
+                        .colour_editor
+                        .show(ui, &egui::Vec2 { x: 400.0, y: 34.0 });
                 });
 
                 ui.add_space(24.0);
