@@ -51,23 +51,15 @@ impl ShowColourEditor for ColourEditor {
 
                 // Manual AutoMatch action click trigger
                 if ui.button("AutoMatch").clicked() {
-                    // TODO: do automatch
+                    self.auto_match_sample_rgb_average()
                 }
 
                 ui.add_space(16.0);
 
-                let storage_key = egui::Id::unique("on_paste_auto_toggle");
-                let mut on_paste_automatic = ui
-                    .ctx()
-                    .data_mut(|d| *d.get_temp_mut_or_default::<bool>(storage_key));
-
-                if ui
-                    .checkbox(&mut on_paste_automatic, "On Paste? (Match Automatically)")
-                    .changed()
-                {
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp(storage_key, on_paste_automatic));
-                }
+                ui.checkbox(
+                    &mut self.auto_match_on_insert,
+                    "On Paste? (Match Automatically)",
+                );
             });
         });
     }

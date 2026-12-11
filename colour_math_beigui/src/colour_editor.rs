@@ -2,7 +2,9 @@
 
 use colour_math::{Colour, RGB};
 
-use crate::{ColourAttributeType, ColourAttributesDisplay, ColourManipulator, RGBHexEntry, Size};
+use crate::{
+    ColourAttributeType, ColourAttributesDisplay, ColourManipulator, Image, Point, RGBHexEntry,
+};
 
 #[derive(Debug, Default)]
 pub struct ColourEditor {
@@ -10,6 +12,7 @@ pub struct ColourEditor {
     pub cads: ColourAttributesDisplay,
     pub rgb_hex_entry: RGBHexEntry,
     pub manipulator: ColourManipulator,
+    pub auto_match_on_insert: bool,
 }
 
 impl ColourEditor {
@@ -24,5 +27,20 @@ impl ColourEditor {
         self.cads.set_colour(Some(colour));
         self.rgb_hex_entry.set_colour(colour);
         self.manipulator.set_colour(colour);
+    }
+
+    pub fn insert_sample_image_at(&mut self, image: Image, centre: Point) {
+        self.manipulator
+            .colour_display
+            .insert_image_at(image, centre);
+        if self.auto_match_on_insert {
+            self.auto_match_sample_rgb_average()
+        }
+    }
+
+    pub fn auto_match_sample_rgb_average(&mut self) {
+        if let Some(rgb) = self.manipulator.colour_display.average_sample_rgb() {
+            self.set_colour(&rgb)
+        }
     }
 }
