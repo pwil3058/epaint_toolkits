@@ -30,7 +30,6 @@ pub struct GtkHueWheel {
     attribute_selector: Rc<ScalarAttributeSelector>,
     popup_menu: ManagedMenu,
     callbacks: RefCell<HashMap<String, Vec<PopupCallback>>>,
-    origin_offset: Cell<Point>,
     last_xy: Cell<Option<Point>>,
 }
 
@@ -40,12 +39,12 @@ impl GtkHueWheel {
     }
 
     fn current_transform_matrix(&self) -> cairo::Matrix {
-        let origin_offset = self.origin_offset.get();
+        let origin_offset = self.hue_wheel.borrow().pan_offset;
         let mut ctm = CairoCartesian::cartesian_transform_matrix(
             self.drawing_area.allocated_width() as f64,
             self.drawing_area.allocated_height() as f64,
         );
-        ctm.translate(origin_offset.x, origin_offset.y);
+        ctm.translate(origin_offset.x.into(), origin_offset.y.into());
         ctm
     }
 
@@ -61,9 +60,9 @@ impl GtkHueWheel {
         ctm.transform_distance(point.x, point.y).into()
     }
 
-    fn shift_origin_offset(&self, device_delta: Point) {
-        let delta = self.device_to_user_delta(device_delta);
-        self.origin_offset.set(self.origin_offset.get() + delta);
+    pub fn recentre(&self) {
+        self.hue_wheel.borrow_mut().recentre();
+        self.drawing_area.queue_draw();
     }
 
     pub fn add_item(&self, coloured_item: ColouredShape) {
@@ -172,7 +171,6 @@ impl GtkHueWheelBuilder {
             attribute_selector,
             popup_menu,
             callbacks: RefCell::new(HashMap::new()),
-            origin_offset: Cell::new(Point::default()),
             last_xy: Cell::new(None),
         });
 
@@ -298,7 +296,13 @@ impl GtkHueWheelBuilder {
                     let this_xy: Point = event.position().into();
                     let delta_xy = this_xy - last_xy;
                     gtk_hue_wheel_c.last_xy.set(Some(this_xy));
-                    gtk_hue_wheel_c.shift_origin_offset(delta_xy);
+
+                    let user_delta = gtk_hue_wheel_c.device_to_user_delta(delta_xy);
+                    gtk_hue_wheel_c
+                        .hue_wheel
+                        .borrow_mut()
+                        .move_pan_offset(user_delta.into());
+
                     da.queue_draw();
                     glib::Propagation::Stop
                     // Inhibit(true)
