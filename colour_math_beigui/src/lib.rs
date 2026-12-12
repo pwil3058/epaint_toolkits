@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
-use std::ops::{Add, Mul, Sub};
+use std::ops::{Add, AddAssign, Mul, Sub};
 
 use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, Prop, UFDRNum};
 
@@ -78,6 +78,12 @@ impl Add for Point {
             x: self.x.add(rhs.x),
             y: self.y.add(rhs.y),
         }
+    }
+}
+
+impl AddAssign for Point {
+    fn add_assign(&mut self, other: Self) {
+        *self = *self + other
     }
 }
 

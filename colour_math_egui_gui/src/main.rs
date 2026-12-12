@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::{HCV, HueConstants, RGBConstants};
-use colour_math_beigui::{ColourAttributeType, ColouredShape, Shape};
-use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
 use eframe::egui;
+
+use colour_math::{HCV, HueConstants, RGBConstants};
+use colour_math_beigui::{ColourAttributeType, ColouredShape, HueWheel, Shape};
+
+use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
+use colour_math_egui_lib::components::hue_wheel::ShowHueWheel;
 
 mod app_shell;
 use app_shell::AppShell;
@@ -31,13 +34,12 @@ fn main() -> eframe::Result<()> {
 
 pub struct GuiRunner {
     pub core_shell: AppShell,
-    pub standalone_wheel: colour_math_egui_lib::components::colour_wheel_panel::ColourWheelPanel,
+    pub standalone_wheel: HueWheel,
 }
 
 impl GuiRunner {
     pub fn new(cc: &eframe::CreationContext<'_>, sliders: &[ColourAttributeType]) -> Self {
-        let mut panel_instance =
-            colour_math_egui_lib::components::colour_wheel_panel::ColourWheelPanel::new();
+        let mut wheel = HueWheel::new();
 
         for (colour, name, tooltip, shape) in [
             (&HCV::RED, "hcv_red", "Primary: Red", Shape::Circle),
@@ -60,12 +62,12 @@ impl GuiRunner {
             (&HCV::BLACK, "hcv_black", "The darkest grey", Shape::Circle),
         ] {
             let shape = ColouredShape::new(colour, name, tooltip, shape);
-            panel_instance.hue_wheel.add_item(shape);
+            wheel.add_item(shape);
         }
 
         Self {
             core_shell: AppShell::new(cc, sliders),
-            standalone_wheel: panel_instance,
+            standalone_wheel: wheel,
         }
     }
 }

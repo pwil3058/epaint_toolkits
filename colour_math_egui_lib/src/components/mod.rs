@@ -2,4 +2,4 @@
 
 pub mod colour_editor;
 pub mod colour_manipulator;
-pub mod colour_wheel_panel;
+pub mod hue_wheel;

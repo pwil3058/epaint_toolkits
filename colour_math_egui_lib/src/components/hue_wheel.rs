@@ -1,42 +1,39 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use crate::drawer::Drawer;
+pub(crate) use eframe::egui;
+
 use colour_math::ScalarAttributeType;
 use colour_math_beigui::HueWheel;
-use eframe::egui;
 
-pub struct ColourWheelPanel {
-    pub hue_wheel: HueWheel,
-    pub active_projection: ScalarAttributeType,
-    pub pan_offset: egui::Vec2,
+use crate::drawer::Drawer;
+use crate::*;
+
+pub trait ShowHueWheel {
+    fn pan_offset_vec2(&self) -> egui::Vec2;
+    fn show(&mut self, ui: &mut egui::Ui, side_dimension: f32);
 }
 
-impl ColourWheelPanel {
-    pub fn new() -> Self {
-        Self {
-            hue_wheel: HueWheel::new(),
-            active_projection: ScalarAttributeType::Value,
-            pan_offset: egui::Vec2::ZERO,
-        }
+impl ShowHueWheel for HueWheel {
+    fn pan_offset_vec2(&self) -> egui::Vec2 {
+        self.pan_offset.cm_into()
     }
 
-    /// Renders the color wheel canvas and maps spatial mouse tooltips driven entirely by backend metrics.
-    pub fn show(&mut self, ui: &mut egui::Ui, side_dimension: f32) {
+    fn show(&mut self, ui: &mut egui::Ui, side_dimension: f32) {
         ui.vertical(|ui| {
             // Radio Selector Group forcing projection updates across coordinate layers
             ui.horizontal(|ui| {
                 ui.radio_value(
-                    &mut self.hue_wheel.scalar_attribute,
+                    &mut self.scalar_attribute,
                     ScalarAttributeType::Value,
                     "Value",
                 );
                 ui.radio_value(
-                    &mut self.hue_wheel.scalar_attribute,
+                    &mut self.scalar_attribute,
                     ScalarAttributeType::Chroma,
                     "Chroma",
                 );
                 ui.radio_value(
-                    &mut self.hue_wheel.scalar_attribute,
+                    &mut self.scalar_attribute,
                     ScalarAttributeType::Warmth,
                     "Warmth",
                 );
@@ -44,7 +41,7 @@ impl ColourWheelPanel {
                 ui.add_space(160.0);
 
                 if ui.button("⟲ Recentre").clicked() {
-                    self.pan_offset = egui::Vec2::ZERO;
+                    self.recentre();
                 }
             });
             ui.add_space(4.0);
@@ -59,29 +56,29 @@ impl ColourWheelPanel {
             if resp.hovered() {
                 let scroll_delta = ui.ctx().input(|i| i.smooth_scroll_delta.y);
                 if scroll_delta > 0.0 {
-                    self.hue_wheel.incr_zoom();
+                    self.incr_zoom();
                     ui.ctx().request_repaint();
                 } else if scroll_delta < 0.0 {
-                    self.hue_wheel.decr_zoom();
+                    self.decr_zoom();
                     ui.ctx().request_repaint();
                 }
             }
 
             if resp.dragged() {
-                self.pan_offset += resp.drag_delta();
+                self.move_pan_offset(resp.drag_delta().into_cm());
                 ui.ctx().request_repaint();
             }
 
-            let drawer = Drawer::new(painter, Some(self.pan_offset));
+            let drawer = Drawer::new(painter, Some(self.pan_offset_vec2()));
 
-            self.hue_wheel.draw(&drawer);
+            self.draw(&drawer);
 
             if let Some(mouse_pixel_pos) = ui.ctx().input(|i| i.pointer.hover_pos())
                 && resp.rect.contains(mouse_pixel_pos)
             {
                 let backend_point = drawer.transform_pos2(mouse_pixel_pos);
 
-                if let Some(tooltip_text) = self.hue_wheel.tooltip_for_point(backend_point) {
+                if let Some(tooltip_text) = self.tooltip_for_point(backend_point) {
                     let unique_id = egui::Id::unique("drawing_canvas_tooltip");
 
                     egui::containers::Tooltip::always_open(
@@ -96,11 +93,5 @@ impl ColourWheelPanel {
                 }
             }
         });
-    }
-}
-
-impl Default for ColourWheelPanel {
-    fn default() -> Self {
-        Self::new()
     }
 }

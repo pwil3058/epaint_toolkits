@@ -286,6 +286,7 @@ pub struct HueWheel {
     target: Option<ColouredShape>,
     zoom: Zoom,
     pub scalar_attribute: ScalarAttributeType,
+    pub pan_offset: Point,
 }
 
 impl Graticule for HueWheel {}
@@ -305,6 +306,18 @@ impl HueWheel {
 
     pub fn set_scalar_attribute(&mut self, scalar_attribute: ScalarAttributeType) {
         self.scalar_attribute = scalar_attribute
+    }
+
+    pub fn set_pan_offset(&mut self, pan_offset: Point) {
+        self.pan_offset = pan_offset
+    }
+
+    pub fn move_pan_offset(&mut self, delta: Point) {
+        self.pan_offset += delta
+    }
+
+    pub fn recentre(&mut self) {
+        self.pan_offset = Point::default()
     }
 
     pub fn draw(&self, draw_shapes: &impl DrawShapes) {
