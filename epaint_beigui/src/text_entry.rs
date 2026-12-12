@@ -5,8 +5,6 @@ pub struct TextEntry {
     pub prompt: &'static str,
     pub text: String,
     pub required: bool,
-    /// Optional custom validator (e.g., checking for duplicate paint IDs)
-    validator: Option<fn(&str) -> Result<(), &'static str>>,
 }
 
 impl TextEntry {
@@ -15,7 +13,6 @@ impl TextEntry {
             prompt,
             text: String::new(),
             required: true,
-            validator: None,
         }
     }
 
@@ -24,33 +21,14 @@ impl TextEntry {
             prompt,
             text: String::new(),
             required: false,
-            validator: None,
         }
     }
 
-    pub fn with_validator(mut self, validator: fn(&str) -> Result<(), &'static str>) -> Self {
-        self.validator = Some(validator);
-        self
+    pub fn ready(&self) -> bool {
+        !self.text.is_empty()
     }
 
     pub fn trimmed(&self) -> &str {
         self.text.trim()
-    }
-
-    pub fn validation_error(&self) -> Option<&'static str> {
-        let trimmed = self.trimmed();
-        if self.required && trimmed.is_empty() {
-            return Some("Required");
-        }
-        if let Some(validate) = self.validator {
-            if let Err(msg) = validate(trimmed) {
-                return Some(msg);
-            }
-        }
-        None
-    }
-
-    pub fn is_valid(&self) -> bool {
-        self.validation_error().is_none()
     }
 }

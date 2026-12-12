@@ -7,11 +7,11 @@ use epaint::properties::{Properties, Property};
 pub trait ShowProperty {
     /// Renders a single labeled `ComboBox` row for `self`.
     /// Returns `true` if the user selected a different variant.
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash) -> bool;
+    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> bool;
 }
 
 impl ShowProperty for Property {
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash) -> bool {
+    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> bool {
         let mut changed = false;
         let prop_type = self.property_type();
 
@@ -38,11 +38,19 @@ impl ShowProperty for Property {
 pub trait ShowProperties {
     /// Renders the dynamic stack of property `ComboBox`es in an aligned `egui::Grid`.
     /// Returns `true` if any property changed.
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + Copy) -> bool;
+    fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        id_salt: impl std::hash::Hash + std::fmt::Debug + Copy,
+    ) -> bool;
 }
 
 impl ShowProperties for Properties {
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + Copy) -> bool {
+    fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        id_salt: impl std::hash::Hash + std::fmt::Debug + Copy,
+    ) -> bool {
         let mut any_changed = false;
 
         // Using `egui::Grid` aligns all prompts in column 1 and all ComboBoxes in column 2
