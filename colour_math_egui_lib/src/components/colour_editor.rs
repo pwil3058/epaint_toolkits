@@ -47,7 +47,11 @@ impl ShowColourEditor for ColourEditor {
                     (ui.available_width() - (content_width + (side_btn_width * 2.0))) / 2.0;
                 ui.add_space(footer_align_margin.max(0.0));
 
-                if ui.button("AutoMatch").clicked() {
+                let response = ui.add_enabled(
+                    self.manipulator.has_samples(),
+                    egui::Button::new("AutoMatch"),
+                );
+                if response.clicked() {
                     self.auto_match_sample_rgb_average()
                 }
 

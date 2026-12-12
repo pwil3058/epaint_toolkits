@@ -8,6 +8,7 @@ edition = "2024"
 
 [dependencies]
 gtk3_ext.workspace = true
+xcap.workspace = true
 
 colour_math.workspace = true
 colour_math_beigui.workspace = true

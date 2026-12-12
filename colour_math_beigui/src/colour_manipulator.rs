@@ -75,6 +75,10 @@ impl ColourManipulator {
         self.colour_display.set_colour(colour)
     }
 
+    pub fn has_samples(&self) -> bool {
+        self.colour_display.has_samples()
+    }
+
     pub fn clamped(&self) -> bool {
         self.set_scalar_policy == SetScalarPolicy::Clamp
     }

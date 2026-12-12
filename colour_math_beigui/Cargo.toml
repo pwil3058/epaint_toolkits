@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+xcap.workspace = true
 
 approximately_equal.workspace = true
 colour_math.workspace = true

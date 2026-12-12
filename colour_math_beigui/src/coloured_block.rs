@@ -96,6 +96,10 @@ impl ColouredBlock {
         self.colour = colour.into_rgb::<u8>()
     }
 
+    pub fn has_samples(&self) -> bool {
+        !self.sample_images.is_empty()
+    }
+
     pub fn draw(&self, canvas: &impl InsertImage) {
         canvas.set_background_colour(&self.colour);
         for sample_image in self.sample_images.iter() {

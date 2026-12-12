@@ -1,0 +1,111 @@
+// Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
+
+use crate::{Image, Point};
+
+#[derive(Debug, Default, Clone)]
+pub struct ScreenSampler {
+    pub is_selecting: bool,
+    pub drag_start: Option<Point>,
+    pub drag_current: Option<Point>,
+    pub clipboard: Option<Image>,
+}
+
+impl ScreenSampler {
+    pub fn start_selection(&mut self) {
+        self.is_selecting = true;
+        self.drag_start = None;
+        self.drag_current = None;
+    }
+
+    pub fn update_drag(&mut self, point: Point) {
+        if self.drag_start.is_none() {
+            self.drag_start = Some(point);
+        }
+        self.drag_current = Some(point);
+    }
+
+    pub fn cancel(&mut self) {
+        self.is_selecting = false;
+        self.drag_start = None;
+        self.drag_current = None;
+    }
+
+    /// Computes normalized physical pixel bounds from `drag_start` and `drag_current`,
+    /// captures that region via `xcap`, stores it in `self.clipboard`, and returns a clone.
+    pub fn finish_and_capture(&mut self, scale_factor: f64) -> Result<Option<Image>, String> {
+        self.is_selecting = false;
+
+        let (Some(p0), Some(p1)) = (self.drag_start.take(), self.drag_current.take()) else {
+            return Ok(None);
+        };
+
+        let Some(image) = Self::capture_between_points(p0, p1, scale_factor)? else {
+            return Ok(None);
+        };
+
+        self.clipboard = Some(image.clone());
+        Ok(Some(image))
+    }
+
+    fn capture_between_points(
+        p0: Point,
+        p1: Point,
+        scale_factor: f64,
+    ) -> Result<Option<Image>, String> {
+        // 1. Convert fixed-denominator rationals to f64 logical coordinates
+        let x0_log = f64::from(p0.x).min(f64::from(p1.x));
+        let y0_log = f64::from(p0.y).min(f64::from(p1.y));
+        let x1_log = f64::from(p0.x).max(f64::from(p1.x));
+        let y1_log = f64::from(p0.y).max(f64::from(p1.y));
+
+        // 2. Scale logical points to physical framebuffer pixels
+        let x0 = (x0_log * scale_factor).round().max(0.0) as u32;
+        let y0 = (y0_log * scale_factor).round().max(0.0) as u32;
+        let x1 = (x1_log * scale_factor).round().max(0.0) as u32;
+        let y1 = (y1_log * scale_factor).round().max(0.0) as u32;
+
+        let width = x1.saturating_sub(x0);
+        let height = y1.saturating_sub(y0);
+
+        if width == 0 || height == 0 {
+            return Ok(None);
+        }
+
+        // 3. Find the primary monitor (or the monitor containing the selection)
+        let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
+        let monitor = monitors
+            .into_iter()
+            .find(|m| m.is_primary().unwrap_or(false))
+            .or_else(|| xcap::Monitor::all().ok()?.into_iter().next())
+            .ok_or_else(|| "No monitor found for screen capture".to_string())?;
+
+        // 4. Capture and crop into `colour_math_beigui::Image`
+        let full = monitor.capture_image().map_err(|e| e.to_string())?;
+        let full_w = full.width();
+        let full_h = full.height();
+        let raw_rgba = full.into_raw();
+
+        let clamped_x = x0.min(full_w);
+        let clamped_y = y0.min(full_h);
+        let clamped_w = width.min(full_w - clamped_x);
+        let clamped_h = height.min(full_h - clamped_y);
+
+        if clamped_w == 0 || clamped_h == 0 {
+            return Ok(None);
+        }
+
+        let mut cropped = Vec::with_capacity((clamped_w * clamped_h * 4) as usize);
+        let stride = (full_w * 4) as usize;
+        for row in clamped_y..(clamped_y + clamped_h) {
+            let start = (row as usize * stride) + (clamped_x as usize * 4);
+            let end = start + (clamped_w as usize * 4);
+            cropped.extend_from_slice(&raw_rgba[start..end]);
+        }
+
+        Ok(Some(Image {
+            width: clamped_w as usize,
+            has_alpha: true,
+            bytes: cropped,
+        }))
+    }
+}
