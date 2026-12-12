@@ -38,6 +38,10 @@ impl ColourEditor {
         }
     }
 
+    pub fn has_samples(&self) -> bool {
+        self.manipulator.has_samples()
+    }
+
     pub fn auto_match_sample_rgb_average(&mut self) {
         if let Some(rgb) = self.manipulator.colour_display.average_sample_rgb() {
             self.set_colour(&rgb)
