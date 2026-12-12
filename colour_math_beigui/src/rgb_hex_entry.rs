@@ -6,9 +6,15 @@ use colour_math::{Colour, HCV, HueConstants, IntoHCV, RGB};
 
 use crate::{ColouredLabel, HexEntry};
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RGBHexEntry {
     pub entries: [Rc<HexEntry<u8>>; 3],
+}
+
+impl Default for RGBHexEntry {
+    fn default() -> Self {
+        RGBHexEntry::builder().build()
+    }
 }
 
 impl RGBHexEntry {
