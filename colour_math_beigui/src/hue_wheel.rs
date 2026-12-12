@@ -285,6 +285,7 @@ pub struct HueWheel {
     shapes: Vec<ColouredShape>,
     target: Option<ColouredShape>,
     zoom: Zoom,
+    pub scalar_attribute: ScalarAttributeType,
 }
 
 impl Graticule for HueWheel {}
@@ -302,24 +303,24 @@ impl HueWheel {
         self.zoom.incr();
     }
 
-    pub fn draw(&self, scalar_attribute: ScalarAttributeType, draw_shapes: &impl DrawShapes) {
+    pub fn set_scalar_attribute(&mut self, scalar_attribute: ScalarAttributeType) {
+        self.scalar_attribute = scalar_attribute
+    }
+
+    pub fn draw(&self, draw_shapes: &impl DrawShapes) {
         self.draw_graticule(&self.zoom, draw_shapes);
         for shape in self.shapes.iter() {
-            shape.draw_shape(scalar_attribute, &self.zoom, draw_shapes);
+            shape.draw_shape(self.scalar_attribute, &self.zoom, draw_shapes);
         }
         if let Some(ref target) = self.target {
-            target.draw_shape(scalar_attribute, &self.zoom, draw_shapes)
+            target.draw_shape(self.scalar_attribute, &self.zoom, draw_shapes)
         }
     }
 
-    fn nearest_to(
-        &self,
-        point: Point,
-        scalar_attribute: ScalarAttributeType,
-    ) -> Option<(&ColouredShape, Proximity)> {
+    fn nearest_to(&self, point: Point) -> Option<(&ColouredShape, Proximity)> {
         let mut nearest: Option<(&ColouredShape, Proximity)> = None;
         for shape in self.shapes.iter() {
-            let proximity = shape.proximity_to(point, scalar_attribute, &self.zoom);
+            let proximity = shape.proximity_to(point, self.scalar_attribute, &self.zoom);
             if let Some((_, nearest_so_far)) = nearest {
                 if proximity < nearest_so_far {
                     nearest = Some((shape, proximity));
@@ -331,31 +332,22 @@ impl HueWheel {
         nearest
     }
 
-    pub fn item_at_point(
-        &self,
-        point: Point,
-        scalar_attribute: ScalarAttributeType,
-    ) -> Option<&ColouredShape> {
-        if let Some((shape, Proximity::Enclosed(_))) = self.nearest_to(point, scalar_attribute) {
+    pub fn item_at_point(&self, point: Point) -> Option<&ColouredShape> {
+        if let Some((shape, Proximity::Enclosed(_))) = self.nearest_to(point) {
             Some(shape)
         } else {
             None
         }
     }
 
-    pub fn tooltip_for_point(
-        &self,
-        point: Point,
-        scalar_attribute: ScalarAttributeType,
-    ) -> Option<String> {
-        if let Some(shape) = self.item_at_point(point, scalar_attribute) {
+    pub fn tooltip_for_point(&self, point: Point) -> Option<String> {
+        if let Some(shape) = self.item_at_point(point) {
             return Some(shape.tooltip_text.to_string());
         }
         None
     }
 
     pub fn add_item(&mut self, coloured_item: ColouredShape) -> Option<ColouredShape> {
-        //self.shapes.push(coloured_item);
         let id = coloured_item.id();
         match self.shapes.binary_search_by_key(&id, |s| s.id()) {
             Ok(index) => {

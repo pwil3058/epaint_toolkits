@@ -26,17 +26,17 @@ impl ColourWheelPanel {
             // Radio Selector Group forcing projection updates across coordinate layers
             ui.horizontal(|ui| {
                 ui.radio_value(
-                    &mut self.active_projection,
+                    &mut self.hue_wheel.scalar_attribute,
                     ScalarAttributeType::Value,
                     "Value",
                 );
                 ui.radio_value(
-                    &mut self.active_projection,
+                    &mut self.hue_wheel.scalar_attribute,
                     ScalarAttributeType::Chroma,
                     "Chroma",
                 );
                 ui.radio_value(
-                    &mut self.active_projection,
+                    &mut self.hue_wheel.scalar_attribute,
                     ScalarAttributeType::Warmth,
                     "Warmth",
                 );
@@ -74,17 +74,14 @@ impl ColourWheelPanel {
 
             let drawer = Drawer::new(painter, Some(self.pan_offset));
 
-            self.hue_wheel.draw(self.active_projection, &drawer);
+            self.hue_wheel.draw(&drawer);
 
             if let Some(mouse_pixel_pos) = ui.ctx().input(|i| i.pointer.hover_pos())
                 && resp.rect.contains(mouse_pixel_pos)
             {
                 let backend_point = drawer.transform_pos2(mouse_pixel_pos);
 
-                if let Some(tooltip_text) = self
-                    .hue_wheel
-                    .tooltip_for_point(backend_point, self.active_projection)
-                {
+                if let Some(tooltip_text) = self.hue_wheel.tooltip_for_point(backend_point) {
                     let unique_id = egui::Id::unique("drawing_canvas_tooltip");
 
                     egui::containers::Tooltip::always_open(

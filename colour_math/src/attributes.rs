@@ -433,10 +433,11 @@ impl FromProp for Value {
 /// Scalar attributes are those that can be placed on a hue wheel.
 /// i.e. they can be given a value between 0 and 1 (`Prop`) and their value is partially
 /// dependent on a colur's `Hue`.
-#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq, Clone, Copy)]
 pub enum ScalarAttributeType {
     Chroma,
     Greyness,
+    #[default]
     Value,
     Warmth,
 }

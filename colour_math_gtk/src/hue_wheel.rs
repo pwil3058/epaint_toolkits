@@ -202,7 +202,13 @@ impl GtkHueWheelBuilder {
         let gtk_hue_wheel_c = Rc::clone(&gtk_hue_wheel);
         gtk_hue_wheel
             .attribute_selector
-            .connect_changed(move |_| gtk_hue_wheel_c.drawing_area.queue_draw());
+            .connect_changed(move |attr| {
+                gtk_hue_wheel_c
+                    .hue_wheel
+                    .borrow_mut()
+                    .set_scalar_attribute(attr);
+                gtk_hue_wheel_c.drawing_area.queue_draw()
+            });
 
         let gtk_hue_wheel_c = Rc::clone(&gtk_hue_wheel);
         gtk_hue_wheel
@@ -214,10 +220,7 @@ impl GtkHueWheelBuilder {
                     height: da.allocated_height() as f64,
                 };
                 let cartesian = Drawer::new(cairo_context, size);
-                gtk_hue_wheel_c
-                    .hue_wheel
-                    .borrow()
-                    .draw(gtk_hue_wheel_c.attribute_selector.attribute(), &cartesian);
+                gtk_hue_wheel_c.hue_wheel.borrow().draw(&cartesian);
                 glib::Propagation::Proceed
                 // Inhibit(false)
             });
@@ -271,7 +274,6 @@ impl GtkHueWheelBuilder {
                             gtk_hue_wheel_c
                                 .device_to_user(device_point.x, device_point.y)
                                 .into(),
-                            gtk_hue_wheel_c.attribute_selector.attribute(),
                         ) {
                             *gtk_hue_wheel_c.chosen_item.borrow_mut() = Some(item.id().to_string());
                             gtk_hue_wheel_c.popup_menu.update_hover_condns(true);
@@ -337,7 +339,7 @@ impl GtkHueWheelBuilder {
                 if let Some(text) = gtk_hue_wheel_c
                     .hue_wheel
                     .borrow()
-                    .tooltip_for_point(point.into(), gtk_hue_wheel_c.attribute_selector.attribute())
+                    .tooltip_for_point(point.into())
                 {
                     tooltip.set_text(Some(&text));
                     true
