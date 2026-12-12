@@ -11,4 +11,5 @@ epaint.workspace = true
 epaint_derive.workspace = true
 
 egui.workspace = true
+eframe.workspace = true
 serde.workspace = true

@@ -7,12 +7,13 @@ pub mod hex_entry;
 pub mod hue_wheel;
 pub mod manipulator;
 pub mod rgb_entry;
+// pub mod screen_sample;
 
 pub mod colour {
     use gtk3_ext::gdk;
 
     use colour_math::fixed_denominator_rational_numbers::*;
-    use colour_math::{IntoProps, LightLevel, ManipulatedColour, HCV, RGB};
+    use colour_math::{HCV, IntoProps, LightLevel, ManipulatedColour, RGB};
 
     pub trait GdkColour: colour_math::Colour {
         fn gdk_rgba(&self) -> gdk::RGBA {
