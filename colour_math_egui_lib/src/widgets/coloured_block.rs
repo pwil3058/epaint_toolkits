@@ -11,7 +11,9 @@ use colour_math::Colour;
 use colour_math::fixed_denominator_rational_numbers::FDRNum;
 use colour_math_beigui::*;
 
-use crate::{ColourMathFrom, FromColourMath, colour::*, screen_sampler::ShowScreenSampler};
+use crate::{
+    ColourMathFrom, ColourMathInto, FromColourMath, colour::*, screen_sampler::ShowScreenSampler,
+};
 
 impl ColourMathFrom<&Image> for ColorImage {
     fn cm_from(image: &Image) -> Self {
@@ -82,12 +84,14 @@ impl InsertImage for Block {
 }
 
 pub trait ShowColouredBlock {
-    fn show(&mut self, ui: &mut egui::Ui, size: &Vec2) -> Response;
+    fn show(&mut self, ui: &mut egui::Ui) -> Response;
 }
 
 impl ShowColouredBlock for ColouredBlock {
-    fn show(&mut self, ui: &mut egui::Ui, size: &Vec2) -> Response {
-        let (resp, painter) = ui.allocate_painter(*size, Sense::CLICK);
+    fn show(&mut self, ui: &mut egui::Ui) -> Response {
+        let size: egui::Vec2 = self.size.cm_into();
+
+        let (resp, painter) = ui.allocate_painter(size, Sense::CLICK);
 
         self.screen_sampler.show(ui.ctx());
 
@@ -109,7 +113,7 @@ impl ShowColouredBlock for ColouredBlock {
 
             if let Some(sample) = self.screen_sampler.clipboard.clone() {
                 if ui.button("📋 Paste?").clicked() {
-                    let centre = click_pos.unwrap_or_else(|| Size::cm_from(*size).centre());
+                    let centre = click_pos.unwrap_or_else(|| self.size.centre());
                     self.insert_image_at(sample, centre);
                     ui.close();
                 }

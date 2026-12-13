@@ -13,8 +13,8 @@ pub trait ShowColourManipulator {
 
 impl ShowColourManipulator for ColourManipulator {
     fn show(&mut self, ui: &mut egui::Ui) -> Option<HCV> {
-        let content_width = 220.0;
-        let content_height = 220.0;
+        let content_width = f32::from(self.colour_display.size.width);
+        let content_height = f32::from(self.colour_display.size.height);
         let side_btn_width = 32.0;
         let button_height = 24.0;
 
@@ -81,13 +81,7 @@ impl ShowColourManipulator for ColourManipulator {
 
                 ui.add_space(4.0);
 
-                let _response = self.colour_display.show(
-                    ui,
-                    &egui::Vec2 {
-                        x: content_width,
-                        y: content_height,
-                    },
-                );
+                let _response = self.colour_display.show(ui);
 
                 ui.add_space(4.0);
 

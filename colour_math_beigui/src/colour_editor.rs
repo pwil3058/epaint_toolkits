@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::{Colour, RGB, RGBConstants};
+use colour_math::{Colour, RGB, RGBConstants, UFDRNum};
 
 use crate::{
     ColourAttributeType, ColourAttributesDisplay, ColourManipulator, Image, Point, RGBHexEntry,
@@ -57,6 +57,7 @@ impl ColourEditor {
 pub struct ColourEditorBuilder {
     default_colour: Option<RGB<u8>>,
     attribute_types: Option<Vec<ColourAttributeType>>,
+    colour_display_size: Option<(UFDRNum, UFDRNum)>,
 }
 
 impl ColourEditorBuilder {
@@ -67,6 +68,11 @@ impl ColourEditorBuilder {
 
     pub fn attribute_types(&mut self, attribute_types: &[ColourAttributeType]) -> &mut Self {
         self.attribute_types = Some(attribute_types.to_vec());
+        self
+    }
+
+    pub fn collour_display_size(&mut self, width: UFDRNum, height: UFDRNum) -> &mut Self {
+        self.colour_display_size = Some((width, height));
         self
     }
 
@@ -89,7 +95,13 @@ impl ColourEditorBuilder {
 
         let rgb_hex_entry = RGBHexEntry::default();
 
-        let manipulator = ColourManipulator::default();
+        let manipulator = if let Some((width, height)) = self.colour_display_size {
+            ColourManipulator::builder()
+                .colour_display_size(width, height)
+                .build()
+        } else {
+            ColourManipulator::default()
+        };
 
         let mut colour_editor = ColourEditor {
             colour: default_colour,

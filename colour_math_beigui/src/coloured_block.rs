@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::{Colour, RGB, fixed_denominator_rational_numbers::UFDRNum};
+use colour_math::{Colour, RGB, RGBConstants, fixed_denominator_rational_numbers::UFDRNum};
 
 use crate::{Image, InsertImage, Point, ScreenSampler, Size};
 
@@ -85,14 +85,25 @@ impl AverageRGB {
     }
 }
 
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct ColouredBlock {
     pub colour: RGB<u8>,
+    pub size: Size,
     pub screen_sampler: ScreenSampler,
     pub sample_images: Vec<SampleImage>,
 }
 
+impl Default for ColouredBlock {
+    fn default() -> Self {
+        ColouredBlockBuilder::default().build()
+    }
+}
+
 impl ColouredBlock {
+    pub fn builder() -> ColouredBlockBuilder {
+        ColouredBlockBuilder::default()
+    }
+
     pub fn set_colour(&mut self, colour: &impl Colour) {
         self.colour = colour.into_rgb::<u8>()
     }
@@ -134,5 +145,47 @@ impl ColouredBlock {
             averager.add_image(&sample_image.image)
         }
         averager.average()
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct ColouredBlockBuilder {
+    size: Option<(UFDRNum, UFDRNum)>,
+    initial_colour: Option<RGB<u8>>,
+}
+
+impl ColouredBlockBuilder {
+    pub fn size(&mut self, width: UFDRNum, height: UFDRNum) -> &mut Self {
+        self.size = Some((width, height));
+        self
+    }
+
+    pub fn initial_colour(&mut self, colour: &impl Colour) -> &mut Self {
+        self.initial_colour = Some(colour.into_rgb());
+        self
+    }
+
+    pub fn build(&self) -> ColouredBlock {
+        let size = if let Some((width, height)) = self.size {
+            Size { width, height }
+        } else {
+            Size {
+                width: 220u8.into(),
+                height: 220u8.into(),
+            }
+        };
+
+        let colour = if let Some(colour) = self.initial_colour {
+            colour
+        } else {
+            RGB::<u8>::MEDIUM_GREY
+        };
+
+        ColouredBlock {
+            colour,
+            size,
+            screen_sampler: ScreenSampler::default(),
+            sample_images: vec![],
+        }
     }
 }

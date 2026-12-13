@@ -193,6 +193,7 @@ pub struct ColourManipulatorBuilder {
     init_hcv: Option<HCV>,
     clamped: Option<bool>,
     rotation_policy: SetHuePolicy,
+    colour_display_size: Option<(UFDRNum, UFDRNum)>,
 }
 
 impl ColourManipulatorBuilder {
@@ -220,10 +221,21 @@ impl ColourManipulatorBuilder {
         self
     }
 
+    pub fn colour_display_size(&mut self, width: UFDRNum, height: UFDRNum) -> &mut Self {
+        self.colour_display_size = Some((width, height));
+        self
+    }
+
     pub fn build(&self) -> ColourManipulator {
-        let mut colour_display = ColouredBlock::default();
         let hcv = self.init_hcv.unwrap_or_default();
-        colour_display.set_colour(&hcv);
+        let colour_display = if let Some((width, height)) = self.colour_display_size {
+            ColouredBlock::builder()
+                .size(width, height)
+                .initial_colour(&hcv)
+                .build()
+        } else {
+            ColouredBlock::builder().initial_colour(&hcv).build()
+        };
         let saved_hue = if let Some(hue) = hcv.hue() {
             hue
         } else {
