@@ -56,5 +56,6 @@ colour_math_derive = { path = "./colour_math_derive" }
 colour_math_egui_lib = { path = "./colour_math_egui_lib" }
 colour_math_gtk = { path = "./colour_math_gtk" }
 epaint = { path = "./epaint" }
+epaint_beigui = { path = "./epaint_beigui" }
 epaint_derive = { path = "./epaint_derive" }
 epaint_gtk = { path = "./epaint_gtk" }

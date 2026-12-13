@@ -25,7 +25,11 @@ impl TextEntry {
     }
 
     pub fn ready(&self) -> bool {
-        !self.text.is_empty()
+        !self.required || !self.text.is_empty()
+    }
+
+    pub fn reset(&mut self) {
+        self.text = String::new();
     }
 
     pub fn trimmed(&self) -> &str {
