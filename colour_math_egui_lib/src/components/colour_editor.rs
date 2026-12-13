@@ -57,10 +57,16 @@ impl ShowColourEditor for ColourEditor {
 
                 ui.add_space(16.0);
 
-                ui.checkbox(
-                    &mut self.auto_match_on_insert,
-                    "On Paste? (Match Automatically)",
-                );
+                ui.checkbox(&mut self.auto_match_on_insert, "On Paste?");
+
+                ui.add_space(16.0);
+
+                if ui.button("Take Sample").clicked() {
+                    self.manipulator
+                        .colour_display
+                        .screen_sampler
+                        .start_selection();
+                };
             });
         });
     }

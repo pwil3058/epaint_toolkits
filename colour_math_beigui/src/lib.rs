@@ -28,6 +28,7 @@ pub use crate::{
         ColouredShape, Graticule, HueWheel, MakeColouredShape, Proximity, Shape, ShapeConsts, Zoom,
     },
     rgb_hex_entry::*,
+    screen_sampler::*,
     widgets::*,
 };
 
@@ -40,16 +41,15 @@ pub struct Image {
 
 impl Image {
     pub fn bytes_per_pixel(&self) -> usize {
-        match self.has_alpha {
-            true => 4,
-            false => 3,
-        }
+        if self.has_alpha { 4 } else { 3 }
     }
 
     pub fn height(&self) -> usize {
-        let width = self.width * self.bytes_per_pixel();
-        debug_assert!(self.bytes.len() % width == 0 && self.bytes.len() >= width);
-        self.bytes.len() / self.width
+        if self.width == 0 {
+            0
+        } else {
+            self.bytes.len() / (self.width * self.bytes_per_pixel())
+        }
     }
 
     pub fn dimensions(&self) -> [usize; 2] {

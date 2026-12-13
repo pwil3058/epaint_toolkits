@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-pub mod clipboard;
 pub mod colour;
 pub mod components;
 pub mod drawer;
+pub mod screen_sampler;
 pub mod widgets;
 
 // Converation traits for where From/Into forbidden.

@@ -2,7 +2,7 @@
 
 use colour_math::{Colour, RGB, fixed_denominator_rational_numbers::UFDRNum};
 
-use crate::{Image, InsertImage, Point, Size};
+use crate::{Image, InsertImage, Point, ScreenSampler, Size};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Rectangle {
@@ -88,6 +88,7 @@ impl AverageRGB {
 #[derive(Debug, Default, Clone)]
 pub struct ColouredBlock {
     pub colour: RGB<u8>,
+    pub screen_sampler: ScreenSampler,
     pub sample_images: Vec<SampleImage>,
 }
 

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use crate::{Image, Point};
-
 #[derive(Debug, Default, Clone)]
 pub struct ScreenSampler {
     pub is_selecting: bool,
     pub drag_start: Option<Point>,
     pub drag_current: Option<Point>,
+    pub pending_capture: Option<(Point, Point, f64)>,
     pub clipboard: Option<Image>,
 }
 
@@ -15,6 +15,7 @@ impl ScreenSampler {
         self.is_selecting = true;
         self.drag_start = None;
         self.drag_current = None;
+        self.pending_capture = None;
     }
 
     pub fn update_drag(&mut self, point: Point) {
@@ -28,6 +29,29 @@ impl ScreenSampler {
         self.is_selecting = false;
         self.drag_start = None;
         self.drag_current = None;
+        self.pending_capture = None;
+    }
+
+    /// Closes the overlay immediately and queues the capture for the next frame
+    pub fn finish_selection(&mut self, scale_factor: f64) {
+        self.is_selecting = false;
+        if let (Some(p0), Some(p1)) = (self.drag_start.take(), self.drag_current.take()) {
+            self.pending_capture = Some((p0, p1, scale_factor));
+        }
+    }
+
+    /// Executes `xcap` on the frame after the overlay closes, saving the image to `clipboard`
+    pub fn poll_capture(&mut self) -> Result<Option<Image>, String> {
+        let Some((p0, p1, scale_factor)) = self.pending_capture.take() else {
+            return Ok(None);
+        };
+
+        let Some(image) = Self::capture_between_points(p0, p1, scale_factor)? else {
+            return Ok(None);
+        };
+
+        self.clipboard = Some(image.clone());
+        Ok(Some(image))
     }
 
     /// Computes normalized physical pixel bounds from `drag_start` and `drag_current`,
@@ -52,13 +76,11 @@ impl ScreenSampler {
         p1: Point,
         scale_factor: f64,
     ) -> Result<Option<Image>, String> {
-        // 1. Convert fixed-denominator rationals to f64 logical coordinates
         let x0_log = f64::from(p0.x).min(f64::from(p1.x));
         let y0_log = f64::from(p0.y).min(f64::from(p1.y));
         let x1_log = f64::from(p0.x).max(f64::from(p1.x));
         let y1_log = f64::from(p0.y).max(f64::from(p1.y));
 
-        // 2. Scale logical points to physical framebuffer pixels
         let x0 = (x0_log * scale_factor).round().max(0.0) as u32;
         let y0 = (y0_log * scale_factor).round().max(0.0) as u32;
         let x1 = (x1_log * scale_factor).round().max(0.0) as u32;
@@ -71,7 +93,6 @@ impl ScreenSampler {
             return Ok(None);
         }
 
-        // 3. Find the primary monitor (or the monitor containing the selection)
         let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
         let monitor = monitors
             .into_iter()
@@ -79,7 +100,6 @@ impl ScreenSampler {
             .or_else(|| xcap::Monitor::all().ok()?.into_iter().next())
             .ok_or_else(|| "No monitor found for screen capture".to_string())?;
 
-        // 4. Capture and crop into `colour_math_beigui::Image`
         let full = monitor.capture_image().map_err(|e| e.to_string())?;
         let full_w = full.width();
         let full_h = full.height();
