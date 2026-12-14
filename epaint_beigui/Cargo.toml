@@ -3,4 +3,12 @@ name = "epaint_beigui"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+targeted_mixtures = []
+paints_have_ids = []
+
 [dependencies]
+colour_math.workspace = true
+colour_math_beigui.workspace = true
+epaint.workspace = true

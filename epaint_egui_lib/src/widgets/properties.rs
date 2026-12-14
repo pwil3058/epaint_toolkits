@@ -1,18 +1,18 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+use epaint::properties::{Properties, Property};
+use epaint_beigui::property_changed_flag;
+
 use eframe::egui;
 
-use epaint::properties::{Properties, Property};
-
 pub trait ShowProperty {
-    /// Renders a single labeled `ComboBox` row for `self`.
-    /// Returns `true` if the user selected a different variant.
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> bool;
+    /// Returns the `SAV_*_CHANGED` flag if changed, or `0` if unchanged.
+    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> u64;
 }
 
 impl ShowProperty for Property {
-    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> bool {
-        let mut changed = false;
+    fn show(&mut self, ui: &mut egui::Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> u64 {
+        let mut flags = 0;
         let prop_type = self.property_type();
 
         ui.horizontal(|ui| {
@@ -25,36 +25,34 @@ impl ShowProperty for Property {
                         let is_selected = self.value() == variant_str;
                         if ui.selectable_label(is_selected, variant_str).clicked() && !is_selected {
                             *self = Property::from((prop_type, variant_str));
-                            changed = true;
+                            flags |= property_changed_flag(prop_type);
                         }
                     }
                 });
         });
 
-        changed
+        flags
     }
 }
 
 pub trait ShowProperties {
-    /// Renders the dynamic stack of property `ComboBox`es in an aligned `egui::Grid`.
-    /// Returns `true` if any property changed.
+    /// Returns the bitwise OR of `SAV_*_CHANGED` flags for any properties modified this frame.
     fn show(
         &mut self,
         ui: &mut egui::Ui,
-        id_salt: impl std::hash::Hash + std::fmt::Debug + Copy,
-    ) -> bool;
+        id_salt: impl std::hash::Hash + Copy + std::fmt::Debug,
+    ) -> u64;
 }
 
 impl ShowProperties for Properties {
     fn show(
         &mut self,
         ui: &mut egui::Ui,
-        id_salt: impl std::hash::Hash + std::fmt::Debug + Copy,
-    ) -> bool {
-        let mut any_changed = false;
+        id_salt: impl std::hash::Hash + Copy + std::fmt::Debug,
+    ) -> u64 {
+        let mut flags = 0;
 
-        // Using `egui::Grid` aligns all prompts in column 1 and all ComboBoxes in column 2
-        egui::Grid::new(("properties_stack", id_salt))
+        egui::Grid::new(egui::Id::unique(("properties_stack", id_salt)))
             .num_columns(2)
             .spacing([12.0, 6.0])
             .show(ui, |ui| {
@@ -71,7 +69,7 @@ impl ShowProperties for Properties {
                                     && !is_selected
                                 {
                                     *property = Property::from((prop_type, variant_str));
-                                    any_changed = true;
+                                    flags |= property_changed_flag(prop_type);
                                 }
                             }
                         });
@@ -80,6 +78,6 @@ impl ShowProperties for Properties {
                 }
             });
 
-        any_changed
+        flags
     }
 }

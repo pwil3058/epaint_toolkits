@@ -18,22 +18,14 @@ pub trait ShowTextEntry {
 impl ShowTextEntry for TextEntry {
     fn show(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        let is_ready = self.ready();
 
         ui.horizontal(|ui| {
             ui.label(self.prompt);
 
-            let mut edit = egui::TextEdit::singleline(&mut self.text);
-            if !is_ready {
-                edit = edit.background_color(egui::Color32::from_rgb(60, 25, 25));
-            }
+            let edit = egui::TextEdit::singleline(&mut self.text);
 
             let response = ui.add(edit);
             changed = response.changed();
-
-            if !self.ready() {
-                response.on_hover_text("Required");
-            }
         });
 
         changed
@@ -41,22 +33,14 @@ impl ShowTextEntry for TextEntry {
 
     fn show_multiline(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        let is_ready = self.ready();
 
         ui.vertical(|ui| {
             ui.label(self.prompt);
 
-            let mut edit = egui::TextEdit::multiline(&mut self.text);
-            if !is_ready {
-                edit = edit.background_color(egui::Color32::from_rgb(60, 25, 25));
-            }
+            let edit = egui::TextEdit::multiline(&mut self.text);
 
             let response = ui.add(edit);
             changed = response.changed();
-
-            if !self.ready() {
-                response.on_hover_text("Required");
-            }
         });
 
         changed
