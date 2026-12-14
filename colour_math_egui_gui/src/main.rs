@@ -18,7 +18,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    let watercolour_profile = [
+    let attribute_types = [
         ColourAttributeType::Hue,
         ColourAttributeType::Value,
         ColourAttributeType::Chroma,
@@ -26,9 +26,9 @@ fn main() -> eframe::Result<()> {
     ];
 
     eframe::run_native(
-        "Watercolour Painter's Colour Assistant",
+        "ColourMath egui demo",
         options,
-        Box::new(move |cc| Ok(Box::new(GuiRunner::new(cc, &watercolour_profile)))),
+        Box::new(move |cc| Ok(Box::new(GuiRunner::new(cc, &attribute_types)))),
     )
 }
 

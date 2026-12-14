@@ -4,3 +4,16 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+colour_math.workspace = true
+colour_math_derive.workspace = true
+colour_math_beigui.workspace = true
+colour_math_egui_lib.workspace = true
+
+epaint = { workspace = true, features = ["paints_have_ids"] }
+epaint_beigui = { workspace = true, features = ["paints_have_ids"] }
+epaint_derive.workspace = true
+epaint_egui_lib = { workspace = true, features = ["paints_have_ids"] }
+
+egui.workspace = true
+eframe.workspace = true
+serde.workspace = true

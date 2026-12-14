@@ -29,6 +29,13 @@ pub struct PaintEditor {
 }
 
 impl PaintEditor {
+    pub fn builder(
+        attribute_types: &[ColourAttributeType],
+        property_types: PropertyTypes,
+    ) -> PaintEditorBuilder {
+        PaintEditorBuilder::new(attribute_types, property_types)
+    }
+
     pub fn take_paint(&mut self) -> Result<TakenPaint, &'static str> {
         #[cfg(feature = "paints_have_ids")]
         let ready = self.current_state.0 & (SAV_NAME_READY | SAV_ID_READY)
@@ -94,11 +101,10 @@ impl PaintEditor {
         self.properties = paint.properties.clone();
         self.colour_editor.set_colour(&paint.colour);
 
-        let mut condns = SAV_NAME_READY | SAV_NOTES_READY;
+        #[cfg(not(feature = "paints_have_ids"))]
+        let condns = SAV_NAME_READY | SAV_NOTES_READY;
         #[cfg(feature = "paints_have_ids")]
-        {
-            condns |= SAV_ID_READY;
-        }
+        let condns = SAV_NAME_READY | SAV_NOTES_READY | SAV_ID_READY;
         self.current_state = State(condns);
     }
 
@@ -129,9 +135,9 @@ impl PaintEditorBuilder {
         self
     }
 
-    pub fn new(attribute_types: Vec<ColourAttributeType>, property_types: PropertyTypes) -> Self {
+    pub fn new(attribute_types: &[ColourAttributeType], property_types: PropertyTypes) -> Self {
         Self {
-            attribute_types,
+            attribute_types: attribute_types.into(),
             property_types,
             colour_display_size: None,
         }
