@@ -5,8 +5,8 @@ edition = "2024"
 
 [features]
 default = []
-targeted_mixtures = []
-paints_have_ids = []
+targeted_mixtures = ["epaint/targeted_mixtures"]
+paints_have_ids = ["epaint/paints_have_ids"]
 
 [dependencies]
 colour_math.workspace = true

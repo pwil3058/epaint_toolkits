@@ -9,11 +9,12 @@ use crate::widgets::attribute_display::ShowAttributesDisplay;
 use crate::widgets::rgb_hex_entry::*;
 
 pub trait ShowColourEditor {
-    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2);
+    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2) -> bool;
 }
 
 impl ShowColourEditor for ColourEditor {
-    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2) {
+    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2) -> bool {
+        let start_colour = self.colour;
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             ui.add_space(4.0);
 
@@ -69,5 +70,6 @@ impl ShowColourEditor for ColourEditor {
                 };
             });
         });
+        start_colour == self.colour
     }
 }

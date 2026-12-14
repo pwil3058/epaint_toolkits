@@ -105,3 +105,31 @@ impl BitOrAssign for MaskedCondns {
         *self = *self | rhs;
     }
 }
+
+impl From<(u64, u64)> for MaskedCondns {
+    fn from((condns, mask): (u64, u64)) -> Self {
+        MaskedCondns { condns, mask }
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct State(pub u64);
+
+impl State {
+    pub fn merge(&mut self, mc: MaskedCondns) {
+        debug_assert!(mc.is_consistent());
+        self.0 = (self.0 & !mc.mask) | (mc.condns & mc.mask);
+        if (self.0 & CHANGED_MASK) != 0 {
+            self.0 |= SAV_HAS_CHANGES;
+        } else {
+            self.0 &= !SAV_HAS_CHANGES;
+        }
+    }
+
+    pub fn clear_change_states(&mut self) {
+        self.merge(MaskedCondns {
+            condns: 0,
+            mask: CHANGED_MASK,
+        })
+    }
+}

@@ -5,31 +5,116 @@ use colour_math_beigui::{ColourAttributeType, ColourEditor};
 
 use epaint::{Paint, Properties, PropertyTypes};
 
-use crate::{
-    MaskedCondns, SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_NOTES_READY, TextEntry,
-};
 #[cfg(feature = "paints_have_ids")]
 use crate::{SAV_ID_CHANGED, SAV_ID_READY};
+use crate::{
+    SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_NOTES_READY, State, TextEntry,
+};
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct State(pub MaskedCondns);
-
-impl State {
-    pub fn update(&mut self, masked_condns: MaskedCondns) {
-        self.0 |= masked_condns;
-    }
+pub enum TakenPaint {
+    New(Paint),
+    Edited { edited: Paint, original: Paint },
 }
 
 #[derive(Debug)]
 pub struct PaintEditor {
-    current_paint: Option<Paint>,
+    pub edited_paint: Option<Paint>,
     #[cfg(feature = "paints_have_ids")]
-    id_entry: TextEntry,
-    name_entry: TextEntry,
-    notes_entry: TextEntry,
-    properties: Properties,
-    colour_editor: ColourEditor,
-    current_state: State,
+    pub id_entry: TextEntry,
+    pub name_entry: TextEntry,
+    pub notes_entry: TextEntry,
+    pub properties: Properties,
+    pub colour_editor: ColourEditor,
+    pub current_state: State,
+}
+
+impl PaintEditor {
+    pub fn take_paint(&mut self) -> Result<TakenPaint, &'static str> {
+        #[cfg(feature = "paints_have_ids")]
+        let ready = self.current_state.0 & (SAV_NAME_READY | SAV_ID_READY)
+            == (SAV_NAME_READY | SAV_ID_READY);
+        #[cfg(not(feature = "paints_have_ids"))]
+        let ready = self.current_state.0 & SAV_NAME_READY == SAV_NAME_READY;
+        if !ready {
+            return Err("Paint not complete.");
+        };
+        #[cfg(feature = "paints_have_ids")]
+        let id = self.id_entry.text.clone();
+        let name = self.name_entry.text.clone();
+        let notes = self.notes_entry.text.clone();
+        let colour = self.colour_editor.colour;
+        let properties = self.properties.clone();
+        let paint = Paint {
+            #[cfg(feature = "paints_have_ids")]
+            id,
+            name,
+            notes,
+            colour,
+            properties,
+        };
+        let edited_paint = self.edited_paint.clone();
+        self.edited_paint = Some(paint.clone());
+        self.current_state.clear_change_states();
+        if let Some(original) = edited_paint {
+            Ok(TakenPaint::Edited {
+                edited: paint,
+                original,
+            })
+        } else {
+            Ok(TakenPaint::New(paint))
+        }
+    }
+
+    pub fn is_editing(&self) -> bool {
+        self.edited_paint.is_some()
+    }
+
+    pub fn is_ready(&self) -> bool {
+        #[cfg(feature = "paints_have_ids")]
+        let mask = SAV_ID_READY | SAV_NAME_READY | SAV_NOTES_READY;
+        #[cfg(not(feature = "paints_have_ids"))]
+        let mask = SAV_NAME_READY | SAV_NOTES_READY;
+
+        (self.current_state.0 & mask) == mask
+    }
+
+    pub fn has_changes(&self) -> bool {
+        (self.current_state.0 & crate::SAV_HAS_CHANGES) != 0
+    }
+
+    pub fn edit_paint(&mut self, paint: &Paint) {
+        self.edited_paint = Some(paint.clone());
+
+        #[cfg(feature = "paints_have_ids")]
+        {
+            self.id_entry.text = paint.id.clone();
+        }
+        self.name_entry.text = paint.name.clone();
+        self.notes_entry.text = paint.notes.clone();
+        self.properties = paint.properties.clone();
+        self.colour_editor.set_colour(&paint.colour);
+
+        let mut condns = SAV_NAME_READY | SAV_NOTES_READY;
+        #[cfg(feature = "paints_have_ids")]
+        {
+            condns |= SAV_ID_READY;
+        }
+        self.current_state = State(condns);
+    }
+
+    pub fn reset(&mut self) {
+        self.edited_paint = None;
+        #[cfg(feature = "paints_have_ids")]
+        self.id_entry.reset();
+        self.name_entry.reset();
+        self.notes_entry.reset();
+
+        let prop_types = self.properties.property_types();
+        self.properties = Properties::from(&prop_types);
+        self.colour_editor.reset();
+
+        self.current_state = State(SAV_NOTES_READY);
+    }
 }
 
 pub struct PaintEditorBuilder {
@@ -65,12 +150,12 @@ impl PaintEditorBuilder {
         };
         let properties = Properties::from(&self.property_types);
         #[cfg(feature = "paints_have_ids")]
-        let id_entry = TextEntry::new("Id:", true, SAV_ID_READY, SAV_ID_CHANGED);
-        let name_entry = TextEntry::new("Name:", true, SAV_NAME_READY, SAV_NAME_CHANGED);
-        let notes_entry = TextEntry::new("Notes:", false, SAV_NOTES_READY, SAV_NOTES_CHANGED);
+        let id_entry = TextEntry::required("Id:");
+        let name_entry = TextEntry::required("Name:");
+        let notes_entry = TextEntry::optional("Notes:");
 
         PaintEditor {
-            current_paint: None,
+            edited_paint: None,
             #[cfg(feature = "paints_have_ids")]
             id_entry,
             name_entry,
