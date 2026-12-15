@@ -30,6 +30,13 @@ impl ColourEditor {
         self.manipulator.set_colour(colour);
     }
 
+    pub fn set_width(&mut self, width: UFDRNum) {
+        self.cads.set_width(width);
+        self.rgb_hex_entry.set_width(width);
+        self.manipulator.set_width(width);
+        self.width = width
+    }
+
     pub fn insert_sample_image_at(&mut self, image: Image, centre: Point) {
         self.manipulator
             .colour_display

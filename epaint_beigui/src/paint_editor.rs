@@ -5,11 +5,12 @@ use colour_math_beigui::{ColourAttributeType, ColourEditor};
 
 use epaint::{Paint, Properties, PropertyTypes};
 
+use crate::{
+    PropertiesEditor, SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_NOTES_READY, State,
+    TextEntry,
+};
 #[cfg(feature = "paints_have_ids")]
 use crate::{SAV_ID_CHANGED, SAV_ID_READY};
-use crate::{
-    SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_NOTES_READY, State, TextEntry,
-};
 
 pub enum TakenPaint {
     New(Paint),
@@ -23,9 +24,10 @@ pub struct PaintEditor {
     pub id_entry: TextEntry,
     pub name_entry: TextEntry,
     pub notes_entry: TextEntry,
-    pub properties: Properties,
+    pub properties_editor: PropertiesEditor,
     pub colour_editor: ColourEditor,
     pub current_state: State,
+    pub width: UFDRNum,
 }
 
 impl PaintEditor {
@@ -50,7 +52,7 @@ impl PaintEditor {
         let name = self.name_entry.text.clone();
         let notes = self.notes_entry.text.clone();
         let colour = self.colour_editor.colour;
-        let properties = self.properties.clone();
+        let properties = self.properties_editor.properties.clone();
         let paint = Paint {
             #[cfg(feature = "paints_have_ids")]
             id,
@@ -98,7 +100,7 @@ impl PaintEditor {
         }
         self.name_entry.text = paint.name.clone();
         self.notes_entry.text = paint.notes.clone();
-        self.properties = paint.properties.clone();
+        self.properties_editor.properties = paint.properties.clone();
         self.colour_editor.set_colour(&paint.colour);
 
         #[cfg(not(feature = "paints_have_ids"))]
@@ -115,8 +117,8 @@ impl PaintEditor {
         self.name_entry.reset();
         self.notes_entry.reset();
 
-        let prop_types = self.properties.property_types();
-        self.properties = Properties::from(&prop_types);
+        let prop_types = self.properties_editor.properties.property_types();
+        self.properties_editor = PropertiesEditor::from(&prop_types);
         self.colour_editor.reset();
 
         self.current_state = State(SAV_NOTES_READY);
@@ -154,7 +156,11 @@ impl PaintEditorBuilder {
                 .attribute_types(&self.attribute_types)
                 .build()
         };
-        let properties = Properties::from(&self.property_types);
+        let mut width = colour_editor.width;
+        let properties = PropertiesEditor::from(&self.property_types);
+        if properties.min_width > width {
+            width = properties.min_width
+        }
         #[cfg(feature = "paints_have_ids")]
         let id_entry = TextEntry::required("Id:");
         let name_entry = TextEntry::required("Name:");
@@ -166,9 +172,10 @@ impl PaintEditorBuilder {
             id_entry,
             name_entry,
             notes_entry,
-            properties,
+            properties_editor: properties,
             colour_editor,
             current_state: State::default(),
+            width,
         }
     }
 }

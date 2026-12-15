@@ -4,18 +4,18 @@
 
 use eframe::egui;
 use epaint::properties::Property;
-use epaint_beigui::{PropertiesDisplay, property_changed_flag};
+use epaint_beigui::{PropertiesEditor, property_changed_flag};
 
 use crate::Show;
 
-impl Show for PropertiesDisplay {
+impl Show for PropertiesEditor {
     type Output = u64;
 
     /// Returns the bitwise OR of `SAV_*_CHANGED` flags for any properties modified this frame.
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
         let mut flags = 0;
         let combo_width = f32::from(self.min_width);
-        let base_id = ui.scope_id().with(self as *const PropertiesDisplay);
+        let base_id = ui.scope_id().with(self as *const PropertiesEditor);
 
         egui::Grid::new(base_id.with("properties_stack"))
             .num_columns(2)

@@ -5,11 +5,11 @@ use std::ops::{BitOr, BitOrAssign};
 use epaint::PropertyType;
 
 pub mod paint_editor;
-pub mod properties_display;
+pub mod properties_editor;
 pub mod text_entry;
 
 pub use crate::paint_editor::*;
-pub use crate::properties_display::*;
+pub use crate::properties_editor::*;
 pub use crate::text_entry::*;
 
 pub const SAV_NEXT_CONDN: u64 = 1;

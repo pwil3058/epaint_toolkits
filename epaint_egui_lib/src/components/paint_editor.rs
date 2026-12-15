@@ -63,7 +63,7 @@ impl ShowPaintEditor for PaintEditor {
             ui.separator();
             ui.add_space(6.0);
 
-            let prop_flags = self.properties.show(ui);
+            let prop_flags = self.properties_editor.show(ui);
             if prop_flags != 0 {
                 self.current_state.merge(MaskedCondns {
                     condns: prop_flags,

@@ -6,6 +6,12 @@ pub mod drawer;
 pub mod screen_sampler;
 pub mod widgets;
 
+pub trait Show {
+    type Output;
+
+    fn show(&mut self, ui: &mut egui::Ui) -> Self::Output;
+}
+
 // Converation traits for where From/Into forbidden.
 // Use for traits to make direction of conversion clear.
 pub trait FromColourMath<T>: Sized {
