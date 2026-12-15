@@ -66,8 +66,7 @@ impl GuiRunner {
         ui.horizontal_top(|ui| {
             // Left: PaintEditor stack + test factory buttons
             ui.vertical(|ui| {
-                self.paint_editor
-                    .show(ui, &egui::Vec2 { x: 400.0, y: 34.0 });
+                self.paint_editor.show(ui);
 
                 ui.add_space(8.0);
                 ui.separator();
@@ -160,7 +159,7 @@ impl GuiRunner {
 
 impl eframe::App for GuiRunner {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             self.show(ui);
         });
     }

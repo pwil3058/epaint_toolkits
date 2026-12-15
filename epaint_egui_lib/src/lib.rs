@@ -2,3 +2,9 @@
 
 pub mod components;
 pub mod widgets;
+
+pub trait Show {
+    type Output;
+
+    fn show(&mut self, ui: &mut egui::Ui) -> Self::Output;
+}

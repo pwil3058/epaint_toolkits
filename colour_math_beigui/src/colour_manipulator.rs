@@ -5,6 +5,7 @@ use colour_math::fixed_denominator_rational_numbers::*;
 use colour_math::{
     Colour, ColourAttributes, HueConstants, LightLevel,
     angle::Angle,
+    fixed_denominator_rational_numbers::UFDRNum,
     hcv::HCV,
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     new_hue::Hue,
@@ -47,7 +48,7 @@ impl DeltaSize {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct ColourManipulator {
     hcv: HCV,
     pub colour_display: ColouredBlock,
@@ -55,6 +56,14 @@ pub struct ColourManipulator {
     rotation_policy: SetHuePolicy,
     delta_size: DeltaSize,
     saved_hue: Hue,
+    pub side_panel_width: UFDRNum,
+    pub spacing: UFDRNum,
+}
+
+impl Default for ColourManipulator {
+    fn default() -> Self {
+        ColourManipulator::builder().build()
+    }
 }
 
 impl ColourManipulator {
@@ -68,6 +77,23 @@ impl ColourManipulator {
 
     pub fn hcv(&self) -> HCV {
         self.hcv
+    }
+
+    pub fn width(&self) -> UFDRNum {
+        self.side_panel_width * 2u64 + self.spacing * 2u64 + self.colour_display.width()
+    }
+
+    pub fn set_width(&mut self, width: UFDRNum) {
+        self.colour_display
+            .set_width(width - self.side_panel_width * 2u64 - self.spacing * 2u64);
+    }
+
+    pub fn half_row_width(&self) -> UFDRNum {
+        (self.width() - self.spacing) / 2u64
+    }
+
+    pub fn side_button_width(&self) -> UFDRNum {
+        self.side_panel_width - self.spacing
     }
 
     pub fn set_colour(&mut self, colour: &impl Colour) {
@@ -194,6 +220,8 @@ pub struct ColourManipulatorBuilder {
     clamped: Option<bool>,
     rotation_policy: SetHuePolicy,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
+    pub side_panel_width: Option<UFDRNum>,
+    pub spacing: Option<UFDRNum>,
 }
 
 impl ColourManipulatorBuilder {
@@ -226,6 +254,16 @@ impl ColourManipulatorBuilder {
         self
     }
 
+    pub fn side_panel_width(&mut self, side_button_width: UFDRNum) -> &mut Self {
+        self.side_panel_width = Some(side_button_width);
+        self
+    }
+
+    pub fn spacing(&mut self, spacing: UFDRNum) -> &mut Self {
+        self.spacing = Some(spacing);
+        self
+    }
+
     pub fn build(&self) -> ColourManipulator {
         let hcv = self.init_hcv.unwrap_or_default();
         let colour_display = if let Some((width, height)) = self.colour_display_size {
@@ -250,6 +288,16 @@ impl ColourManipulatorBuilder {
         } else {
             SetScalarPolicy::default()
         };
+        let side_panel_width = if let Some(side_panel_width) = self.side_panel_width {
+            side_panel_width
+        } else {
+            32.0.into()
+        };
+        let spacing = if let Some(spacing) = self.spacing {
+            spacing
+        } else {
+            4.0.into()
+        };
         ColourManipulator {
             hcv,
             colour_display,
@@ -257,6 +305,8 @@ impl ColourManipulatorBuilder {
             set_scalar_policy,
             rotation_policy: self.rotation_policy,
             delta_size: DeltaSize::Normal,
+            side_panel_width,
+            spacing,
         }
     }
 }

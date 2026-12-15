@@ -2,12 +2,15 @@
 
 use std::rc::Rc;
 
-use colour_math::{Colour, HCV, HueConstants, IntoHCV, RGB};
+use colour_math::{
+    Colour, HCV, HueConstants, IntoHCV, RGB, fixed_denominator_rational_numbers::UFDRNum,
+};
 
 use crate::{ColouredLabel, HexEntry};
 
 #[derive(Debug)]
 pub struct RGBHexEntry {
+    pub width: UFDRNum,
     pub entries: [Rc<HexEntry<u8>>; 3],
 }
 
@@ -34,6 +37,10 @@ impl RGBHexEntry {
         self.rgb().into_hcv()
     }
 
+    pub fn set_width(&mut self, width: UFDRNum) {
+        self.width = width
+    }
+
     pub fn set_rgb(&self, rgb: RGB<u8>) {
         for (entry, value) in self.entries.iter().zip(rgb.iter()) {
             entry.set_value(*value);
@@ -47,6 +54,7 @@ impl RGBHexEntry {
 
 #[derive(Debug, Default)]
 pub struct RGBHexEntryBuilder {
+    min_width: Option<UFDRNum>,
     initial_rgb: Option<RGB<u8>>,
     max_step: Option<u8>,
 }
@@ -59,6 +67,11 @@ impl RGBHexEntryBuilder {
 
     pub fn max_step(&mut self, max_step: u8) -> &mut Self {
         self.max_step = Some(max_step);
+        self
+    }
+
+    pub fn min_width(&mut self, width: UFDRNum) -> &mut Self {
+        self.min_width = Some(width);
         self
     }
 
@@ -80,7 +93,12 @@ impl RGBHexEntryBuilder {
         .collect::<Vec<_>>()
         .try_into()
         .unwrap();
-        let rgb_entry = RGBHexEntry { entries };
+        let width = if let Some(width) = self.min_width {
+            width
+        } else {
+            UFDRNum::from(450u32)
+        };
+        let rgb_entry = RGBHexEntry { width, entries };
         if let Some(initial_rgb) = self.initial_rgb {
             rgb_entry.set_rgb(initial_rgb);
         }

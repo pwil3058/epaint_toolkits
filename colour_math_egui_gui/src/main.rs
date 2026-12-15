@@ -87,9 +87,7 @@ impl eframe::App for GuiRunner {
                 // COLUMN 1 (LEFT): The Workbench Console Layout
                 ui.vertical(|ui| {
                     ui.set_width(360.0); // Protect the dashboard boundaries from collapsing
-                    self.core_shell
-                        .colour_editor
-                        .show(ui, &egui::Vec2 { x: 400.0, y: 34.0 });
+                    self.core_shell.colour_editor.show(ui);
                 });
 
                 ui.add_space(24.0);

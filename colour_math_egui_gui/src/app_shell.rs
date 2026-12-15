@@ -20,7 +20,6 @@ impl AppShell {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        self.colour_editor
-            .show(ui, &egui::Vec2 { x: 400.0, y: 34.0 });
+        self.colour_editor.show(ui);
     }
 }

@@ -11,7 +11,7 @@ use colour_math::{
     new_hue::*,
 };
 
-use crate::{Dirn, Draw, DrawIsosceles, Point, TextPosn};
+use crate::{Dirn, Draw, DrawIsosceles, Point, Size, TextPosn};
 
 pub trait ColourAttributeDisplayIfce {
     const LABEL: &'static str;
@@ -701,10 +701,29 @@ impl DrawAll for ColourAttributeDisplay {
 
 #[derive(Debug, Default)]
 pub struct ColourAttributesDisplay {
+    pub individual_display_size: Size,
     pub colour_attribute_displays: Vec<ColourAttributeDisplay>,
 }
 
 impl ColourAttributesDisplay {
+    pub fn new(
+        colour_attribute_types: &[ColourAttributeType],
+        individual_display_size: Size,
+    ) -> Self {
+        let colour_attribute_displays = colour_attribute_types
+            .into_iter()
+            .map(|cat| ColourAttributeDisplay::new(*cat))
+            .collect::<Vec<_>>();
+        Self {
+            colour_attribute_displays,
+            individual_display_size,
+        }
+    }
+
+    pub fn width(&self) -> UFDRNum {
+        self.individual_display_size.width
+    }
+
     pub fn len(&self) -> usize {
         self.colour_attribute_displays.len()
     }
@@ -717,14 +736,8 @@ impl ColourAttributesDisplay {
         self.colour_attribute_displays.iter()
     }
 
-    pub fn new(colour_attribute_types: &[ColourAttributeType]) -> Self {
-        let colour_attribute_displays = colour_attribute_types
-            .into_iter()
-            .map(|cat| ColourAttributeDisplay::new(*cat))
-            .collect::<Vec<_>>();
-        Self {
-            colour_attribute_displays,
-        }
+    pub fn set_width(&mut self, width: UFDRNum) {
+        self.individual_display_size.width = width;
     }
 
     pub fn set_colour(&mut self, colour: Option<&impl Colour>) {

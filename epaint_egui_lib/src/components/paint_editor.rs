@@ -1,23 +1,24 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
 use eframe::egui;
+
+use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
+
 use epaint_beigui::{
     MaskedCondns, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED, SAV_NAME_READY,
     SAV_NOTES_CHANGED, SAV_NOTES_READY, SAV_RGB_CHANGED,
 };
 
-use crate::widgets::properties::ShowProperties;
+use crate::Show;
 use crate::widgets::text_entry::ShowTextEntry;
 
 pub trait ShowPaintEditor {
-    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2);
+    fn show(&mut self, ui: &mut egui::Ui);
 }
 
 impl ShowPaintEditor for PaintEditor {
-    fn show(&mut self, ui: &mut egui::Ui, attribute_display_size: &egui::Vec2) {
+    fn show(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
-            // 1. Names & Notes
             #[cfg(feature = "paints_have_ids")]
             if self.id_entry.show(ui) {
                 let condns = SAV_ID_CHANGED
@@ -62,8 +63,7 @@ impl ShowPaintEditor for PaintEditor {
             ui.separator();
             ui.add_space(6.0);
 
-            // 2. Dynamic Properties stack
-            let prop_flags = self.properties.show(ui, "paint_editor");
+            let prop_flags = self.properties.show(ui);
             if prop_flags != 0 {
                 self.current_state.merge(MaskedCondns {
                     condns: prop_flags,
@@ -75,9 +75,8 @@ impl ShowPaintEditor for PaintEditor {
             ui.separator();
             ui.add_space(6.0);
 
-            // 3. ColourEditor
             let prev_rgb = self.colour_editor.colour;
-            self.colour_editor.show(ui, attribute_display_size);
+            self.colour_editor.show(ui);
             if self.colour_editor.colour != prev_rgb {
                 self.current_state.merge(MaskedCondns {
                     condns: SAV_RGB_CHANGED,

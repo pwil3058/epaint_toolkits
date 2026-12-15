@@ -4,6 +4,7 @@ use colour_math::{Colour, RGB, RGBConstants, UFDRNum};
 
 use crate::{
     ColourAttributeType, ColourAttributesDisplay, ColourManipulator, Image, Point, RGBHexEntry,
+    Size,
 };
 
 #[derive(Debug, Default)]
@@ -13,6 +14,7 @@ pub struct ColourEditor {
     pub rgb_hex_entry: RGBHexEntry,
     pub manipulator: ColourManipulator,
     pub auto_match_on_insert: bool,
+    pub width: UFDRNum,
     default_colour: RGB<u8>,
 }
 
@@ -58,6 +60,7 @@ pub struct ColourEditorBuilder {
     default_colour: Option<RGB<u8>>,
     attribute_types: Option<Vec<ColourAttributeType>>,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
+    attribute_display_size: Option<(UFDRNum, UFDRNum)>,
 }
 
 impl ColourEditorBuilder {
@@ -83,25 +86,54 @@ impl ColourEditorBuilder {
             RGB::<u8>::MEDIUM_GREY
         };
 
-        let cads = if let Some(ref colour_attribute_types) = self.attribute_types {
-            ColourAttributesDisplay::new(&colour_attribute_types)
+        let attribute_display_size = if let Some((width, height)) = self.attribute_display_size {
+            Size { width, height }
         } else {
-            ColourAttributesDisplay::new(&[
-                ColourAttributeType::Hue,
-                ColourAttributeType::Value,
-                ColourAttributeType::Chroma,
-            ])
+            Size {
+                width: 400.0.into(),
+                height: 34.0.into(),
+            }
+        };
+        let mut width = attribute_display_size.width;
+
+        let mut cads = if let Some(ref colour_attribute_types) = self.attribute_types {
+            ColourAttributesDisplay::new(&colour_attribute_types, attribute_display_size)
+        } else {
+            ColourAttributesDisplay::new(
+                &[
+                    ColourAttributeType::Hue,
+                    ColourAttributeType::Value,
+                    ColourAttributeType::Chroma,
+                ],
+                attribute_display_size,
+            )
         };
 
-        let rgb_hex_entry = RGBHexEntry::default();
+        if cads.width() > width {
+            width = cads.width()
+        }
 
-        let manipulator = if let Some((width, height)) = self.colour_display_size {
+        let mut rgb_hex_entry = RGBHexEntry::default();
+
+        if rgb_hex_entry.width > width {
+            width = rgb_hex_entry.width
+        }
+
+        let mut manipulator = if let Some((width, height)) = self.colour_display_size {
             ColourManipulator::builder()
                 .colour_display_size(width, height)
                 .build()
         } else {
             ColourManipulator::default()
         };
+
+        if manipulator.width() > width {
+            width = manipulator.width()
+        }
+
+        cads.set_width(width);
+        rgb_hex_entry.set_width(width);
+        manipulator.set_width(width);
 
         let mut colour_editor = ColourEditor {
             colour: default_colour,
@@ -110,6 +142,7 @@ impl ColourEditorBuilder {
             manipulator,
             auto_match_on_insert: false,
             default_colour,
+            width,
         };
 
         colour_editor.set_colour(&default_colour);

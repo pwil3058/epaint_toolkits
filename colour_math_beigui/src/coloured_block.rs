@@ -108,8 +108,16 @@ impl ColouredBlock {
         self.colour = colour.into_rgb::<u8>()
     }
 
+    pub fn set_width(&mut self, witdth: UFDRNum) {
+        self.size.width = witdth
+    }
+
     pub fn has_samples(&self) -> bool {
         !self.sample_images.is_empty()
+    }
+
+    pub fn width(&self) -> UFDRNum {
+        self.size.width
     }
 
     pub fn draw(&self, canvas: &impl InsertImage) {
