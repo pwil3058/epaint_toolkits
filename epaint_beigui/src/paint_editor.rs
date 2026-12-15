@@ -38,6 +38,16 @@ impl PaintEditor {
         PaintEditorBuilder::new(attribute_types, property_types)
     }
 
+    pub fn set_width(&mut self, width: UFDRNum) {
+        #[cfg(feature = "paints_have_ids")]
+        self.id_entry.set_min_width(width);
+        self.name_entry.set_min_width(width);
+        self.notes_entry.set_min_width(width);
+        self.properties_editor.set_min_width(width);
+        self.colour_editor.set_width(width);
+        self.width = width
+    }
+
     pub fn take_paint(&mut self) -> Result<TakenPaint, &'static str> {
         #[cfg(feature = "paints_have_ids")]
         let ready = self.current_state.0 & (SAV_NAME_READY | SAV_ID_READY)
@@ -163,10 +173,20 @@ impl PaintEditorBuilder {
         }
         #[cfg(feature = "paints_have_ids")]
         let id_entry = TextEntry::required("Id:");
+        #[cfg(feature = "paints_have_ids")]
+        if id_entry.min_width > width {
+            width = id_entry.min_width
+        }
         let name_entry = TextEntry::required("Name:");
+        if name_entry.min_width > width {
+            width = name_entry.min_width
+        }
         let notes_entry = TextEntry::optional("Notes:");
+        if notes_entry.min_width > width {
+            width = notes_entry.min_width
+        }
 
-        PaintEditor {
+        let mut paint_editor = PaintEditor {
             edited_paint: None,
             #[cfg(feature = "paints_have_ids")]
             id_entry,
@@ -176,6 +196,10 @@ impl PaintEditorBuilder {
             colour_editor,
             current_state: State::default(),
             width,
-        }
+        };
+
+        paint_editor.set_width(width);
+
+        paint_editor
     }
 }

@@ -103,7 +103,7 @@ impl ColourEditorBuilder {
         };
         let mut width = attribute_display_size.width;
 
-        let mut cads = if let Some(ref colour_attribute_types) = self.attribute_types {
+        let cads = if let Some(ref colour_attribute_types) = self.attribute_types {
             ColourAttributesDisplay::new(&colour_attribute_types, attribute_display_size)
         } else {
             ColourAttributesDisplay::new(
@@ -120,13 +120,13 @@ impl ColourEditorBuilder {
             width = cads.width()
         }
 
-        let mut rgb_hex_entry = RGBHexEntry::default();
+        let rgb_hex_entry = RGBHexEntry::default();
 
         if rgb_hex_entry.width > width {
             width = rgb_hex_entry.width
         }
 
-        let mut manipulator = if let Some((width, height)) = self.colour_display_size {
+        let manipulator = if let Some((width, height)) = self.colour_display_size {
             ColourManipulator::builder()
                 .colour_display_size(width, height)
                 .build()
@@ -137,10 +137,6 @@ impl ColourEditorBuilder {
         if manipulator.width() > width {
             width = manipulator.width()
         }
-
-        cads.set_width(width);
-        rgb_hex_entry.set_width(width);
-        manipulator.set_width(width);
 
         let mut colour_editor = ColourEditor {
             colour: default_colour,
@@ -153,6 +149,7 @@ impl ColourEditorBuilder {
         };
 
         colour_editor.set_colour(&default_colour);
+        colour_editor.set_width(width);
 
         colour_editor
     }
