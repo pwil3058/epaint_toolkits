@@ -5,6 +5,7 @@ use std::ops::{BitOr, BitOrAssign};
 use epaint::PropertyType;
 
 pub mod paint_editor;
+pub mod paint_range_table;
 pub mod properties_editor;
 pub mod text_entry;
 
