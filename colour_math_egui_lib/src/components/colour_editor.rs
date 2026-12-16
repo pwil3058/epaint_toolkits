@@ -59,12 +59,17 @@ impl ShowColourEditor for ColourEditor {
                         egui::Button::new("AutoMatch"),
                     );
                     if response.clicked() {
-                        self.auto_match_sample_rgb_average();
+                        self.manipulator
+                            .colour_display
+                            .auto_match_sample_rgb_average();
                     }
 
                     ui.add_space(16.0);
 
-                    ui.checkbox(&mut self.auto_match_on_insert, "On Paste?");
+                    ui.checkbox(
+                        &mut self.manipulator.colour_display.auto_match_on_insert,
+                        "On Paste?",
+                    );
 
                     ui.add_space(16.0);
 

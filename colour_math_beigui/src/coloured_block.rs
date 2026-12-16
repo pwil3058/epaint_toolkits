@@ -91,6 +91,7 @@ pub struct ColouredBlock {
     pub size: Size,
     pub screen_sampler: ScreenSampler,
     pub sample_images: Vec<SampleImage>,
+    pub auto_match_on_insert: bool,
 }
 
 impl Default for ColouredBlock {
@@ -130,6 +131,15 @@ impl ColouredBlock {
     pub fn insert_image_at(&mut self, image: Image, centre: Point) {
         let sample_image = SampleImage::from((image, centre));
         self.sample_images.push(sample_image);
+        if self.auto_match_on_insert {
+            self.auto_match_sample_rgb_average()
+        }
+    }
+
+    pub fn auto_match_sample_rgb_average(&mut self) {
+        if let Some(rgb) = self.average_sample_rgb() {
+            self.set_colour(&rgb)
+        }
     }
 
     pub fn remove_image_at(&mut self, point: &Point) -> Option<SampleImage> {
@@ -194,6 +204,7 @@ impl ColouredBlockBuilder {
             size,
             screen_sampler: ScreenSampler::default(),
             sample_images: vec![],
+            auto_match_on_insert: false,
         }
     }
 }

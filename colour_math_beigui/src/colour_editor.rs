@@ -13,7 +13,6 @@ pub struct ColourEditor {
     pub cads: ColourAttributesDisplay,
     pub rgb_hex_entry: RGBHexEntry,
     pub manipulator: ColourManipulator,
-    pub auto_match_on_insert: bool,
     pub width: UFDRNum,
     default_colour: RGB<u8>,
 }
@@ -35,25 +34,6 @@ impl ColourEditor {
         self.rgb_hex_entry.set_width(width);
         self.manipulator.set_width(width);
         self.width = width
-    }
-
-    pub fn insert_sample_image_at(&mut self, image: Image, centre: Point) {
-        self.manipulator
-            .colour_display
-            .insert_image_at(image, centre);
-        if self.auto_match_on_insert {
-            self.auto_match_sample_rgb_average()
-        }
-    }
-
-    pub fn has_samples(&self) -> bool {
-        self.manipulator.has_samples()
-    }
-
-    pub fn auto_match_sample_rgb_average(&mut self) {
-        if let Some(rgb) = self.manipulator.colour_display.average_sample_rgb() {
-            self.set_colour(&rgb)
-        }
     }
 
     pub fn reset(&mut self) {
@@ -143,7 +123,6 @@ impl ColourEditorBuilder {
             cads,
             rgb_hex_entry,
             manipulator,
-            auto_match_on_insert: false,
             default_colour,
             width,
         };
