@@ -6,7 +6,7 @@ use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
 
 use epaint_beigui::{
     MaskedCondns, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED, SAV_NAME_READY,
-    SAV_NOTES_CHANGED, SAV_NOTES_READY, SAV_RGB_CHANGED,
+    SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
 };
 
 use crate::Show;
@@ -47,15 +47,10 @@ impl ShowPaintEditor for PaintEditor {
             }
 
             if self.notes_entry.show(ui) {
-                let condns = SAV_NOTES_CHANGED
-                    | if self.notes_entry.is_ready() {
-                        SAV_NOTES_READY
-                    } else {
-                        0
-                    };
+                let condns = SAV_NOTES_CHANGED;
                 self.current_state.merge(MaskedCondns {
                     condns,
-                    mask: SAV_NOTES_READY | SAV_NOTES_CHANGED,
+                    mask: SAV_NOTES_CHANGED,
                 });
             }
 

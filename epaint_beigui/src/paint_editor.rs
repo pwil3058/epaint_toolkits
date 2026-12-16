@@ -3,14 +3,12 @@
 use colour_math::UFDRNum;
 use colour_math_beigui::{ColourAttributeType, ColourEditor};
 
-use epaint::{Paint, Properties, PropertyTypes};
+use epaint::{Paint, PropertyTypes};
 
-use crate::{
-    PropertiesEditor, SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_NOTES_READY, State,
-    TextEntry,
-};
 #[cfg(feature = "paints_have_ids")]
-use crate::{SAV_ID_CHANGED, SAV_ID_READY};
+use crate::SAV_ID_READY;
+use crate::SAV_NAME_READY;
+use crate::{PropertiesEditor, State, TextEntry};
 
 pub enum TakenPaint {
     New(Paint),
@@ -90,9 +88,9 @@ impl PaintEditor {
 
     pub fn is_ready(&self) -> bool {
         #[cfg(feature = "paints_have_ids")]
-        let mask = SAV_ID_READY | SAV_NAME_READY | SAV_NOTES_READY;
+        let mask = SAV_ID_READY | SAV_NAME_READY;
         #[cfg(not(feature = "paints_have_ids"))]
-        let mask = SAV_NAME_READY | SAV_NOTES_READY;
+        let mask = SAV_NAME_READY;
 
         (self.current_state.0 & mask) == mask
     }
@@ -114,9 +112,9 @@ impl PaintEditor {
         self.colour_editor.set_colour(&paint.colour);
 
         #[cfg(not(feature = "paints_have_ids"))]
-        let condns = SAV_NAME_READY | SAV_NOTES_READY;
+        let condns = SAV_NAME_READY;
         #[cfg(feature = "paints_have_ids")]
-        let condns = SAV_NAME_READY | SAV_NOTES_READY | SAV_ID_READY;
+        let condns = SAV_NAME_READY | SAV_ID_READY;
         self.current_state = State(condns);
     }
 
@@ -131,7 +129,7 @@ impl PaintEditor {
         self.properties_editor = PropertiesEditor::from(&prop_types);
         self.colour_editor.reset();
 
-        self.current_state = State(SAV_NOTES_READY);
+        self.current_state = State::default();
     }
 }
 
