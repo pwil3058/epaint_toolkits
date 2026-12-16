@@ -22,7 +22,8 @@ impl ShowTextEntry for TextEntry {
         ui.horizontal(|ui| {
             ui.label(self.prompt);
 
-            let edit = egui::TextEdit::singleline(&mut self.text);
+            let edit =
+                egui::TextEdit::singleline(&mut self.text).desired_width(f32::from(self.min_width));
 
             let response = ui.add(edit);
             changed = response.changed();
@@ -37,7 +38,8 @@ impl ShowTextEntry for TextEntry {
         ui.vertical(|ui| {
             ui.label(self.prompt);
 
-            let edit = egui::TextEdit::multiline(&mut self.text);
+            let edit =
+                egui::TextEdit::multiline(&mut self.text).desired_width(f32::from(self.min_width));
 
             let response = ui.add(edit);
             changed = response.changed();
