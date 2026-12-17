@@ -18,29 +18,46 @@ pub use crate::paint_range_table::*;
 pub use crate::properties_editor::*;
 pub use crate::text_entry::*;
 
-pub const SAV_NEXT_CONDN: u64 = 1;
-pub const SAV_EDITING: u64 = SAV_NEXT_CONDN;
-pub const SAV_NOT_EDITING: u64 = SAV_NEXT_CONDN << 1;
-pub const SAV_ID_READY: u64 = SAV_NEXT_CONDN << 2;
-pub const SAV_NAME_READY: u64 = SAV_NEXT_CONDN << 3;
-pub const SAV_HAS_CHANGES: u64 = SAV_NEXT_CONDN << 4;
-pub const SAV_ID_CHANGED: u64 = SAV_NEXT_CONDN << 5;
-pub const SAV_NAME_CHANGED: u64 = SAV_NEXT_CONDN << 6;
-pub const SAV_NOTES_CHANGED: u64 = SAV_NEXT_CONDN << 7;
-pub const SAV_RGB_CHANGED: u64 = SAV_NEXT_CONDN << 8;
+pub type SaveFlag = u64;
 
-pub const SAV_FINISH_CHANGED: u64 = SAV_NEXT_CONDN << 9;
-pub const SAV_PERMANENCE_CHANGED: u64 = SAV_NEXT_CONDN << 10;
-pub const SAV_TRANSPARENCY_CHANGED: u64 = SAV_NEXT_CONDN << 11;
-pub const SAV_FLUORESCENCE_CHANGED: u64 = SAV_NEXT_CONDN << 12;
-pub const SAV_METALLICNESS_CHANGED: u64 = SAV_NEXT_CONDN << 13;
-pub const SAV_OPACITY_CHANGED: u64 = SAV_NEXT_CONDN << 14;
-pub const SAV_LIGHTFASTNESS_CHANGED: u64 = SAV_NEXT_CONDN << 15;
-pub const SAV_GRANULATION_CHANGED: u64 = SAV_NEXT_CONDN << 16;
-pub const SAV_STAINING_CHANGED: u64 = SAV_NEXT_CONDN << 17;
-pub const SAV_LUMINESCENCE_CHANGED: u64 = SAV_NEXT_CONDN << 18;
+pub const SAV_DONT_CARE: SaveFlag = 0;
+/// Interesting conditions for a TreeSelection that are useful for
+/// tailoring pop up menus.
+pub const SAV_SELN_NONE: SaveFlag = 1; // << 0;
+pub const SAV_SELN_MADE: SaveFlag = 1 << 1;
+pub const SAV_SELN_UNIQUE: SaveFlag = 1 << 2;
+pub const SAV_SELN_PAIR: SaveFlag = 1 << 3;
+pub const SAV_SELN_MADE_OR_HOVER_OK: SaveFlag = 1 << 4;
+pub const SAV_SELN_UNIQUE_OR_HOVER_OK: SaveFlag = 1 << 5;
+pub const SAV_SELN_NONE_BUT_HOVER_OK: SaveFlag = 1 << 6;
+pub const SAV_SELN_MASK: SaveFlag = (1 << 7) - 1;
+pub const SAV_HOVER_OK: SaveFlag = 1 << 7;
+pub const SAV_HOVER_NOT_OK: SaveFlag = 1 << 8;
+pub const SAV_HOVER_MASK: SaveFlag = SAV_HOVER_OK | SAV_HOVER_NOT_OK;
+pub const SAV_NEXT_CONDN: SaveFlag = 1 << 9;
 
-pub const CHANGED_MASK: u64 = SAV_ID_CHANGED
+pub const SAV_EDITING: SaveFlag = SAV_NEXT_CONDN;
+pub const SAV_NOT_EDITING: SaveFlag = SAV_NEXT_CONDN << 1;
+pub const SAV_ID_READY: SaveFlag = SAV_NEXT_CONDN << 2;
+pub const SAV_NAME_READY: SaveFlag = SAV_NEXT_CONDN << 3;
+pub const SAV_HAS_CHANGES: SaveFlag = SAV_NEXT_CONDN << 4;
+pub const SAV_ID_CHANGED: SaveFlag = SAV_NEXT_CONDN << 5;
+pub const SAV_NAME_CHANGED: SaveFlag = SAV_NEXT_CONDN << 6;
+pub const SAV_NOTES_CHANGED: SaveFlag = SAV_NEXT_CONDN << 7;
+pub const SAV_RGB_CHANGED: SaveFlag = SAV_NEXT_CONDN << 8;
+
+pub const SAV_FINISH_CHANGED: SaveFlag = SAV_NEXT_CONDN << 9;
+pub const SAV_PERMANENCE_CHANGED: SaveFlag = SAV_NEXT_CONDN << 10;
+pub const SAV_TRANSPARENCY_CHANGED: SaveFlag = SAV_NEXT_CONDN << 11;
+pub const SAV_FLUORESCENCE_CHANGED: SaveFlag = SAV_NEXT_CONDN << 12;
+pub const SAV_METALLICNESS_CHANGED: SaveFlag = SAV_NEXT_CONDN << 13;
+pub const SAV_OPACITY_CHANGED: SaveFlag = SAV_NEXT_CONDN << 14;
+pub const SAV_LIGHTFASTNESS_CHANGED: SaveFlag = SAV_NEXT_CONDN << 15;
+pub const SAV_GRANULATION_CHANGED: SaveFlag = SAV_NEXT_CONDN << 16;
+pub const SAV_STAINING_CHANGED: SaveFlag = SAV_NEXT_CONDN << 17;
+pub const SAV_LUMINESCENCE_CHANGED: SaveFlag = SAV_NEXT_CONDN << 18;
+
+pub const CHANGED_MASK: SaveFlag = SAV_ID_CHANGED
     + SAV_NAME_CHANGED
     + SAV_NOTES_CHANGED
     + SAV_RGB_CHANGED
@@ -55,7 +72,7 @@ pub const CHANGED_MASK: u64 = SAV_ID_CHANGED
     + SAV_STAINING_CHANGED
     + SAV_LUMINESCENCE_CHANGED;
 
-pub const PROPERTY_CHANGED_MASK: u64 = SAV_FINISH_CHANGED
+pub const PROPERTY_CHANGED_MASK: SaveFlag = SAV_FINISH_CHANGED
     + SAV_PERMANENCE_CHANGED
     + SAV_TRANSPARENCY_CHANGED
     + SAV_FLUORESCENCE_CHANGED
@@ -66,7 +83,7 @@ pub const PROPERTY_CHANGED_MASK: u64 = SAV_FINISH_CHANGED
     + SAV_STAINING_CHANGED
     + SAV_LUMINESCENCE_CHANGED;
 
-pub fn property_changed_flag(prop_type: PropertyType) -> u64 {
+pub fn property_changed_flag(prop_type: PropertyType) -> SaveFlag {
     match prop_type {
         PropertyType::Finish => SAV_FINISH_CHANGED,
         PropertyType::Permanence => SAV_PERMANENCE_CHANGED,
@@ -85,8 +102,8 @@ pub fn property_changed_flag(prop_type: PropertyType) -> u64 {
 /// be specified without effecting the other conditions.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct MaskedCondns {
-    pub condns: u64,
-    pub mask: u64,
+    pub condns: SaveFlag,
+    pub mask: SaveFlag,
 }
 
 impl MaskedCondns {
@@ -113,14 +130,28 @@ impl BitOrAssign for MaskedCondns {
     }
 }
 
-impl From<(u64, u64)> for MaskedCondns {
-    fn from((condns, mask): (u64, u64)) -> Self {
+impl From<(SaveFlag, SaveFlag)> for MaskedCondns {
+    fn from((condns, mask): (SaveFlag, SaveFlag)) -> Self {
         MaskedCondns { condns, mask }
     }
 }
 
+pub fn hover_masked_conditions(hover_ok: bool) -> MaskedCondns {
+    if hover_ok {
+        MaskedCondns {
+            condns: SAV_HOVER_OK,
+            mask: SAV_HOVER_MASK,
+        }
+    } else {
+        MaskedCondns {
+            condns: SAV_HOVER_NOT_OK,
+            mask: SAV_HOVER_MASK,
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy)]
-pub struct State(pub u64);
+pub struct State(pub SaveFlag);
 
 impl State {
     pub fn merge(&mut self, mc: MaskedCondns) {

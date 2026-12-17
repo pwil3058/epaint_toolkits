@@ -3,7 +3,7 @@
 use colour_math_beigui::HexEntry;
 use eframe::egui;
 
-use crate::colour::Dedans;
+use crate::ColourMathInto;
 
 pub trait ShowHexEntry {
     fn show(&self, ui: &mut egui::Ui, initial_value: Option<u8>) -> Option<u8>;
@@ -27,7 +27,7 @@ impl ShowHexEntry for HexEntry<u8> {
                 .data_mut(|d| d.get_temp_mut_or_default::<String>(buffer_key).clone());
 
             if let Some(coloured_label) = self.label {
-                let (label, colour) = coloured_label.dedans();
+                let (label, colour) = coloured_label.cm_into();
                 ui.colored_label(colour, label);
             }
 

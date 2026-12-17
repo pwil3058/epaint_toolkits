@@ -3,8 +3,7 @@
 use std::cell::RefCell;
 
 use egui::{
-    Color32, ColorImage, Painter, Pos2, Rect, Response, Sense, TextureHandle, TextureOptions, Vec2,
-    pos2,
+    Color32, ColorImage, Painter, Pos2, Rect, Response, Sense, TextureHandle, TextureOptions, pos2,
 };
 
 use colour_math::Colour;
@@ -20,15 +19,6 @@ impl ColourMathFrom<&Image> for ColorImage {
         match image.has_alpha {
             true => ColorImage::from_rgba_unmultiplied(image.dimensions(), &image.bytes),
             false => ColorImage::from_rgb(image.dimensions(), &image.bytes),
-        }
-    }
-}
-
-impl Depuis<Size> for Vec2 {
-    fn depuis(arg: Size) -> Self {
-        Vec2 {
-            x: f32::from(arg.width),
-            y: f32::from(arg.height),
         }
     }
 }

@@ -24,7 +24,7 @@ where
         let icons = IconSet::from_ctx(ui.ctx());
 
         // 1. Top Menu / Tool Bar
-        egui::Panel::top("paint_factory_toolbar").show_inside(ui, |ui| {
+        egui::Panel::top("paint_factory_toolbar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 if icons
                     .button(ui, "colln_new", "New", 20.0)
@@ -99,7 +99,7 @@ where
         // 2. Right Panel: PaintEditor
         egui::Panel::right("paint_factory_editor_panel")
             .resizable(false)
-            .show_inside(ui, |ui| {
+            .show(ui, |ui| {
                 self.paint_editor.show(ui);
 
                 ui.add_space(8.0);
@@ -142,7 +142,7 @@ where
             });
 
         // 3. Central Panel: Series Metadata + Notebook (Paint List / Hue Wheel)
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             let name_changed = self.series_name_entry.show(ui);
             let prop_changed = self.proprietor_entry.show(ui);
             if name_changed || prop_changed {
