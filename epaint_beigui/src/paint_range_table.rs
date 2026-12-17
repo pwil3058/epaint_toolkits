@@ -23,6 +23,7 @@ pub enum PaintTableAction {
     None,
     Selected(String),
     EditRequested(String),
+    RemoveRequested(String),
 }
 
 #[derive(Debug)]

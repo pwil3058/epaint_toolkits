@@ -5,7 +5,6 @@ use colour_math::{ColourAttributes, IntoRGB, Prop, RGB, ScalarAttributeType};
 use colour_math_beigui::ColourAttributeType;
 use colour_math_egui_lib::colour::IntoColor32;
 use eframe::egui;
-use epaint::TooltipText;
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{PaintRangeTable, PaintTableAction, SortColumn};
@@ -59,7 +58,9 @@ impl<M: PaintMedium> Show for PaintRangeTable<M> {
             });
 
         match &action {
-            PaintTableAction::Selected(key) | PaintTableAction::EditRequested(key) => {
+            PaintTableAction::Selected(key)
+            | PaintTableAction::EditRequested(key)
+            | PaintTableAction::RemoveRequested(key) => {
                 self.selected_key = Some(key.clone());
             }
             PaintTableAction::None => {}
@@ -98,7 +99,6 @@ fn render_paint_row<M: PaintMedium>(
     attr_types: &[ColourAttributeType],
 ) -> PaintTableAction {
     let mut action = PaintTableAction::None;
-    let tooltip = paint.tooltip_text();
     let paint_bg = paint.colour.into_color32();
     let paint_fg = paint
         .colour
@@ -108,11 +108,11 @@ fn render_paint_row<M: PaintMedium>(
 
     // 1. Id (painted in paint colour)
     let id_resp = coloured_text_cell(ui, &paint.id, paint_bg, paint_fg, is_selected);
-    update_action(&id_resp, paint.key(), &tooltip, &mut action);
+    update_action(&id_resp, paint.key(), &mut action);
 
     // 2. Name (painted in paint colour)
     let name_resp = coloured_text_cell(ui, &paint.name, paint_bg, paint_fg, is_selected);
-    update_action(&name_resp, paint.key(), &tooltip, &mut action);
+    update_action(&name_resp, paint.key(), &mut action);
 
     // 3. Colour Attributes
     for &attr_type in attr_types {
@@ -138,12 +138,7 @@ fn render_paint_row<M: PaintMedium>(
                         egui::StrokeKind::Inside,
                     );
                 }
-                let hue_tip = paint
-                    .colour
-                    .hue_angle()
-                    .map(|a| format!("Hue: {:.1}°\n{tooltip}", f64::from(a)))
-                    .unwrap_or_else(|| format!("Hue: Achromatic\n{tooltip}"));
-                update_action(&resp, paint.key(), &hue_tip, &mut action);
+                update_action(&resp, paint.key(), &mut action);
             }
             ColourAttributeType::Value => {
                 let val_rgb: RGB<u8> = paint
@@ -153,12 +148,12 @@ fn render_paint_row<M: PaintMedium>(
                 let text = format_prop_2dp((*paint.colour.value()).into());
                 let resp =
                     coloured_text_cell(ui, &text, val_rgb.into_color32(), val_fg, is_selected);
-                update_action(&resp, paint.key(), &tooltip, &mut action);
+                update_action(&resp, paint.key(), &mut action);
             }
             ColourAttributeType::Chroma => {
                 let text = format_prop_2dp((*paint.colour.chroma()).into());
                 let resp = coloured_text_cell(ui, &text, paint_bg, paint_fg, is_selected);
-                update_action(&resp, paint.key(), &tooltip, &mut action);
+                update_action(&resp, paint.key(), &mut action);
             }
             ColourAttributeType::Warmth => {
                 let wrm_rgb: RGB<u8> = paint
@@ -168,7 +163,7 @@ fn render_paint_row<M: PaintMedium>(
                 let text = format_prop_2dp((*paint.colour.warmth()).into());
                 let resp =
                     coloured_text_cell(ui, &text, wrm_rgb.into_color32(), wrm_fg, is_selected);
-                update_action(&resp, paint.key(), &tooltip, &mut action);
+                update_action(&resp, paint.key(), &mut action);
             }
             ColourAttributeType::Greyness => {
                 let gry_rgb: RGB<u8> = paint
@@ -178,30 +173,24 @@ fn render_paint_row<M: PaintMedium>(
                 let text = format_prop_2dp((*paint.colour.greyness()).into());
                 let resp =
                     coloured_text_cell(ui, &text, gry_rgb.into_color32(), gry_fg, is_selected);
-                update_action(&resp, paint.key(), &tooltip, &mut action);
+                update_action(&resp, paint.key(), &mut action);
             }
         }
     }
 
     // 4. Medium Properties (painted in paint colour)
-    let abbrevs = paint.medium.abbrev_values();
-    let fulls = paint.medium.full_values();
-    for ((abbrev, full), header) in abbrevs
-        .into_iter()
-        .zip(fulls.into_iter())
-        .zip(M::LIST_HEADERS.iter())
-    {
+    for abbrev in paint.medium.abbrev_values() {
         let resp = coloured_text_cell(ui, abbrev, paint_bg, paint_fg, is_selected);
-        let cell_tip = format!("{header}: {full}\n{tooltip}");
-        update_action(&resp, paint.key(), &cell_tip, &mut action);
+        update_action(&resp, paint.key(), &mut action);
     }
 
     // 5. Notes
     let notes_resp = ui.selectable_label(is_selected, &paint.notes);
-    update_action(&notes_resp, paint.key(), &tooltip, &mut action);
+    update_action(&notes_resp, paint.key(), &mut action);
 
     action
 }
+
 fn coloured_text_cell(
     ui: &mut egui::Ui,
     text: &str,
@@ -227,13 +216,24 @@ fn coloured_text_cell(
     inner.inner.interact(egui::Sense::click())
 }
 
-fn update_action(resp: &egui::Response, key: &str, tooltip: &str, action: &mut PaintTableAction) {
-    let resp = resp.clone().on_hover_text(tooltip);
+fn update_action(resp: &egui::Response, key: &str, action: &mut PaintTableAction) {
     if resp.double_clicked() {
         *action = PaintTableAction::EditRequested(key.to_string());
     } else if resp.clicked() && *action == PaintTableAction::None {
         *action = PaintTableAction::Selected(key.to_string());
     }
+    resp.context_menu(|ui| {
+        ui.label(egui::RichText::new(key).strong());
+        ui.separator();
+        if ui.button("Edit").clicked() {
+            *action = PaintTableAction::EditRequested(key.to_string());
+            ui.close();
+        }
+        if ui.button("Remove").clicked() {
+            *action = PaintTableAction::RemoveRequested(key.to_string());
+            ui.close();
+        }
+    });
 }
 
 fn attr_header(attr_type: ColourAttributeType) -> &'static str {

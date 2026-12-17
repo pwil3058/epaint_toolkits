@@ -6,6 +6,12 @@ pub mod drawer;
 pub mod screen_sampler;
 pub mod widgets;
 
+pub use crate::colour::*;
+pub use crate::components::*;
+pub use crate::drawer::*;
+pub use crate::screen_sampler::*;
+pub use crate::widgets::*;
+
 pub trait Show {
     type Output;
 

@@ -4,12 +4,16 @@ use std::ops::{BitOr, BitOrAssign};
 
 use epaint::PropertyType;
 
+pub mod icons;
 pub mod paint_editor;
+pub mod paint_factory;
 pub mod paint_range_table;
 pub mod properties_editor;
 pub mod text_entry;
 
+pub use crate::icons::*;
 pub use crate::paint_editor::*;
+pub use crate::paint_factory::*;
 pub use crate::paint_range_table::*;
 pub use crate::properties_editor::*;
 pub use crate::text_entry::*;

@@ -1,0 +1,80 @@
+{
+  "range_id": {
+    "proprietor": "Acme Colours",
+    "name": "Sample Range"
+  },
+  "paint_list": [
+    {
+      "id": "AC-001",
+      "name": "Cadmium Red",
+      "colour": "ff0000",
+      "notes": "Warm opaque red",
+      "medium": {
+        "transparency": "Opaque",
+        "lightfastness": "Excellent",
+        "permanence": "ExtremelyPermanent",
+        "staining": "ModerateStaining",
+        "granulation": "NonGranulating",
+        "opacity": "Opaque",
+        "finish": "SemiGloss",
+        "metallicness": "NonMetallic",
+        "fluorescence": "NonFluorescent",
+        "luminescence": "NonLuminescent"
+      }
+    },
+    {
+      "id": "AC-002",
+      "name": "Hansa Yellow",
+      "colour": "ffff00",
+      "notes": "Bright transparent yellow",
+      "medium": {
+        "transparency": "Transparent",
+        "lightfastness": "VeryGood",
+        "permanence": "Permanent",
+        "staining": "LowStaining",
+        "granulation": "NonGranulating",
+        "opacity": "Transparent",
+        "finish": "Gloss",
+        "metallicness": "NonMetallic",
+        "fluorescence": "NonFluorescent",
+        "luminescence": "NonLuminescent"
+      }
+    },
+    {
+      "id": "AC-003",
+      "name": "French Ultramarine",
+      "colour": "0000ff",
+      "notes": "Classic granulating blue",
+      "medium": {
+        "transparency": "Transparent",
+        "lightfastness": "Excellent",
+        "permanence": "ExtremelyPermanent",
+        "staining": "LowStaining",
+        "granulation": "Granulating",
+        "opacity": "SemiTransparent",
+        "finish": "SemiFlat",
+        "metallicness": "NonMetallic",
+        "fluorescence": "NonFluorescent",
+        "luminescence": "NonLuminescent"
+      }
+    },
+    {
+      "id": "AC-004",
+      "name": "Quinacridone Magenta",
+      "colour": "ff00ff",
+      "notes": "High staining glazing magenta",
+      "medium": {
+        "transparency": "Clear",
+        "lightfastness": "VeryGood",
+        "permanence": "Permanent",
+        "staining": "HighStaining",
+        "granulation": "NonGranulating",
+        "opacity": "Clear",
+        "finish": "Gloss",
+        "metallicness": "NonMetallic",
+        "fluorescence": "SemiFluorescent",
+        "luminescence": "SemiLuminescent"
+      }
+    }
+  ]
+}
