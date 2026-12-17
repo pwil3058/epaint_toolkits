@@ -20,6 +20,9 @@ pub trait Show {
 
 // Converation traits for where From/Into forbidden.
 // Use for traits to make direction of conversion clear.
+// Like from/into it is only necessary to implement the *_from trait and the _into tarit will
+// be implemented autmatically.
+
 pub trait FromColourMath<T>: Sized {
     fn from_cm(arg: T) -> Self;
 }

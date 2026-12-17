@@ -20,6 +20,9 @@ members = [
     "epaint_gtk_gui",
     "wpca_gtk",
     "mcmmtk_gtk",
+    "colour_math_iced_lib",
+    "epaint_iced_lib",
+    "epaint_iced_gui",
 ]
 
 [workspace.dependencies]
@@ -30,6 +33,7 @@ eframe = { version = "0.38", features = ["persistence"] }
 egui_extras = "0.38"
 gcd = "2.3.0"
 heck = "0.5"
+iced = { version = "0.14", features = ["canvas", "image"] }
 image = "0.25"
 num-traits = "0.2"
 quote = "1.0"
