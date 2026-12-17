@@ -10,6 +10,7 @@ paints_have_ids = ["epaint/paints_have_ids"]
 
 [dependencies]
 colour_math.workspace = true
+colour_math_beigui.workspace = true
 colour_math_derive.workspace = true
 colour_math_egui_lib.workspace = true
 epaint.workspace = true

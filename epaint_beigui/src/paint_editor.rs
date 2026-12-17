@@ -2,72 +2,71 @@
 
 use colour_math::UFDRNum;
 use colour_math_beigui::{ColourAttributeType, ColourEditor};
+use epaint::new_paint::Paint;
+use epaint::paint_medium::PaintMedium;
 
-use epaint::{Paint, PropertyTypes};
+use crate::{SAV_ID_READY, SAV_NAME_READY, State, TextEntry};
 
-#[cfg(feature = "paints_have_ids")]
-use crate::SAV_ID_READY;
-use crate::SAV_NAME_READY;
-use crate::{PropertiesEditor, State, TextEntry};
-
-pub enum TakenPaint {
-    New(Paint),
-    Edited { edited: Paint, original: Paint },
+pub enum TakenPaint<M: PaintMedium> {
+    New(Paint<M>),
+    Edited {
+        edited: Paint<M>,
+        original: Paint<M>,
+    },
 }
 
 #[derive(Debug)]
-pub struct PaintEditor {
-    pub edited_paint: Option<Paint>,
-    #[cfg(feature = "paints_have_ids")]
+pub struct MediumEditor<M: PaintMedium> {
+    pub medium: M,
+    pub min_width: UFDRNum,
+}
+
+impl<M: PaintMedium> MediumEditor<M> {
+    pub fn new(medium: M, min_width: UFDRNum) -> Self {
+        Self { medium, min_width }
+    }
+
+    pub fn set_min_width(&mut self, min_width: UFDRNum) {
+        self.min_width = min_width;
+    }
+}
+
+#[derive(Debug)]
+pub struct PaintEditor<M: PaintMedium> {
+    pub edited_paint: Option<Paint<M>>,
     pub id_entry: TextEntry,
     pub name_entry: TextEntry,
     pub notes_entry: TextEntry,
-    pub properties_editor: PropertiesEditor,
+    pub medium_editor: MediumEditor<M>,
     pub colour_editor: ColourEditor,
     pub current_state: State,
     pub width: UFDRNum,
 }
 
-impl PaintEditor {
-    pub fn builder(
-        attribute_types: &[ColourAttributeType],
-        property_types: PropertyTypes,
-    ) -> PaintEditorBuilder {
-        PaintEditorBuilder::new(attribute_types, property_types)
+impl<M: PaintMedium> PaintEditor<M> {
+    pub fn builder(attribute_types: &[ColourAttributeType]) -> PaintEditorBuilder<M> {
+        PaintEditorBuilder::new(attribute_types)
     }
 
     pub fn set_width(&mut self, width: UFDRNum) {
-        #[cfg(feature = "paints_have_ids")]
         self.id_entry.set_min_width(width);
         self.name_entry.set_min_width(width);
         self.notes_entry.set_min_width(width);
-        self.properties_editor.set_min_width(width);
+        self.medium_editor.set_min_width(width);
         self.colour_editor.set_width(width);
-        self.width = width
+        self.width = width;
     }
 
-    pub fn take_paint(&mut self) -> Result<TakenPaint, &'static str> {
-        #[cfg(feature = "paints_have_ids")]
-        let ready = self.current_state.0 & (SAV_NAME_READY | SAV_ID_READY)
-            == (SAV_NAME_READY | SAV_ID_READY);
-        #[cfg(not(feature = "paints_have_ids"))]
-        let ready = self.current_state.0 & SAV_NAME_READY == SAV_NAME_READY;
-        if !ready {
+    pub fn take_paint(&mut self) -> Result<TakenPaint<M>, &'static str> {
+        if !self.is_ready() {
             return Err("Paint not complete.");
-        };
-        #[cfg(feature = "paints_have_ids")]
-        let id = self.id_entry.text.clone();
-        let name = self.name_entry.text.clone();
-        let notes = self.notes_entry.text.clone();
-        let colour = self.colour_editor.colour;
-        let properties = self.properties_editor.properties.clone();
+        }
         let paint = Paint {
-            #[cfg(feature = "paints_have_ids")]
-            id,
-            name,
-            notes,
-            colour,
-            properties,
+            id: self.id_entry.text.clone(),
+            name: self.name_entry.text.clone(),
+            notes: self.notes_entry.text.clone(),
+            colour: self.colour_editor.colour,
+            medium: self.medium_editor.medium,
         };
         let edited_paint = self.edited_paint.clone();
         self.edited_paint = Some(paint.clone());
@@ -87,11 +86,7 @@ impl PaintEditor {
     }
 
     pub fn is_ready(&self) -> bool {
-        #[cfg(feature = "paints_have_ids")]
         let mask = SAV_ID_READY | SAV_NAME_READY;
-        #[cfg(not(feature = "paints_have_ids"))]
-        let mask = SAV_NAME_READY;
-
         (self.current_state.0 & mask) == mask
     }
 
@@ -99,61 +94,48 @@ impl PaintEditor {
         (self.current_state.0 & crate::SAV_HAS_CHANGES) != 0
     }
 
-    pub fn edit_paint(&mut self, paint: &Paint) {
+    pub fn edit_paint(&mut self, paint: &Paint<M>) {
         self.edited_paint = Some(paint.clone());
-
-        #[cfg(feature = "paints_have_ids")]
-        {
-            self.id_entry.text = paint.id.clone();
-        }
+        self.id_entry.text = paint.id.clone();
         self.name_entry.text = paint.name.clone();
         self.notes_entry.text = paint.notes.clone();
-        self.properties_editor.properties = paint.properties.clone();
+        self.medium_editor.medium = paint.medium;
         self.colour_editor.set_colour(&paint.colour);
-
-        #[cfg(not(feature = "paints_have_ids"))]
-        let condns = SAV_NAME_READY;
-        #[cfg(feature = "paints_have_ids")]
-        let condns = SAV_NAME_READY | SAV_ID_READY;
-        self.current_state = State(condns);
+        self.current_state = State(SAV_NAME_READY | SAV_ID_READY);
     }
 
     pub fn reset(&mut self) {
         self.edited_paint = None;
-        #[cfg(feature = "paints_have_ids")]
         self.id_entry.reset();
         self.name_entry.reset();
         self.notes_entry.reset();
-
-        let prop_types = self.properties_editor.properties.property_types();
-        self.properties_editor = PropertiesEditor::from(&prop_types);
+        self.medium_editor.medium = M::default();
         self.colour_editor.reset();
-
         self.current_state = State::default();
     }
 }
 
-pub struct PaintEditorBuilder {
+pub struct PaintEditorBuilder<M: PaintMedium> {
     attribute_types: Vec<ColourAttributeType>,
-    property_types: PropertyTypes,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
+    _medium: std::marker::PhantomData<M>,
 }
 
-impl PaintEditorBuilder {
+impl<M: PaintMedium> PaintEditorBuilder<M> {
     pub fn colour_display_size(&mut self, width: UFDRNum, height: UFDRNum) -> &mut Self {
         self.colour_display_size = Some((width, height));
         self
     }
 
-    pub fn new(attribute_types: &[ColourAttributeType], property_types: PropertyTypes) -> Self {
+    pub fn new(attribute_types: &[ColourAttributeType]) -> Self {
         Self {
             attribute_types: attribute_types.into(),
-            property_types,
             colour_display_size: None,
+            _medium: std::marker::PhantomData,
         }
     }
 
-    pub fn build(&self) -> PaintEditor {
+    pub fn build(&self) -> PaintEditor<M> {
         let colour_editor = if let Some((width, height)) = self.colour_display_size {
             ColourEditor::builder()
                 .collour_display_size(width, height)
@@ -165,32 +147,26 @@ impl PaintEditorBuilder {
                 .build()
         };
         let mut width = colour_editor.width;
-        let properties = PropertiesEditor::from(&self.property_types);
-        if properties.min_width > width {
-            width = properties.min_width
-        }
-        #[cfg(feature = "paints_have_ids")]
-        let id_entry = TextEntry::required("Id:");
-        #[cfg(feature = "paints_have_ids")]
+
+        let id_entry = TextEntry::required("ID/Catalogue Number:");
         if id_entry.min_width > width {
-            width = id_entry.min_width
+            width = id_entry.min_width;
         }
         let name_entry = TextEntry::required("Name:");
         if name_entry.min_width > width {
-            width = name_entry.min_width
+            width = name_entry.min_width;
         }
         let notes_entry = TextEntry::optional("Notes:");
         if notes_entry.min_width > width {
-            width = notes_entry.min_width
+            width = notes_entry.min_width;
         }
 
         let mut paint_editor = PaintEditor {
             edited_paint: None,
-            #[cfg(feature = "paints_have_ids")]
             id_entry,
             name_entry,
             notes_entry,
-            properties_editor: properties,
+            medium_editor: MediumEditor::new(M::default(), width),
             colour_editor,
             current_state: State::default(),
             width,

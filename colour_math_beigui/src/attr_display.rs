@@ -621,7 +621,7 @@ pub enum ColourAttributeDisplay {
     Greyness(GreynessCAD),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColourAttributeType {
     Hue,
     Chroma,

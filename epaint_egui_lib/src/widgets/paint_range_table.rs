@@ -1,0 +1,251 @@
+// Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
+
+use colour_math::fixed_denominator_rational_numbers::*;
+use colour_math::{ColourAttributes, IntoRGB, Prop, RGB, ScalarAttributeType};
+use colour_math_beigui::ColourAttributeType;
+use colour_math_egui_lib::colour::IntoColor32;
+use eframe::egui;
+use epaint::TooltipText;
+use epaint::new_paint::Paint;
+use epaint::paint_medium::PaintMedium;
+use epaint_beigui::{PaintRangeTable, PaintTableAction, SortColumn};
+
+use crate::Show;
+
+impl<M: PaintMedium> Show for PaintRangeTable<M> {
+    type Output = PaintTableAction;
+
+    fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
+        let mut action = PaintTableAction::None;
+        let grid_id = ui
+            .scope_id()
+            .with(self as *const PaintRangeTable<M>)
+            .with("paint_range_table");
+
+        let attr_types = self.attr_types.clone();
+
+        egui::ScrollArea::both()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                egui::Grid::new(grid_id).spacing([4.0, 3.0]).show(ui, |ui| {
+                    self.header_button(ui, "Id", SortColumn::Id);
+                    self.header_button(ui, "Name", SortColumn::Name);
+
+                    for attr_type in &attr_types {
+                        self.header_button(
+                            ui,
+                            attr_header(*attr_type),
+                            SortColumn::Attribute(*attr_type),
+                        );
+                    }
+
+                    for (idx, &header) in M::LIST_HEADERS.iter().enumerate() {
+                        self.header_button(ui, header, SortColumn::Property(idx));
+                    }
+
+                    self.header_button(ui, "Notes", SortColumn::Notes);
+                    ui.end_row();
+
+                    let paints = self.sorted_paints();
+                    for paint in paints {
+                        let is_selected = self.selected_key.as_deref() == Some(paint.key());
+                        let row_action = render_paint_row(ui, paint, is_selected, &attr_types);
+                        if row_action != PaintTableAction::None {
+                            action = row_action;
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+
+        match &action {
+            PaintTableAction::Selected(key) | PaintTableAction::EditRequested(key) => {
+                self.selected_key = Some(key.clone());
+            }
+            PaintTableAction::None => {}
+        }
+
+        action
+    }
+}
+
+trait HeaderExt {
+    fn header_button(&mut self, ui: &mut egui::Ui, label: &str, col: SortColumn);
+}
+
+impl<M: PaintMedium> HeaderExt for PaintRangeTable<M> {
+    fn header_button(&mut self, ui: &mut egui::Ui, label: &str, col: SortColumn) {
+        let text = if self.sort_column == col {
+            let arrow = if self.sort_ascending { " ▲" } else { " ▼" };
+            format!("{label}{arrow}")
+        } else {
+            label.to_string()
+        };
+
+        if ui
+            .add(egui::Button::new(egui::RichText::new(text).strong()).frame(false))
+            .clicked()
+        {
+            self.toggle_sort(col);
+        }
+    }
+}
+
+fn render_paint_row<M: PaintMedium>(
+    ui: &mut egui::Ui,
+    paint: &Paint<M>,
+    is_selected: bool,
+    attr_types: &[ColourAttributeType],
+) -> PaintTableAction {
+    let mut action = PaintTableAction::None;
+    let tooltip = paint.tooltip_text();
+    let paint_bg = paint.colour.into_color32();
+    let paint_fg = paint
+        .colour
+        .best_foreground()
+        .into_rgb::<u8>()
+        .into_color32();
+
+    // 1. Id (painted in paint colour)
+    let id_resp = coloured_text_cell(ui, &paint.id, paint_bg, paint_fg, is_selected);
+    update_action(&id_resp, paint.key(), &tooltip, &mut action);
+
+    // 2. Name (painted in paint colour)
+    let name_resp = coloured_text_cell(ui, &paint.name, paint_bg, paint_fg, is_selected);
+    update_action(&name_resp, paint.key(), &tooltip, &mut action);
+
+    // 3. Colour Attributes
+    for &attr_type in attr_types {
+        match attr_type {
+            ColourAttributeType::Hue => {
+                let swatch_size = egui::vec2(38.0, 20.0);
+                let (rect, resp) = ui.allocate_exact_size(swatch_size, egui::Sense::click());
+                if let Some(hue_rgb) = paint.colour.hue_rgb::<u8>() {
+                    ui.painter().rect_filled(rect, 2.0, hue_rgb.into_color32());
+                } else {
+                    ui.painter()
+                        .rect_filled(rect, 2.0, ui.visuals().extreme_bg_color);
+                    ui.painter().line_segment(
+                        [rect.left_bottom(), rect.right_top()],
+                        egui::Stroke::new(1.0, ui.visuals().weak_text_color()),
+                    );
+                }
+                if is_selected {
+                    ui.painter().rect_stroke(
+                        rect,
+                        2.0,
+                        egui::Stroke::new(1.5, ui.visuals().selection.stroke.color),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                let hue_tip = paint
+                    .colour
+                    .hue_angle()
+                    .map(|a| format!("Hue: {:.1}°\n{tooltip}", f64::from(a)))
+                    .unwrap_or_else(|| format!("Hue: Achromatic\n{tooltip}"));
+                update_action(&resp, paint.key(), &hue_tip, &mut action);
+            }
+            ColourAttributeType::Value => {
+                let val_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Value);
+                let val_fg = val_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp((*paint.colour.value()).into());
+                let resp =
+                    coloured_text_cell(ui, &text, val_rgb.into_color32(), val_fg, is_selected);
+                update_action(&resp, paint.key(), &tooltip, &mut action);
+            }
+            ColourAttributeType::Chroma => {
+                let text = format_prop_2dp((*paint.colour.chroma()).into());
+                let resp = coloured_text_cell(ui, &text, paint_bg, paint_fg, is_selected);
+                update_action(&resp, paint.key(), &tooltip, &mut action);
+            }
+            ColourAttributeType::Warmth => {
+                let wrm_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Warmth);
+                let wrm_fg = wrm_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp((*paint.colour.warmth()).into());
+                let resp =
+                    coloured_text_cell(ui, &text, wrm_rgb.into_color32(), wrm_fg, is_selected);
+                update_action(&resp, paint.key(), &tooltip, &mut action);
+            }
+            ColourAttributeType::Greyness => {
+                let gry_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Greyness);
+                let gry_fg = gry_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp((*paint.colour.greyness()).into());
+                let resp =
+                    coloured_text_cell(ui, &text, gry_rgb.into_color32(), gry_fg, is_selected);
+                update_action(&resp, paint.key(), &tooltip, &mut action);
+            }
+        }
+    }
+
+    // 4. Medium Properties (painted in paint colour)
+    let abbrevs = paint.medium.abbrev_values();
+    let fulls = paint.medium.full_values();
+    for ((abbrev, full), header) in abbrevs
+        .into_iter()
+        .zip(fulls.into_iter())
+        .zip(M::LIST_HEADERS.iter())
+    {
+        let resp = coloured_text_cell(ui, abbrev, paint_bg, paint_fg, is_selected);
+        let cell_tip = format!("{header}: {full}\n{tooltip}");
+        update_action(&resp, paint.key(), &cell_tip, &mut action);
+    }
+
+    // 5. Notes
+    let notes_resp = ui.selectable_label(is_selected, &paint.notes);
+    update_action(&notes_resp, paint.key(), &tooltip, &mut action);
+
+    action
+}
+fn coloured_text_cell(
+    ui: &mut egui::Ui,
+    text: &str,
+    bg: egui::Color32,
+    fg: egui::Color32,
+    is_selected: bool,
+) -> egui::Response {
+    let mut frame = egui::Frame::NONE
+        .fill(bg)
+        .inner_margin(egui::Margin::symmetric(6, 2))
+        .corner_radius(2.0);
+    if is_selected {
+        frame = frame.stroke(egui::Stroke::new(1.5, ui.visuals().selection.stroke.color));
+    }
+    let inner = frame.show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.add(
+            egui::Label::new(egui::RichText::new(text).color(fg))
+                .selectable(false)
+                .sense(egui::Sense::click()),
+        )
+    });
+    inner.inner.interact(egui::Sense::click())
+}
+
+fn update_action(resp: &egui::Response, key: &str, tooltip: &str, action: &mut PaintTableAction) {
+    let resp = resp.clone().on_hover_text(tooltip);
+    if resp.double_clicked() {
+        *action = PaintTableAction::EditRequested(key.to_string());
+    } else if resp.clicked() && *action == PaintTableAction::None {
+        *action = PaintTableAction::Selected(key.to_string());
+    }
+}
+
+fn attr_header(attr_type: ColourAttributeType) -> &'static str {
+    match attr_type {
+        ColourAttributeType::Hue => "Hue",
+        ColourAttributeType::Value => "Val",
+        ColourAttributeType::Chroma => "Chr",
+        ColourAttributeType::Warmth => "Wrm",
+        ColourAttributeType::Greyness => "Gry",
+    }
+}
+
+fn format_prop_2dp(prop: Prop) -> String {
+    format!("{:.2}", f64::from_prop(prop))
+}

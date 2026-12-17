@@ -10,6 +10,7 @@ pub mod properties_editor;
 pub mod text_entry;
 
 pub use crate::paint_editor::*;
+pub use crate::paint_range_table::*;
 pub use crate::properties_editor::*;
 pub use crate::text_entry::*;
 
