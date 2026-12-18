@@ -1,0 +1,10 @@
+[package]
+name = "colour_math_iced_gui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+colour_math.workspace = true
+colour_math_beigui.workspace = true
+colour_math_iced_lib.workspace = true
+iced.workspace = true

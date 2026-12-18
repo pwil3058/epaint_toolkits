@@ -14,7 +14,7 @@ use colour_math::{
 
 use crate::ColouredBlock;
 
-#[derive(Debug, Default, PartialEq, Clone, Copy)]
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
 pub enum DeltaSize {
     Small,
     #[default]

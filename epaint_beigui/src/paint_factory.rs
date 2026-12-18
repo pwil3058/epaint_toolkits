@@ -7,14 +7,14 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use colour_math::ScalarAttributeType;
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math_beigui::{ColourAttributeType, HueWheel, MakeColouredShape};
+use colour_math_beigui::ColourAttributeType;
 
 use epaint::PaintRangeId;
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
-use crate::{PaintEditor, PaintRangeTable, TakenPaint, TextEntry};
+use crate::{PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint, TextEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FactoryTab {
@@ -42,7 +42,7 @@ pub struct PaintFactory<M: PaintMedium> {
     pub series_name_entry: TextEntry,
     pub proprietor_entry: TextEntry,
     pub paint_table: PaintRangeTable<M>,
-    pub hue_wheel: HueWheel,
+    pub hue_wheel: PaintHueWheel,
     pub paint_editor: PaintEditor<M>,
     pub active_tab: FactoryTab,
     pub current_path: Option<PathBuf>,
@@ -63,11 +63,6 @@ where
         let paint_range = PaintRange::<M>::default();
         let saved_digest = paint_range.digest().unwrap_or_default();
 
-        let mut hue_wheel = HueWheel::new();
-        if let Some(&first_attr) = wheel_attr_types.first() {
-            hue_wheel.set_scalar_attribute(first_attr);
-        }
-
         let mut series_name_entry = TextEntry::required("Series Name:");
         series_name_entry.set_min_width(UFDRNum::from(340u32));
         let mut proprietor_entry = TextEntry::required("Proprietor:");
@@ -77,7 +72,7 @@ where
             series_name_entry,
             proprietor_entry,
             paint_table: PaintRangeTable::new(table_width, paint_range, editor_attr_types),
-            hue_wheel,
+            hue_wheel: PaintHueWheel::new(wheel_attr_types),
             paint_editor: PaintEditor::builder(editor_attr_types).build(),
             active_tab: FactoryTab::PaintList,
             current_path: None,
@@ -108,7 +103,6 @@ where
         self.range_needs_saving() || self.paint_editor.has_changes()
     }
 
-    /// Returns `(icon_name, tooltip)` for the far-right save status indicator.
     pub fn save_status_icon(&self) -> (&'static str, &'static str) {
         if self.paint_editor.has_changes() {
             (
@@ -144,16 +138,18 @@ where
                 let key = paint.key().to_string();
                 self.add_or_replace_paint(paint);
                 self.paint_table.selected_key = Some(key.clone());
+                self.hue_wheel.selected_key = Some(key.clone());
                 self.status_message = format!("Added paint '{key}'");
             }
             Ok(TakenPaint::Edited { edited, original }) => {
                 if edited.key() != original.key() {
                     let _ = self.paint_table.paint_range.remove(original.key());
-                    let _ = self.hue_wheel.remove_item(original.key());
+                    self.hue_wheel.remove_paint(original.key());
                 }
                 let key = edited.key().to_string();
                 self.add_or_replace_paint(edited);
                 self.paint_table.selected_key = Some(key.clone());
+                self.hue_wheel.selected_key = Some(key.clone());
                 self.status_message = format!("Updated paint '{key}'");
             }
             Err(err) => {
@@ -164,9 +160,9 @@ where
 
     fn add_or_replace_paint(&mut self, paint: Paint<M>) {
         if let Some(old) = self.paint_table.paint_range.add(paint.clone()) {
-            let _ = self.hue_wheel.remove_item(old.key());
+            self.hue_wheel.remove_paint(old.key());
         }
-        self.hue_wheel.add_item(paint.coloured_shape());
+        self.hue_wheel.add_paint(&paint);
     }
 
     pub fn request_edit_paint(&mut self, key: &str) {
@@ -181,6 +177,7 @@ where
         if let Some(paint) = self.paint_table.paint_range.get_paint(key).cloned() {
             self.paint_editor.edit_paint(&paint);
             self.paint_table.selected_key = Some(key.to_string());
+            self.hue_wheel.selected_key = Some(key.to_string());
             self.status_message = format!("Editing '{key}'");
         }
     }
@@ -191,7 +188,7 @@ where
 
     pub fn perform_remove_paint(&mut self, key: &str) {
         if self.paint_table.paint_range.remove(key).is_ok() {
-            let _ = self.hue_wheel.remove_item(key);
+            self.hue_wheel.remove_paint(key);
             if self.paint_table.selected_key.as_deref() == Some(key) {
                 self.paint_table.selected_key = None;
             }
@@ -221,7 +218,7 @@ where
         self.proprietor_entry.reset();
         self.paint_table.paint_range = PaintRange::default();
         self.paint_table.selected_key = None;
-        self.hue_wheel.remove_all();
+        self.hue_wheel.clear();
         self.current_path = None;
         self.saved_digest = self.paint_table.paint_range.digest().unwrap_or_default();
         self.status_message = String::from("New collection ready");
@@ -245,7 +242,7 @@ where
         self.series_name_entry.text = new_range.range_id().name.clone();
         self.proprietor_entry.text = new_range.range_id().proprietor.clone();
         for paint in new_range.paints() {
-            self.hue_wheel.add_item(paint.coloured_shape());
+            self.hue_wheel.add_paint(paint);
         }
         self.saved_digest = new_range.digest().unwrap_or_default();
         self.paint_table.paint_range = new_range;

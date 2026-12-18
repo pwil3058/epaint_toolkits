@@ -178,7 +178,7 @@ where
                         .available_width()
                         .min(ui.available_height() - 32.0)
                         .max(200.0);
-                    self.hue_wheel.show(ui, side);
+                    self.hue_wheel.wheel.show(ui, side);
                 }
             }
         });

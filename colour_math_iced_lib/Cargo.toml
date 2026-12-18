@@ -4,3 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+iced.workspace = true
+
+colour_math.workspace = true
+colour_math_beigui.workspace = true

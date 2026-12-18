@@ -1,14 +1,17 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+// Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod icons;
+pub mod medium_editor;
+pub mod paint_editor;
+pub mod paint_factory;
+pub mod paint_hue_wheel;
+pub mod paint_range_table;
+pub mod text_entry;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use icons::*;
+pub use medium_editor::*;
+pub use paint_editor::*;
+pub use paint_factory::*;
+pub use paint_hue_wheel::*;
+pub use paint_range_table::*;
+pub use text_entry::*;

@@ -1,5 +1,20 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+pub mod attr_display;
+pub mod colour;
+pub mod colour_editor;
+pub mod colour_manipulator;
+pub mod drawer;
+pub mod hue_wheel;
+pub mod rgb_hex_entry;
+
+pub use attr_display::*;
+pub use colour_editor::*;
+pub use colour_manipulator::*;
+pub use drawer::*;
+pub use hue_wheel::*;
+pub use rgb_hex_entry::*;
+
 // Converation traits for where From/Into forbidden.
 // Use for traits to make direction of conversion clear.
 // Like from/into it is only necessary to implement the *_from trait and the _into tarit will
