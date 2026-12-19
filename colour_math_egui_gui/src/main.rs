@@ -5,7 +5,7 @@ use eframe::egui;
 use colour_math::{HCV, HueConstants, RGBConstants};
 use colour_math_beigui::{ColourAttributeType, ColouredShape, HueWheel, Shape};
 
-use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
+use colour_math_egui_lib::Show;
 use colour_math_egui_lib::components::hue_wheel::ShowHueWheel;
 
 mod app_shell;

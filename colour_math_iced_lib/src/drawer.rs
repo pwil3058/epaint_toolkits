@@ -232,21 +232,45 @@ impl<'a> Draw for IcedDrawer<'a> {
     }
 
     fn paint_linear_gradient(&self, posn: Point, size: Size, colour_stops: &[(HCV, Prop)]) {
-        if colour_stops.is_empty() {
+        if colour_stops.len() < 2 {
             return;
         }
+        let mut sorted_stops: Vec<(HCV, Prop)> = colour_stops.to_vec();
+        sorted_stops.sort_by_key(|(_, prop)| *prop);
+
         let top_left = self.transform_point(posn);
         let rect_size: iced::Size = size.cm_into();
-        let mut grad = canvas::gradient::Linear::new(
-            top_left,
-            iced::Point::new(top_left.x + rect_size.width, top_left.y),
-        );
-        for (hcv, prop) in colour_stops {
-            let c: Color = hcv.into_rgb::<u8>().cm_into();
-            grad = grad.add_stop(f64::from_prop(*prop) as f32, c);
+        if rect_size.width <= 0.0 || rect_size.height <= 0.0 {
+            return;
         }
+
         let mut st = self.state.borrow_mut();
-        st.frame.fill_rectangle(top_left, rect_size, grad);
+        for window in sorted_stops.windows(2) {
+            let (c1, p1) = window[0];
+            let (c2, p2) = window[1];
+            let x1 = top_left.x + rect_size.width * f64::from_prop(p1) as f32;
+            let x2 = top_left.x + rect_size.width * f64::from_prop(p2) as f32;
+            let seg_width = x2 - x1;
+            if seg_width <= 0.0 {
+                continue;
+            }
+
+            let col1: Color = c1.into_rgb::<u8>().cm_into();
+            let col2: Color = c2.into_rgb::<u8>().cm_into();
+
+            let grad = canvas::gradient::Linear::new(
+                iced::Point::new(x1, top_left.y),
+                iced::Point::new(x2, top_left.y),
+            )
+            .add_stop(0.0, col1)
+            .add_stop(1.0, col2);
+
+            st.frame.fill_rectangle(
+                iced::Point::new(x1, top_left.y),
+                iced::Size::new(seg_width, rect_size.height),
+                grad,
+            );
+        }
     }
 }
 

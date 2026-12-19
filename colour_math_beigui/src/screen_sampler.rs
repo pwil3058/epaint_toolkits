@@ -1,12 +1,20 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
 use crate::{Image, Point};
+
+type CaptureSlot = Arc<Mutex<Option<Result<Option<Image>, String>>>>;
+
 #[derive(Debug, Default, Clone)]
 pub struct ScreenSampler {
     pub is_selecting: bool,
     pub drag_start: Option<Point>,
     pub drag_current: Option<Point>,
     pub pending_capture: Option<(Point, Point, f64)>,
+    pub pending_result: Option<CaptureSlot>,
     pub clipboard: Option<Image>,
 }
 
@@ -16,6 +24,7 @@ impl ScreenSampler {
         self.drag_start = None;
         self.drag_current = None;
         self.pending_capture = None;
+        self.pending_result = None;
     }
 
     pub fn update_drag(&mut self, point: Point) {
@@ -30,9 +39,10 @@ impl ScreenSampler {
         self.drag_start = None;
         self.drag_current = None;
         self.pending_capture = None;
+        self.pending_result = None;
     }
 
-    /// Closes the overlay immediately and queues the capture for the next frame
+    /// Closes the overlay immediately and queues the capture for `iced` (handled after `WindowClosed`)
     pub fn finish_selection(&mut self, scale_factor: f64) {
         self.is_selecting = false;
         if let (Some(p0), Some(p1)) = (self.drag_start.take(), self.drag_current.take()) {
@@ -40,13 +50,52 @@ impl ScreenSampler {
         }
     }
 
-    /// Executes `xcap` on the frame after the overlay closes, saving the image to `clipboard`
+    /// Closes the overlay immediately and runs `xcap` on a background thread so `egui` never blocks
+    pub fn finish_selection_async(&mut self, scale_factor: f64) {
+        self.is_selecting = false;
+        let (Some(p0), Some(p1)) = (self.drag_start.take(), self.drag_current.take()) else {
+            return;
+        };
+
+        let slot: CaptureSlot = Arc::new(Mutex::new(None));
+        self.pending_result = Some(Arc::clone(&slot));
+
+        thread::spawn(move || {
+            // Brief pause so the compositor unmaps the overlay viewport before xcap grabs the frame
+            thread::sleep(Duration::from_millis(25));
+            let res = Self::capture_between_points(p0, p1, scale_factor);
+            if let Ok(mut guard) = slot.lock() {
+                *guard = Some(res);
+            }
+        });
+    }
+
+    /// Non-blocking poll for background `xcap` completion
     pub fn poll_capture(&mut self) -> Result<Option<Image>, String> {
-        let Some((p0, p1, scale_factor)) = self.pending_capture.take() else {
+        // Fallback if synchronous pending_capture was queued
+        if let Some((p0, p1, scale_factor)) = self.pending_capture.take() {
+            let Some(image) = Self::capture_between_points(p0, p1, scale_factor)? else {
+                return Ok(None);
+            };
+            self.clipboard = Some(image.clone());
+            return Ok(Some(image));
+        }
+
+        let Some(slot) = &self.pending_result else {
             return Ok(None);
         };
 
-        let Some(image) = Self::capture_between_points(p0, p1, scale_factor)? else {
+        let finished = match slot.try_lock() {
+            Ok(mut guard) => guard.take(),
+            Err(_) => None,
+        };
+
+        let Some(result) = finished else {
+            return Ok(None);
+        };
+
+        self.pending_result = None;
+        let Some(image) = result? else {
             return Ok(None);
         };
 
@@ -71,7 +120,7 @@ impl ScreenSampler {
         Ok(Some(image))
     }
 
-    fn capture_between_points(
+    pub fn capture_between_points(
         p0: Point,
         p1: Point,
         scale_factor: f64,

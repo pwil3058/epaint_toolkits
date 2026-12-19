@@ -1,12 +1,17 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::{ColourManipulator, DeltaSize};
+use colour_math_beigui::{ColourAttributeDisplayIfce, ColourManipulator, DeltaSize};
 use iced::alignment::Horizontal;
 use iced::keyboard;
-use iced::widget::{button, column, container, row, space, text};
-use iced::{Alignment, Element, Length, Padding};
+use iced::mouse;
+use iced::widget::canvas::{self, Canvas, Geometry};
+use iced::widget::{button, column, container, row, text, tooltip};
+use iced::{Alignment, Element, Length, Padding, Rectangle, Renderer, Theme};
 
-use crate::ColourMathInto;
+use crate::coloured_block::{
+    ColouredBlockMessage, ColouredBlockUiState, update_coloured_block, view_coloured_block,
+};
+use crate::drawer::IcedDrawer;
 
 #[derive(Debug, Clone)]
 pub enum ManipulatorMessage {
@@ -16,70 +21,154 @@ pub enum ManipulatorMessage {
     DecrChroma,
     RotateAntiClockwise,
     RotateClockwise,
+    Block(ColouredBlockMessage),
     ModifiersChanged(keyboard::Modifiers),
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ColourManipulatorUiState {
+    pub block: ColouredBlockUiState,
+}
+
+struct CadProgram<'a, T: ColourAttributeDisplayIfce> {
+    cad: &'a T,
+}
+
+impl<'a, T: ColourAttributeDisplayIfce> canvas::Program<ManipulatorMessage> for CadProgram<'a, T> {
+    type State = ();
+
+    fn draw(
+        &self,
+        _state: &Self::State,
+        renderer: &Renderer,
+        _theme: &Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<Geometry> {
+        if bounds.width <= 0.0 || bounds.height <= 0.0 {
+            return vec![];
+        }
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+        let drawer = IcedDrawer::new(&mut frame, None);
+        self.cad.draw_all(&drawer);
+        vec![frame.into_geometry()]
+    }
+}
+
+fn step_btn<'a>(
+    label: &'a str,
+    tip: &'a str,
+    width: f32,
+    height: f32,
+    msg: ManipulatorMessage,
+) -> Element<'a, ManipulatorMessage> {
+    let btn = button(
+        text(label)
+            .size(12)
+            .width(Length::Fill)
+            .align_x(Horizontal::Center),
+    )
+    .width(Length::Fixed(width))
+    .height(Length::Fixed(height))
+    .padding(Padding::new(2.0).left(2.0).right(2.0))
+    .on_press(msg);
+
+    tooltip(
+        btn,
+        container(text(tip).size(11))
+            .padding(Padding::new(3.0).left(6.0).right(6.0))
+            .style(container::rounded_box),
+        tooltip::Position::Top,
+    )
+    .into()
+}
+
+fn cad_row<'a, T: ColourAttributeDisplayIfce>(
+    cad: &'a T,
+    bar_w: f32,
+    bar_h: f32,
+    btn_w: f32,
+    spacing: f32,
+    left_tip: &'a str,
+    left_msg: ManipulatorMessage,
+    right_tip: &'a str,
+    right_msg: ManipulatorMessage,
+) -> Element<'a, ManipulatorMessage> {
+    let bar = Canvas::new(CadProgram { cad })
+        .width(Length::Fixed(bar_w))
+        .height(Length::Fixed(bar_h));
+
+    row![
+        step_btn("<-", left_tip, btn_w, bar_h, left_msg),
+        bar,
+        step_btn("->", right_tip, btn_w, bar_h, right_msg),
+    ]
+    .spacing(spacing)
+    .align_y(Alignment::Center)
+    .into()
 }
 
 pub fn view_colour_manipulator<'a>(
     manip: &'a ColourManipulator,
+    ui_state: &'a ColourManipulatorUiState,
 ) -> Element<'a, ManipulatorMessage> {
     let total_width = f32::from(manip.width());
-    let spacing = f32::from(manip.spacing).max(6.0);
-    let side_w = 46.0;
-    let swatch_w = (total_width - side_w * 2.0 - spacing * 2.0).max(160.0);
-    let swatch_h = f32::from(manip.colour_display.size.height).min(150.0);
-    let swatch_bg: iced::Color = manip.colour_display.colour.cm_into();
+    let btn_w = f32::from(manip.button_width);
+    let bar_w = f32::from(manip.bar_width());
+    let bar_h = f32::from(manip.bar_height);
+    let spacing = f32::from(manip.spacing);
 
-    let side_btn = |label: &'a str, msg: ManipulatorMessage| {
-        button(
-            text(label)
-                .size(13)
-                .width(Length::Fill)
-                .align_x(Horizontal::Center),
-        )
-        .width(Length::Fixed(side_w))
-        .padding(Padding::new(4.0).left(2.0).right(2.0))
-        .on_press(msg)
-    };
+    let hue_row = cad_row(
+        &manip.hue_cad,
+        bar_w,
+        bar_h,
+        btn_w,
+        spacing,
+        "Rotate hue anti-clockwise",
+        ManipulatorMessage::RotateAntiClockwise,
+        "Rotate hue clockwise",
+        ManipulatorMessage::RotateClockwise,
+    );
 
-    let left_col = column![
-        side_btn("V +", ManipulatorMessage::IncrValue),
-        side_btn("V -", ManipulatorMessage::DecrValue),
-        space().height(8),
-        side_btn("H ⟲", ManipulatorMessage::RotateAntiClockwise),
-    ]
-    .spacing(4)
-    .align_x(Alignment::Center);
+    let value_row = cad_row(
+        &manip.value_cad,
+        bar_w,
+        bar_h,
+        btn_w,
+        spacing,
+        "Decrease value (darker)",
+        ManipulatorMessage::DecrValue,
+        "Increase value (lighter)",
+        ManipulatorMessage::IncrValue,
+    );
 
-    let swatch = container(space())
-        .width(Length::Fixed(swatch_w))
-        .height(Length::Fixed(swatch_h))
-        .style(move |_theme| container::Style {
-            background: Some(swatch_bg.into()),
-            border: iced::Border {
-                color: iced::Color::from_rgb8(0x44, 0x44, 0x44),
-                width: 1.0,
-                radius: 4.0.into(),
-            },
-            ..container::Style::default()
-        });
+    let chroma_row = cad_row(
+        &manip.chroma_cad,
+        bar_w,
+        bar_h,
+        btn_w,
+        spacing,
+        "Decrease chroma (less saturated)",
+        ManipulatorMessage::DecrChroma,
+        "Increase chroma (more saturated)",
+        ManipulatorMessage::IncrChroma,
+    );
 
-    let right_col = column![
-        side_btn("C +", ManipulatorMessage::IncrChroma),
-        side_btn("C -", ManipulatorMessage::DecrChroma),
-        space().height(8),
-        side_btn("H ⟳", ManipulatorMessage::RotateClockwise),
-    ]
-    .spacing(4)
-    .align_x(Alignment::Center);
+    let block_view =
+        view_coloured_block(&manip.colour_display, &ui_state.block).map(ManipulatorMessage::Block);
 
-    row![left_col, swatch, right_col]
+    column![hue_row, value_row, chroma_row, block_view]
         .width(Length::Fixed(total_width))
-        .spacing(spacing)
-        .align_y(Alignment::Center)
+        .spacing(3.0)
+        .align_x(Alignment::Center)
         .into()
 }
 
-pub fn update_colour_manipulator(manip: &mut ColourManipulator, msg: &ManipulatorMessage) -> bool {
+pub fn update_colour_manipulator(
+    manip: &mut ColourManipulator,
+    ui_state: &mut ColourManipulatorUiState,
+    msg: &ManipulatorMessage,
+) -> bool {
     match msg {
         ManipulatorMessage::IncrValue => manip.incr_value(),
         ManipulatorMessage::DecrValue => manip.decr_value(),
@@ -87,10 +176,13 @@ pub fn update_colour_manipulator(manip: &mut ColourManipulator, msg: &Manipulato
         ManipulatorMessage::DecrChroma => manip.decr_chroma(),
         ManipulatorMessage::RotateAntiClockwise => manip.rotate_anti_clockwise(),
         ManipulatorMessage::RotateClockwise => manip.rotate_clockwise(),
+        ManipulatorMessage::Block(blk_msg) => {
+            update_coloured_block(&mut manip.colour_display, &mut ui_state.block, blk_msg)
+        }
         ManipulatorMessage::ModifiersChanged(mods) => {
-            let delta = if mods.control() {
+            let delta = if mods.shift() {
                 DeltaSize::Large
-            } else if mods.shift() {
+            } else if mods.control() {
                 DeltaSize::Small
             } else {
                 DeltaSize::Normal

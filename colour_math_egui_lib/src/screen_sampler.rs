@@ -10,9 +10,13 @@ pub trait ShowScreenSampler {
 
 impl ShowScreenSampler for ScreenSampler {
     fn show(&mut self, ctx: &egui::Context) -> Option<Image> {
-        // 1. If a capture was queued on the previous frame (after the overlay closed), grab it now
         if let Ok(Some(img)) = self.poll_capture() {
             return Some(img);
+        }
+
+        if self.pending_result.is_some() {
+            ctx.request_repaint();
+            return None;
         }
 
         if !self.is_selecting {
@@ -27,7 +31,6 @@ impl ShowScreenSampler for ScreenSampler {
             .with_always_on_top();
 
         ctx.show_viewport_immediate(viewport_id, builder, |ui, _class| {
-            // Cancel on Escape or right-click
             if ui.input(|i| {
                 i.key_pressed(egui::Key::Escape)
                     || i.pointer.button_clicked(egui::PointerButton::Secondary)
@@ -48,17 +51,16 @@ impl ShowScreenSampler for ScreenSampler {
                     let response = ui.allocate_rect(screen_rect, egui::Sense::drag());
                     ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
 
-                    if let Some(pos) = response.interact_pointer_pos() {
-                        if response.drag_started() || response.dragged() {
-                            let abs_pos = pos + monitor_offset;
-                            self.update_drag(Point::from([
-                                FDRNum::from(abs_pos.x as f64),
-                                FDRNum::from(abs_pos.y as f64),
-                            ]));
-                        }
+                    if let Some(pos) = response.interact_pointer_pos()
+                        && (response.drag_started() || response.dragged())
+                    {
+                        let abs_pos = pos + monitor_offset;
+                        self.update_drag(Point::from([
+                            FDRNum::from(abs_pos.x as f64),
+                            FDRNum::from(abs_pos.y as f64),
+                        ]));
                     }
 
-                    // Draw red outline around the dragged region (in viewport-local coordinates)
                     if let (Some(p0), Some(p1)) = (self.drag_start, self.drag_current) {
                         let local_p0 = egui::pos2(f64::from(p0.x) as f32, f64::from(p0.y) as f32)
                             - monitor_offset;
@@ -75,7 +77,7 @@ impl ShowScreenSampler for ScreenSampler {
                     }
 
                     if response.drag_stopped() {
-                        self.finish_selection(ui.ctx().pixels_per_point() as f64);
+                        self.finish_selection_async(ui.ctx().pixels_per_point() as f64);
                         ui.ctx().request_repaint();
                     }
                 });

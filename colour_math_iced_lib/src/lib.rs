@@ -4,16 +4,20 @@ pub mod attr_display;
 pub mod colour;
 pub mod colour_editor;
 pub mod colour_manipulator;
+pub mod coloured_block;
 pub mod drawer;
 pub mod hue_wheel;
 pub mod rgb_hex_entry;
+pub mod screen_sampler;
 
 pub use attr_display::*;
 pub use colour_editor::*;
 pub use colour_manipulator::*;
+pub use coloured_block::*;
 pub use drawer::*;
 pub use hue_wheel::*;
 pub use rgb_hex_entry::*;
+pub use screen_sampler::*;
 
 // Converation traits for where From/Into forbidden.
 // Use for traits to make direction of conversion clear.

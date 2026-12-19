@@ -5,8 +5,8 @@ use colour_math::fixed_denominator_rational_numbers::FDRNum;
 use colour_math_beigui::{HueWheel, Point};
 use iced::mouse;
 use iced::widget::canvas::{self, Canvas, Event, Geometry};
-use iced::widget::{button, column, radio, row, space};
-use iced::{Alignment, Element, Length, Rectangle, Renderer, Theme, Vector};
+use iced::widget::{button, column, container, radio, row, space, stack, text};
+use iced::{Alignment, Color, Element, Length, Padding, Rectangle, Renderer, Theme, Vector};
 
 use crate::ColourMathFrom;
 use crate::drawer::IcedDrawer;
@@ -18,23 +18,39 @@ pub enum HueWheelMessage {
     Pan(Vector),
     ZoomIn,
     ZoomOut,
+    HoverChanged(Option<(String, iced::Point)>),
     ShapeClicked(String),
     ShapeSecondaryClicked(String, iced::Point),
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct HueWheelUiState {
+    pub tooltip: Option<(String, iced::Point)>,
 }
 
 #[derive(Debug, Default)]
 pub struct HueWheelCanvasState {
     dragging_from: Option<iced::Point>,
+    last_tooltip: Option<String>,
 }
 
 pub struct HueWheelView<'a> {
     pub wheel: &'a HueWheel,
     pub attributes: &'a [ScalarAttributeType],
+    pub ui_state: &'a HueWheelUiState,
 }
 
 impl<'a> HueWheelView<'a> {
-    pub fn new(wheel: &'a HueWheel, attributes: &'a [ScalarAttributeType]) -> Self {
-        Self { wheel, attributes }
+    pub fn new(
+        wheel: &'a HueWheel,
+        attributes: &'a [ScalarAttributeType],
+        ui_state: &'a HueWheelUiState,
+    ) -> Self {
+        Self {
+            wheel,
+            attributes,
+            ui_state,
+        }
     }
 
     pub fn view(self, side: f32) -> Element<'a, HueWheelMessage> {
@@ -58,8 +74,8 @@ impl<'a> HueWheelView<'a> {
             );
         }
         controls = controls.push(space().width(Length::Fill)).push(
-            button(iced::widget::text("Recentre").size(12))
-                .padding([2, 8])
+            button(text("Recentre").size(12))
+                .padding(Padding::new(2.0).left(8.0).right(8.0))
                 .on_press(HueWheelMessage::Recentre),
         );
 
@@ -67,21 +83,60 @@ impl<'a> HueWheelView<'a> {
             .width(Length::Fixed(side))
             .height(Length::Fixed(side));
 
-        column![controls, canvas_widget].spacing(4).into()
+        let wheel_area: Element<'a, HueWheelMessage> =
+            if let Some((ref tip, pos)) = self.ui_state.tooltip {
+                let badge = container(text(tip.as_str()).size(11))
+                    .padding(Padding::new(3.0).left(6.0).right(6.0))
+                    .style(|theme: &Theme| {
+                        let palette = theme.extended_palette();
+                        container::Style {
+                            background: Some(palette.background.strong.color.into()),
+                            border: iced::Border {
+                                color: Color::from_rgb8(0x66, 0x66, 0x66),
+                                width: 1.0,
+                                radius: 3.0.into(),
+                            },
+                            ..container::Style::default()
+                        }
+                    });
+
+                let overlay = container(badge)
+                    .width(Length::Fixed(side))
+                    .height(Length::Fixed(side))
+                    .padding(Padding {
+                        top: (pos.y + 14.0).clamp(0.0, (side - 26.0).max(0.0)),
+                        left: (pos.x + 12.0).clamp(0.0, (side - 140.0).max(0.0)),
+                        right: 0.0,
+                        bottom: 0.0,
+                    });
+
+                stack![canvas_widget, overlay].into()
+            } else {
+                canvas_widget.into()
+            };
+
+        column![controls, wheel_area].spacing(4).into()
     }
 }
 
-pub fn update_hue_wheel(wheel: &mut HueWheel, message: &HueWheelMessage) {
+pub fn update_hue_wheel(
+    wheel: &mut HueWheel,
+    ui_state: &mut HueWheelUiState,
+    message: &HueWheelMessage,
+) {
     match message {
         HueWheelMessage::AttributeChanged(attr) => wheel.set_scalar_attribute(*attr),
         HueWheelMessage::Recentre => wheel.recentre(),
         HueWheelMessage::Pan(delta) => {
             let scale = 220.0;
-            let scaled = Vector::new(delta.x / scale, -delta.y / scale);
+            let scaled = Vector::new(delta.x / scale, delta.y / scale);
             wheel.move_pan_offset(Point::cm_from(scaled));
         }
         HueWheelMessage::ZoomIn => wheel.incr_zoom(),
         HueWheelMessage::ZoomOut => wheel.decr_zoom(),
+        HueWheelMessage::HoverChanged(tip) => {
+            ui_state.tooltip = tip.clone();
+        }
         HueWheelMessage::ShapeClicked(_) | HueWheelMessage::ShapeSecondaryClicked(_, _) => {}
     }
 }
@@ -100,15 +155,21 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> Option<canvas::Action<HueWheelMessage>> {
-        let pos = cursor.position_in(bounds)?;
-        let scale = bounds.width.min(bounds.height) / 2.2;
+        let Some(pos) = cursor.position_in(bounds) else {
+            if state.last_tooltip.take().is_some() {
+                return Some(canvas::Action::publish(HueWheelMessage::HoverChanged(None)));
+            }
+            return None;
+        };
+
+        let scale = bounds.width.min(bounds.height) / 2.15;
         let pan = Vector::new(
             f32::from(self.wheel.pan_offset.x) * scale,
-            -f32::from(self.wheel.pan_offset.y) * scale,
+            f32::from(self.wheel.pan_offset.y) * scale,
         );
         let pt = Point {
-            x: FDRNum::from(((pos.x - bounds.width / 2.0 - pan.x) / scale) as f64),
-            y: FDRNum::from((-(pos.y - bounds.height / 2.0 - pan.y) / scale) as f64),
+            x: FDRNum::from((pos.x - bounds.width / 2.0 - pan.x) / scale),
+            y: FDRNum::from((pos.y - bounds.height / 2.0 - pan.y) / scale),
         };
 
         match event {
@@ -144,7 +205,19 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
                     state.dragging_from = Some(pos);
                     Some(canvas::Action::publish(HueWheelMessage::Pan(pos - prev)))
                 } else {
-                    None
+                    let tip = self.wheel.tooltip_for_point(pt);
+                    if tip != state.last_tooltip {
+                        state.last_tooltip = tip.clone();
+                        Some(canvas::Action::publish(HueWheelMessage::HoverChanged(
+                            tip.map(|t| (t, pos)),
+                        )))
+                    } else if tip.is_some() {
+                        Some(canvas::Action::publish(HueWheelMessage::HoverChanged(
+                            tip.map(|t| (t, pos)),
+                        )))
+                    } else {
+                        None
+                    }
                 }
             }
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => {
@@ -167,10 +240,10 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
         _cursor: mouse::Cursor,
     ) -> Vec<Geometry> {
         let mut frame = canvas::Frame::new(renderer, bounds.size());
-        let scale = bounds.width.min(bounds.height) / 2.2;
+        let scale = bounds.width.min(bounds.height) / 2.15;
         let pan = Vector::new(
             f32::from(self.wheel.pan_offset.x) * scale,
-            -f32::from(self.wheel.pan_offset.y) * scale,
+            f32::from(self.wheel.pan_offset.y) * scale,
         );
         let drawer = IcedDrawer::new(&mut frame, Some(pan));
         self.wheel.draw(&drawer);

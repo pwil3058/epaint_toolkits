@@ -3,11 +3,11 @@
 use std::cmp::Ordering;
 
 use crate::debug::ApproxEq;
-use crate::fixed_denominator_rational_numbers::*;
 use crate::{
     Angle, Chroma, ColourAttributes, FromProps, HCV, Hue, HueConstants, HueResult, IntoHCV,
-    IntoProps, IntoRGB, LightLevel, RGB, Value,
+    IntoProps, IntoRGB, LightLevel, RGB, Value, ordered_triplet,
 };
+use crate::{OrderedTriplet, Sextant, fixed_denominator_rational_numbers::*};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SetScalarPolicy {
@@ -123,6 +123,83 @@ pub trait ManipulatedColour: Sized + Copy + ColourAttributes + PartialEq {
         }
     }
 }
+
+// #[derive(Debug, Default, Clone, Copy, PartialEq)]
+// pub struct Manipulatable {
+// hue_sextant: Option<Sextant>,
+// ordered_triplet: OrderedTriplet,
+// }
+//
+// impl<L: LightLevel> From<RGB<L>> for Manipulatable {
+// fn from(rgb: RGB<L>) -> Self {
+// let hue_sextant = if let Ok(sextant) = Sextant::try_from(rgb) {
+// Some(sextant)
+// } else {
+// None
+// };
+// let ordered_triplet = OrderedTriplet::from(rgb);
+//
+// Self {
+// hue_sextant,
+// ordered_triplet,
+// }
+// }
+// }
+//
+// impl IntoRGB for Manipulatable {
+// fn into_rgb<L: LightLevel>(self) -> RGB<L> {
+// if let Some(sextant) = self.hue_sextant {
+// self.ordered_triplet
+// .to_rgb_ordered_triplet(sextant)
+// .into_rgb::<L>()
+// } else {
+// self.ordered_triplet
+// .to_rgb_ordered_triplet(Sextant::RedGreen)
+// .into_rgb::<L>()
+// }
+// }
+// }
+//
+// impl ManipulatedColour for Manipulatable {
+// fn try_decr_value(self, _delta: Prop, _policy: SetScalarPolicy) -> Outcome<Self> {
+// if let Some(_sextant) = self.hue_sextant {
+// Outcome::NoChange
+// } else {
+// let new_value = if _delta >= self.ordered_triplet.first() {
+// Prop::ZERO
+// } else {
+// self.ordered_triplet.first() - _delta
+// };
+// let ordered_triplet = OrderedTriplet::from([new_value, new_value, new_value]);
+//
+// Outcome::Ok(Self {
+// hue_sextant: None,
+// ordered_triplet,
+// })
+// }
+// }
+//
+// fn try_incr_value(self, _delta: Prop, _policy: SetScalarPolicy) -> Outcome<Self> {
+// Outcome::NoChange
+// }
+//
+// fn try_decr_chroma_prop(self, _delta: Prop, _policy: SetScalarPolicy) -> Outcome<Self> {
+// Outcome::NoChange
+// }
+//
+// fn try_incr_chroma_prop(
+// self,
+// _delta: Prop,
+// _policy: SetScalarPolicy,
+// _new_hue: Hue,
+// ) -> Outcome<Self> {
+// Outcome::NoChange
+// }
+//
+// fn try_rotated(self, _angle: Angle, _policy: SetHuePolicy) -> Option<Self> {
+// None
+// }
+// }
 
 impl ManipulatedColour for HCV {
     /// Try to create an HCV with the same chroma and hue but with the value increased by the
@@ -426,6 +503,7 @@ impl ManipulatedColour for HCV {
     }
 
     fn try_rotated(self, angle: Angle, policy: SetHuePolicy) -> Option<Self> {
+        println!("Rotate");
         match self.hue_angle() {
             None => None,
             Some(cur_angle) => {
@@ -439,6 +517,7 @@ impl ManipulatedColour for HCV {
                         SetHuePolicy::FavourChroma => {
                             match hue.hcv_favouring_chroma(*self.chroma, self.sum) {
                                 Hued(hcv) => {
+                                    println!("rotated");
                                     debug_assert!(hcv.is_valid(), "bad hcv: {hcv:?}");
                                     Some(hcv)
                                 }
@@ -448,6 +527,7 @@ impl ManipulatedColour for HCV {
                         SetHuePolicy::FavourValue => {
                             match hue.hcv_favouring_sum(*self.chroma, self.sum) {
                                 Hued(hcv) => {
+                                    println!("rotated");
                                     debug_assert!(hcv.is_valid(), "bad hcv: {hcv:?}");
                                     Some(hcv)
                                 }

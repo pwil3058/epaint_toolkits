@@ -2,7 +2,7 @@
 
 use colour_math::{RGB, RGBConstants};
 use colour_math_beigui::{ColourAttributeType, ColourEditor};
-use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
+use colour_math_egui_lib::Show;
 use eframe::egui;
 
 pub struct AppShell {

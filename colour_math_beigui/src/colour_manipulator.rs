@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::fixed_denominator_rational_numbers::*;
-
 use colour_math::{
     Colour, ColourAttributes, HueConstants, LightLevel,
     angle::Angle,
@@ -12,9 +11,9 @@ use colour_math::{
     rgb::{IntoRGB, RGB},
 };
 
-use crate::ColouredBlock;
+use crate::{ChromaCAD, ColourAttributeDisplayIfce, ColouredBlock, HueCAD, Size, ValueCAD};
 
-#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, Default, PartialEq, Clone, Copy)]
 pub enum DeltaSize {
     Small,
     #[default]
@@ -51,12 +50,16 @@ impl DeltaSize {
 #[derive(Debug)]
 pub struct ColourManipulator {
     hcv: HCV,
+    pub hue_cad: HueCAD,
+    pub value_cad: ValueCAD,
+    pub chroma_cad: ChromaCAD,
     pub colour_display: ColouredBlock,
     set_scalar_policy: SetScalarPolicy,
     rotation_policy: SetHuePolicy,
     delta_size: DeltaSize,
     saved_hue: Hue,
-    pub side_panel_width: UFDRNum,
+    pub button_width: UFDRNum,
+    pub bar_height: UFDRNum,
     pub spacing: UFDRNum,
 }
 
@@ -80,25 +83,30 @@ impl ColourManipulator {
     }
 
     pub fn width(&self) -> UFDRNum {
-        self.side_panel_width * 2u64 + self.spacing * 2u64 + self.colour_display.width()
+        self.colour_display.width()
     }
 
     pub fn set_width(&mut self, width: UFDRNum) {
-        self.colour_display
-            .set_width(width - self.side_panel_width * 2u64 - self.spacing * 2u64);
+        self.colour_display.set_width(width);
     }
 
-    pub fn half_row_width(&self) -> UFDRNum {
-        (self.width() - self.spacing) / 2u64
+    pub fn bar_width(&self) -> UFDRNum {
+        self.width() - self.button_width * 2u64 - self.spacing * 2u64
     }
 
-    pub fn side_button_width(&self) -> UFDRNum {
-        self.side_panel_width - self.spacing
+    pub fn bar_size(&self) -> Size {
+        Size {
+            width: self.bar_width(),
+            height: self.bar_height,
+        }
     }
 
     pub fn set_colour(&mut self, colour: &impl Colour) {
         self.hcv = colour.into_hcv();
-        self.colour_display.set_colour(colour)
+        self.hue_cad.set_colour(Some(&self.hcv));
+        self.value_cad.set_colour(Some(&self.hcv));
+        self.chroma_cad.set_colour(Some(&self.hcv));
+        self.colour_display.set_colour(colour);
     }
 
     pub fn has_samples(&self) -> bool {
@@ -130,14 +138,14 @@ impl ColourManipulator {
     }
 
     pub fn set_rotation_policy(&mut self, rotation_policy: SetHuePolicy) {
-        self.rotation_policy = rotation_policy
+        self.rotation_policy = rotation_policy;
     }
 
     pub fn decr_chroma(&mut self) -> bool {
         debug_assert!(self.hcv.is_valid());
         if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue
-        };
+            self.saved_hue = hue;
+        }
         let delta = self.delta_size.for_chroma();
         match self.hcv.try_decr_chroma_prop(delta, self.set_scalar_policy) {
             Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
@@ -165,8 +173,8 @@ impl ColourManipulator {
 
     pub fn decr_value(&mut self) -> bool {
         if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue
-        };
+            self.saved_hue = hue;
+        }
         debug_assert!(self.hcv.is_valid());
         let delta = self.delta_size.for_value();
         match self.hcv.try_decr_value(delta, self.set_scalar_policy) {
@@ -180,8 +188,8 @@ impl ColourManipulator {
 
     pub fn incr_value(&mut self) -> bool {
         if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue
-        };
+            self.saved_hue = hue;
+        }
         debug_assert!(self.hcv.is_valid());
         let delta = self.delta_size.for_value();
         match self.hcv.try_incr_value(delta, self.set_scalar_policy) {
@@ -196,6 +204,7 @@ impl ColourManipulator {
     pub fn rotate_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(-angle, self.rotation_policy) {
+            println!("clockwise: {angle:?}");
             self.set_colour(&hcv);
             true
         } else {
@@ -206,6 +215,7 @@ impl ColourManipulator {
     pub fn rotate_anti_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(angle, self.rotation_policy) {
+            println!("anti-clockwise: {angle:?}");
             self.set_colour(&hcv);
             true
         } else {
@@ -220,7 +230,8 @@ pub struct ColourManipulatorBuilder {
     clamped: Option<bool>,
     rotation_policy: SetHuePolicy,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
-    pub side_panel_width: Option<UFDRNum>,
+    pub button_width: Option<UFDRNum>,
+    pub bar_height: Option<UFDRNum>,
     pub spacing: Option<UFDRNum>,
 }
 
@@ -254,8 +265,13 @@ impl ColourManipulatorBuilder {
         self
     }
 
-    pub fn side_panel_width(&mut self, side_button_width: UFDRNum) -> &mut Self {
-        self.side_panel_width = Some(side_button_width);
+    pub fn button_width(&mut self, button_width: UFDRNum) -> &mut Self {
+        self.button_width = Some(button_width);
+        self
+    }
+
+    pub fn bar_height(&mut self, bar_height: UFDRNum) -> &mut Self {
+        self.bar_height = Some(bar_height);
         self
     }
 
@@ -272,7 +288,10 @@ impl ColourManipulatorBuilder {
                 .initial_colour(&hcv)
                 .build()
         } else {
-            ColouredBlock::builder().initial_colour(&hcv).build()
+            ColouredBlock::builder()
+                .size(360.0.into(), 140.0.into())
+                .initial_colour(&hcv)
+                .build()
         };
         let saved_hue = if let Some(hue) = hcv.hue() {
             hue
@@ -288,28 +307,25 @@ impl ColourManipulatorBuilder {
         } else {
             SetScalarPolicy::default()
         };
-        let side_panel_width = if let Some(side_panel_width) = self.side_panel_width {
-            side_panel_width
-        } else {
-            32.0.into()
-        };
-        let spacing = if let Some(spacing) = self.spacing {
-            spacing
-        } else {
-            4.0.into()
-        };
-        ColourManipulator {
+        let button_width = self.button_width.unwrap_or_else(|| 28.0.into());
+        let bar_height = self.bar_height.unwrap_or_else(|| 24.0.into());
+        let spacing = self.spacing.unwrap_or_else(|| 4.0.into());
+
+        let mut manip = ColourManipulator {
             hcv,
+            hue_cad: HueCAD::new(),
+            value_cad: ValueCAD::new(),
+            chroma_cad: ChromaCAD::new(),
             colour_display,
             saved_hue,
             set_scalar_policy,
             rotation_policy: self.rotation_policy,
             delta_size: DeltaSize::Normal,
-            side_panel_width,
+            button_width,
+            bar_height,
             spacing,
-        }
+        };
+        manip.set_colour(&hcv);
+        manip
     }
 }
-
-// #[cfg(test)]
-// mod colour_manipulator_tests;
