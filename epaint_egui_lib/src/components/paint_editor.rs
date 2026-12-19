@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_egui_lib::components::colour_editor::ShowColourEditor;
+use colour_math_egui_lib::ShowColourMath;
 
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
@@ -8,12 +8,12 @@ use epaint_beigui::{
     SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
 };
 
-use crate::Show;
+use crate::ShowEpaint;
 
-impl<M> Show for PaintEditor<M>
+impl<M> ShowEpaint for PaintEditor<M>
 where
     M: PaintMedium,
-    MediumEditor<M>: Show<Output = u64>,
+    MediumEditor<M>: ShowEpaint<Output = u64>,
 {
     type Output = ();
 

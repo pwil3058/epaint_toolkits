@@ -204,7 +204,6 @@ impl ColourManipulator {
     pub fn rotate_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(-angle, self.rotation_policy) {
-            println!("clockwise: {angle:?}");
             self.set_colour(&hcv);
             true
         } else {
@@ -215,7 +214,6 @@ impl ColourManipulator {
     pub fn rotate_anti_clockwise(&mut self) -> bool {
         let angle = self.delta_size.for_hue();
         if let Some(hcv) = self.hcv.try_rotated(angle, self.rotation_policy) {
-            println!("anti-clockwise: {angle:?}");
             self.set_colour(&hcv);
             true
         } else {

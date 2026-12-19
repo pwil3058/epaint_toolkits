@@ -3,10 +3,10 @@
 use colour_math_beigui::ColourEditor;
 use eframe::egui;
 
-use crate::Show;
+use crate::ShowColourMath;
 use crate::widgets::rgb_hex_entry::ShowRGBHexEntry;
 
-impl Show for ColourEditor {
+impl ShowColourMath for ColourEditor {
     type Output = bool;
 
     fn show(&mut self, ui: &mut egui::Ui) -> bool {

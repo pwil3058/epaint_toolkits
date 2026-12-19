@@ -16,7 +16,7 @@ use epaint::properties::{
 };
 use epaint_beigui::icons::XPMS;
 use epaint_beigui::{FactoryAction, PaintFactory};
-use epaint_egui_lib::{IconSet, Show, xpm_to_icon_data};
+use epaint_egui_lib::{IconSet, ShowEpaint, xpm_to_icon_data};
 
 fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(egui::vec2(1280.0, 720.0));

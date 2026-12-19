@@ -1,14 +1,12 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-// Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
-
 use eframe::egui;
 use epaint::properties::Property;
 use epaint_beigui::{PropertiesEditor, property_changed_flag};
 
-use crate::Show;
+use crate::ShowEpaint;
 
-impl Show for PropertiesEditor {
+impl ShowEpaint for PropertiesEditor {
     type Output = u64;
 
     /// Returns the bitwise OR of `SAV_*_CHANGED` flags for any properties modified this frame.

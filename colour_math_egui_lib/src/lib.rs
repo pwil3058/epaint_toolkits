@@ -12,7 +12,7 @@ pub use crate::drawer::*;
 pub use crate::screen_sampler::*;
 pub use crate::widgets::*;
 
-pub trait Show {
+pub trait ShowColourMath {
     type Output;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output;

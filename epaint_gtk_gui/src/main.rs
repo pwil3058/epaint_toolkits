@@ -27,7 +27,6 @@ use epaint_gtk::range::display::*;
 fn main() {
     let _ = recollections::init("./.recollections");
     if gtk::init().is_err() {
-        println!("GTK init failed");
         return;
     };
     let property_types = PropertyTypes(vec![

@@ -3,11 +3,11 @@
 use eframe::egui;
 use epaint_beigui::TextEntry;
 
-use crate::Show;
+use crate::ShowEpaint;
 
 const LABEL_WIDTH: f32 = 145.0;
 
-impl Show for TextEntry {
+impl ShowEpaint for TextEntry {
     type Output = bool;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {

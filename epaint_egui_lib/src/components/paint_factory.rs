@@ -9,13 +9,13 @@ use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 use epaint_beigui::{FactoryAction, FactoryTab, PaintFactory, PaintTableAction, PendingConfirm};
 
-use crate::Show;
+use crate::ShowEpaint;
 use crate::icons::IconSet;
 
-impl<M: PaintMedium> Show for PaintFactory<M>
+impl<M: PaintMedium> ShowEpaint for PaintFactory<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
-    epaint_beigui::MediumEditor<M>: Show<Output = u64>,
+    epaint_beigui::MediumEditor<M>: ShowEpaint<Output = u64>,
 {
     type Output = FactoryAction;
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_iced_lib::{ColourEditorMessage, update_colour_editor, view_colour_editor};
+use colour_math_iced_lib::{
+    ColourEditorMessage, ColourEditorUiState, update_colour_editor, view_colour_editor,
+};
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
     MaskedCondns, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED, SAV_NAME_READY,
@@ -21,7 +23,15 @@ pub enum PaintEditorMessage<M: IcedMediumEditor> {
     Colour(ColourEditorMessage),
 }
 
-pub fn view_paint_editor<'a, M>(editor: &'a PaintEditor<M>) -> Element<'a, PaintEditorMessage<M>>
+#[derive(Debug, Default, Clone)]
+pub struct PaintEditorUiState {
+    pub editor_ui: ColourEditorUiState,
+}
+
+pub fn view_paint_editor<'a, M>(
+    editor: &'a PaintEditor<M>,
+    ui_state: &'a PaintEditorUiState,
+) -> Element<'a, PaintEditorMessage<M>>
 where
     M: PaintMedium + IcedMediumEditor + 'a,
 {
@@ -60,7 +70,8 @@ where
         rule::horizontal(1),
         M::view_medium(&editor.medium_editor).map(PaintEditorMessage::Medium),
         rule::horizontal(1),
-        view_colour_editor(&editor.colour_editor).map(PaintEditorMessage::Colour),
+        view_colour_editor(&editor.colour_editor, &ui_state.editor_ui)
+            .map(PaintEditorMessage::Colour),
         ready_bar,
         dirty_bar,
     ]
@@ -69,8 +80,11 @@ where
     .into()
 }
 
-pub fn update_paint_editor<M>(editor: &mut PaintEditor<M>, msg: &PaintEditorMessage<M>)
-where
+pub fn update_paint_editor<M>(
+    editor: &mut PaintEditor<M>,
+    ui_state: &mut PaintEditorUiState,
+    msg: &PaintEditorMessage<M>,
+) where
     M: PaintMedium + IcedMediumEditor,
 {
     match msg {
@@ -123,7 +137,7 @@ where
             }
         }
         PaintEditorMessage::Colour(c_msg) => {
-            if update_colour_editor(&mut editor.colour_editor, c_msg) {
+            if update_colour_editor(&mut editor.colour_editor, &mut ui_state.editor_ui, c_msg) {
                 editor.current_state.merge(MaskedCondns {
                     condns: SAV_RGB_CHANGED,
                     mask: SAV_RGB_CHANGED,

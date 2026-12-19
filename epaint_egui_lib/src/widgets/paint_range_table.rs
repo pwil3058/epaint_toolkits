@@ -9,9 +9,9 @@ use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{PaintRangeTable, PaintTableAction, SortColumn};
 
-use crate::Show;
+use crate::ShowEpaint;
 
-impl<M: PaintMedium> Show for PaintRangeTable<M> {
+impl<M: PaintMedium> ShowEpaint for PaintRangeTable<M> {
     type Output = PaintTableAction;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {

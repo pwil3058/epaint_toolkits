@@ -9,6 +9,7 @@ use iced::widget::{button, column, container, image, row, rule, space, stack, te
 use iced::{Alignment, Color, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
 
+use crate::PaintEditorUiState;
 use crate::icons::get_icon;
 use crate::medium_editor::IcedMediumEditor;
 use crate::paint_editor::{PaintEditorMessage, update_paint_editor, view_paint_editor};
@@ -42,6 +43,7 @@ pub enum PaintFactoryMessage<M: IcedMediumEditor> {
 pub struct PaintFactoryUiState {
     pub table_popup: PaintTablePopup,
     pub wheel_popup: PaintHueWheelPopup,
+    pub editor_ui: PaintEditorUiState,
 }
 
 pub fn view_paint_factory<'a, M>(
@@ -185,7 +187,8 @@ where
     }
 
     let right_pane = column![
-        view_paint_editor(&factory.paint_editor).map(PaintFactoryMessage::Editor),
+        view_paint_editor(&factory.paint_editor, &ui_state.editor_ui)
+            .map(PaintFactoryMessage::Editor),
         row![commit_btn, reset_btn].spacing(8),
         text(factory.status_message.as_str()).size(12),
     ]
@@ -346,7 +349,7 @@ where
             FactoryAction::None
         }
         PaintFactoryMessage::Editor(e_msg) => {
-            update_paint_editor(&mut factory.paint_editor, e_msg);
+            update_paint_editor(&mut factory.paint_editor, &mut ui_state.editor_ui, e_msg);
             FactoryAction::None
         }
         PaintFactoryMessage::CommitEditorPaint => {

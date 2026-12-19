@@ -9,7 +9,7 @@ use epaint_beigui::{
     SAV_OPACITY_CHANGED, SAV_PERMANENCE_CHANGED, SAV_STAINING_CHANGED, SAV_TRANSPARENCY_CHANGED,
 };
 
-use crate::Show;
+use crate::ShowEpaint;
 
 const LABEL_WIDTH: f32 = 145.0;
 
@@ -51,7 +51,7 @@ pub fn show_property_row<P: PropertyIfce>(
     flags
 }
 
-impl Show for MediumEditor<AllPropertiesMedium> {
+impl ShowEpaint for MediumEditor<AllPropertiesMedium> {
     type Output = u64;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {

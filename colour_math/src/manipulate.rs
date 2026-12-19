@@ -503,7 +503,6 @@ impl ManipulatedColour for HCV {
     }
 
     fn try_rotated(self, angle: Angle, policy: SetHuePolicy) -> Option<Self> {
-        println!("Rotate");
         match self.hue_angle() {
             None => None,
             Some(cur_angle) => {
@@ -517,7 +516,6 @@ impl ManipulatedColour for HCV {
                         SetHuePolicy::FavourChroma => {
                             match hue.hcv_favouring_chroma(*self.chroma, self.sum) {
                                 Hued(hcv) => {
-                                    println!("rotated");
                                     debug_assert!(hcv.is_valid(), "bad hcv: {hcv:?}");
                                     Some(hcv)
                                 }
@@ -527,7 +525,6 @@ impl ManipulatedColour for HCV {
                         SetHuePolicy::FavourValue => {
                             match hue.hcv_favouring_sum(*self.chroma, self.sum) {
                                 Hued(hcv) => {
-                                    println!("rotated");
                                     debug_assert!(hcv.is_valid(), "bad hcv: {hcv:?}");
                                     Some(hcv)
                                 }

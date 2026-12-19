@@ -21,7 +21,7 @@ use epaint_iced_lib::{
 };
 use iced::keyboard;
 use iced::widget::{button, column, container, row, stack, text, text_input};
-use iced::{Alignment, Color, Element, Length, Padding, Size, Subscription, window};
+use iced::{Alignment, Color, Element, Length, Padding, Size, Subscription, Theme, window};
 
 pub fn main() -> iced::Result {
     let icon = XPMS
@@ -31,6 +31,7 @@ pub fn main() -> iced::Result {
 
     iced::application(GuiRunner::boot, GuiRunner::update, GuiRunner::view)
         .title("Epaint Factory (Iced)")
+        .theme(Theme::Dark)
         .subscription(GuiRunner::subscription)
         .window(window::Settings {
             size: Size::new(1240.0, 680.0),

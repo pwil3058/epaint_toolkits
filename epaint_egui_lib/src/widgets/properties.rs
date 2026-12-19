@@ -4,9 +4,9 @@ use eframe::egui;
 use epaint::properties::{Properties, Property};
 use epaint_beigui::property_changed_flag;
 
-use crate::Show;
+use crate::ShowEpaint;
 
-impl Show for Property {
+impl ShowEpaint for Property {
     type Output = u64;
 
     /// Returns the `SAV_*_CHANGED` flag if changed, or `0` if unchanged.
@@ -38,7 +38,7 @@ impl Show for Property {
     }
 }
 
-impl Show for Properties {
+impl ShowEpaint for Properties {
     type Output = u64;
 
     /// Returns the bitwise OR of `SAV_*_CHANGED` flags for any properties modified this frame.

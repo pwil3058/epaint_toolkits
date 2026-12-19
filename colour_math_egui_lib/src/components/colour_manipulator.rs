@@ -3,11 +3,11 @@
 use colour_math_beigui::{ColourAttributeDisplayIfce, ColourManipulator, DeltaSize};
 use eframe::egui;
 
-use crate::Show;
+use crate::ShowColourMath;
 use crate::drawer::Drawer;
 use crate::widgets::coloured_block::ShowColouredBlock;
 
-impl Show for ColourManipulator {
+impl ShowColourMath for ColourManipulator {
     type Output = bool;
 
     fn show(&mut self, ui: &mut egui::Ui) -> bool {

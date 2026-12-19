@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_iced_lib::{HueWheelMessage, HueWheelView, update_hue_wheel};
+use colour_math_iced_lib::{HueWheelMessage, HueWheelUiState, HueWheelView, update_hue_wheel};
 use epaint_beigui::{PaintHueWheel, PaintWheelAction};
 use iced::widget::{button, column, container, stack, text};
 use iced::{Element, Length, Padding, Point};
@@ -17,6 +17,7 @@ pub enum PaintHueWheelMessage {
 pub struct PaintHueWheelPopup {
     pub target_key: Option<String>,
     pub position: Point,
+    pub wheel_ui: HueWheelUiState,
 }
 
 pub fn view_paint_hue_wheel<'a>(
@@ -24,7 +25,7 @@ pub fn view_paint_hue_wheel<'a>(
     popup: &'a PaintHueWheelPopup,
     side: f32,
 ) -> Element<'a, PaintHueWheelMessage> {
-    let base = HueWheelView::new(&paint_wheel.wheel, &paint_wheel.attributes)
+    let base = HueWheelView::new(&paint_wheel.wheel, &paint_wheel.attributes, &popup.wheel_ui)
         .view(side)
         .map(PaintHueWheelMessage::Wheel);
 
@@ -80,7 +81,7 @@ pub fn update_paint_hue_wheel(
 ) -> PaintWheelAction {
     match msg {
         PaintHueWheelMessage::Wheel(wheel_msg) => {
-            update_hue_wheel(&mut paint_wheel.wheel, wheel_msg);
+            update_hue_wheel(&mut paint_wheel.wheel, &mut popup.wheel_ui, wheel_msg);
             match wheel_msg {
                 HueWheelMessage::ShapeClicked(key) => {
                     popup.target_key = None;

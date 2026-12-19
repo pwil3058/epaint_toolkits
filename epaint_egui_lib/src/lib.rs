@@ -8,7 +8,7 @@ pub use components::*;
 pub use icons::*;
 pub use widgets::*;
 
-pub trait Show {
+pub trait ShowEpaint {
     type Output;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output;
