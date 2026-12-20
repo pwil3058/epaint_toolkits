@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math_beigui::{
-    BLACK_LEFT_TRIANGLE, BLACK_RIGHT_TRIANGLE, ColourAttributeDisplayIfce, ColourManipulator,
-    DeltaSize,
+    ColourAttributeDisplayIfce, ColourManipulator, DECR_LABEL, DeltaSize, INCR_LABEL,
 };
 use iced::alignment::Horizontal;
 use iced::keyboard;
@@ -103,9 +102,9 @@ fn cad_row<'a, T: ColourAttributeDisplayIfce>(
         .height(Length::Fixed(bar_h));
 
     row![
-        step_btn(BLACK_LEFT_TRIANGLE, left_tip, btn_w, bar_h, left_msg),
+        step_btn(DECR_LABEL, left_tip, btn_w, bar_h, left_msg),
         bar,
-        step_btn(BLACK_RIGHT_TRIANGLE, right_tip, btn_w, bar_h, right_msg),
+        step_btn(INCR_LABEL, right_tip, btn_w, bar_h, right_msg),
     ]
     .spacing(spacing)
     .align_y(Alignment::Center)

@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math_beigui::{
-    BLACK_LEFT_TRIANGLE, BLACK_RIGHT_TRIANGLE, ColourAttributeDisplayIfce, ColourManipulator,
-    DeltaSize,
+    ColourAttributeDisplayIfce, ColourManipulator, DECR_LABEL, DeltaSize, INCR_LABEL,
 };
 use eframe::egui;
 
@@ -39,7 +38,7 @@ impl ShowColourMath for ColourManipulator {
         // 1. Hue Row: [ <- ] [ Hue Bar ] [ -> ]
         ui.horizontal(|ui| {
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_LEFT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
                 .on_hover_text("Rotate hue anti-clockwise")
                 .clicked()
             {
@@ -49,7 +48,7 @@ impl ShowColourMath for ColourManipulator {
             let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
             self.hue_cad.draw_all(&drawer);
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_RIGHT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
                 .on_hover_text("Rotate hue clockwise")
                 .clicked()
             {
@@ -60,7 +59,7 @@ impl ShowColourMath for ColourManipulator {
         // 2. Value Row: [ <- ] [ Value Bar ] [ -> ]
         ui.horizontal(|ui| {
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_LEFT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
                 .on_hover_text("Decrease value (darker)")
                 .clicked()
             {
@@ -70,7 +69,7 @@ impl ShowColourMath for ColourManipulator {
             let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
             self.value_cad.draw_all(&drawer);
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_RIGHT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
                 .on_hover_text("Increase value (lighter)")
                 .clicked()
             {
@@ -81,7 +80,7 @@ impl ShowColourMath for ColourManipulator {
         // 3. Chroma Row: [ <- ] [ Chroma Bar ] [ -> ]
         ui.horizontal(|ui| {
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_LEFT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
                 .on_hover_text("Decrease chroma (less saturated)")
                 .clicked()
             {
@@ -91,7 +90,7 @@ impl ShowColourMath for ColourManipulator {
             let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
             self.chroma_cad.draw_all(&drawer);
             if ui
-                .add_sized(btn_size, egui::Button::new(BLACK_RIGHT_TRIANGLE))
+                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
                 .on_hover_text("Increase chroma (more saturated)")
                 .clicked()
             {
