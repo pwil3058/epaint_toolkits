@@ -9,6 +9,7 @@ targeted_mixtures = ["epaint/targeted_mixtures"]
 paints_have_ids = ["epaint/paints_have_ids"]
 
 [dependencies]
+rfd.workspace = true
 serde.workspace = true
 
 colour_math.workspace = true

@@ -14,6 +14,7 @@ use crate::rgb_hex_entry::{RGBHexMessage, RGBHexState, update_rgb_hex_entry, vie
 pub enum ColourEditorMessage {
     Hex(RGBHexMessage),
     Manipulator(ManipulatorMessage),
+    ToggleClamped(bool),
     AutoMatch,
     ToggleAutoMatchOnPaste(bool),
     TakeSample,
@@ -30,8 +31,15 @@ pub fn view_colour_editor<'a>(
     ui_state: &'a ColourEditorUiState,
 ) -> Element<'a, ColourEditorMessage> {
     let width = f32::from(editor.width);
+    let clamped = editor.manipulator.clamped();
     let has_samples = editor.manipulator.colour_display.has_samples();
     let auto_match_on_insert = editor.manipulator.colour_display.auto_match_on_insert;
+
+    let clamped_cb = checkbox(clamped)
+        .label("Clamped")
+        .size(14)
+        .text_size(12)
+        .on_toggle(ColourEditorMessage::ToggleClamped);
 
     let mut auto_match_btn =
         button(text("AutoMatch").size(12)).padding(Padding::new(3.0).left(8.0).right(8.0));
@@ -50,10 +58,12 @@ pub fn view_colour_editor<'a>(
         .on_press(ColourEditorMessage::TakeSample);
 
     let footer = row![
+        clamped_cb,
+        space().width(10),
         auto_match_btn,
-        space().width(16),
+        space().width(10),
         on_paste_cb,
-        space().width(16),
+        space().width(10),
         take_sample_btn,
     ]
     .align_y(Alignment::Center);
@@ -102,6 +112,10 @@ pub fn update_colour_editor(
             } else {
                 false
             }
+        }
+        ColourEditorMessage::ToggleClamped(enabled) => {
+            editor.manipulator.set_clamped(*enabled);
+            false
         }
         ColourEditorMessage::AutoMatch => {
             editor

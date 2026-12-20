@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 iced.workspace = true
+rfd.workspace = true
 serde.workspace = true
 
 colour_math.workspace = true

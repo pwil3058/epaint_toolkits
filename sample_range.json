@@ -75,6 +75,24 @@
         "fluorescence": "SemiFluorescent",
         "luminescence": "SemiLuminescent"
       }
+    },
+    {
+      "id": "AC-005",
+      "name": "Quinacridone Red",
+      "colour": "ff0066",
+      "notes": "High staining glazing red",
+      "medium": {
+        "transparency": "Clear",
+        "lightfastness": "VeryGood",
+        "permanence": "Permanent",
+        "staining": "HighStaining",
+        "granulation": "NonGranulating",
+        "opacity": "Clear",
+        "finish": "Gloss",
+        "metallicness": "NonMetallic",
+        "fluorescence": "SemiFluorescent",
+        "luminescence": "SemiLuminescent"
+      }
     }
   ]
 }

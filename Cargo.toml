@@ -23,7 +23,8 @@ members = [
     "wpca_gtk",
     "mcmmtk_gtk",
     "epaint_iced_lib",
-    "epaint_iced_gui", "colour_math_iced_gui",
+    "epaint_iced_gui",
+    "colour_math_iced_gui",
 ]
 
 [workspace.dependencies]
@@ -39,6 +40,7 @@ image = "0.25"
 num-traits = "0.2"
 quote = "1.0"
 regex = "1.13"
+rfd = "0.18.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_with = { version = "3.25", features = ["hex"] }
@@ -59,11 +61,11 @@ colour_math_cairo = { path = "./colour_math_cairo" }
 colour_math_derive = { path = "./colour_math_derive" }
 colour_math_egui_lib = { path = "./colour_math_egui_lib" }
 colour_math_gtk = { path = "./colour_math_gtk" }
-colour_math_iced_lib = { path = "./colour_math_iced_lib"}
+colour_math_iced_lib = { path = "./colour_math_iced_lib" }
 
 epaint = { path = "./epaint" }
 epaint_beigui = { path = "./epaint_beigui" }
 epaint_derive = { path = "./epaint_derive" }
 epaint_egui_lib = { path = "./epaint_egui_lib" }
 epaint_gtk = { path = "./epaint_gtk" }
-epaint_iced_lib = { path = "./epaint_iced_lib"}
+epaint_iced_lib = { path = "./epaint_iced_lib" }

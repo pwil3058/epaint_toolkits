@@ -27,11 +27,9 @@ impl ShowColourMath for ColourEditor {
             }
 
             ui.horizontal(|ui| {
-                let content_width = f32::from(self.manipulator.colour_display.width());
-                let side_btn_width = f32::from(self.manipulator.button_width);
-                let footer_align_margin =
-                    (ui.available_width() - (content_width + (side_btn_width * 2.0))) / 2.0;
-                ui.add_space(footer_align_margin.max(0.0));
+                ui.checkbox(&mut self.manipulator.clamped, "Clamped");
+
+                ui.add_space(10.0);
 
                 let response = ui.add_enabled(
                     self.manipulator.colour_display.has_samples(),
@@ -46,14 +44,14 @@ impl ShowColourMath for ColourEditor {
                     changed = true;
                 }
 
-                ui.add_space(16.0);
+                ui.add_space(10.0);
 
                 ui.checkbox(
                     &mut self.manipulator.colour_display.auto_match_on_insert,
                     "On Paste?",
                 );
 
-                ui.add_space(16.0);
+                ui.add_space(10.0);
 
                 if ui.button("Take Sample").clicked() {
                     self.manipulator

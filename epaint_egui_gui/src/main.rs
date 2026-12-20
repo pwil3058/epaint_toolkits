@@ -4,16 +4,9 @@ use std::path::PathBuf;
 
 use eframe::egui;
 
-use colour_math::{
-    HCV, HueConstants, IntoRGB, ScalarAttributeType, fixed_denominator_rational_numbers::UFDRNum,
-};
+use colour_math::{ScalarAttributeType, fixed_denominator_rational_numbers::UFDRNum};
 use colour_math_beigui::ColourAttributeType;
-use epaint::new_paint::Paint;
 use epaint::paint_medium::AllPropertiesMedium;
-use epaint::properties::{
-    Finish, Fluorescence, Granulation, Lightfastness, Luminescence, Metallicness, Opacity,
-    Permanence, Staining, Transparency,
-};
 use epaint_beigui::icons::XPMS;
 use epaint_beigui::{FactoryAction, PaintFactory};
 use epaint_egui_lib::{IconSet, ShowEpaint, xpm_to_icon_data};
@@ -81,86 +74,7 @@ impl GuiRunner {
         factory.series_name_entry.text = String::from("Sample Range");
         factory.proprietor_entry.text = String::from("Acme Colours");
         factory.sync_range_id_from_entries();
-
-        let sample_paints = [
-            Paint::new(
-                "AC-001",
-                "Cadmium Red",
-                HCV::RED.into_rgb(),
-                "Warm opaque red",
-                AllPropertiesMedium {
-                    transparency: Transparency::Opaque,
-                    lightfastness: Lightfastness::Excellent,
-                    permanence: Permanence::ExtremelyPermanent,
-                    staining: Staining::ModerateStaining,
-                    granulation: Granulation::NonGranulating,
-                    opacity: Opacity::Opaque,
-                    finish: Finish::SemiGloss,
-                    metallicness: Metallicness::NonMetallic,
-                    fluorescence: Fluorescence::NonFluorescent,
-                    luminescence: Luminescence::NonLuminescent,
-                },
-            ),
-            Paint::new(
-                "AC-002",
-                "Hansa Yellow",
-                HCV::YELLOW.into_rgb(),
-                "Bright transparent yellow",
-                AllPropertiesMedium {
-                    transparency: Transparency::Transparent,
-                    lightfastness: Lightfastness::VeryGood,
-                    permanence: Permanence::Permanent,
-                    staining: Staining::LowStaining,
-                    granulation: Granulation::NonGranulating,
-                    opacity: Opacity::Transparent,
-                    finish: Finish::Gloss,
-                    metallicness: Metallicness::NonMetallic,
-                    fluorescence: Fluorescence::NonFluorescent,
-                    luminescence: Luminescence::NonLuminescent,
-                },
-            ),
-            Paint::new(
-                "AC-003",
-                "French Ultramarine",
-                HCV::BLUE.into_rgb(),
-                "Classic granulating blue",
-                AllPropertiesMedium {
-                    transparency: Transparency::Transparent,
-                    lightfastness: Lightfastness::Excellent,
-                    permanence: Permanence::ExtremelyPermanent,
-                    staining: Staining::LowStaining,
-                    granulation: Granulation::Granulating,
-                    opacity: Opacity::SemiTransparent,
-                    finish: Finish::SemiFlat,
-                    metallicness: Metallicness::NonMetallic,
-                    fluorescence: Fluorescence::NonFluorescent,
-                    luminescence: Luminescence::NonLuminescent,
-                },
-            ),
-            Paint::new(
-                "AC-004",
-                "Quinacridone Magenta",
-                HCV::MAGENTA.into_rgb(),
-                "High staining glazing magenta",
-                AllPropertiesMedium {
-                    transparency: Transparency::Clear,
-                    lightfastness: Lightfastness::VeryGood,
-                    permanence: Permanence::Permanent,
-                    staining: Staining::HighStaining,
-                    granulation: Granulation::NonGranulating,
-                    opacity: Opacity::Clear,
-                    finish: Finish::Gloss,
-                    metallicness: Metallicness::NonMetallic,
-                    fluorescence: Fluorescence::SemiFluorescent,
-                    luminescence: Luminescence::SemiLuminescent,
-                },
-            ),
-        ];
-
-        for paint in sample_paints {
-            factory.paint_editor.edit_paint(&paint);
-            factory.commit_editor_paint();
-        }
+        factory.commit_editor_paint();
         factory.paint_editor.reset();
         factory.paint_table.selected_key = None;
         factory.saved_digest = factory.paint_table.paint_range.digest().unwrap_or_default();
@@ -192,6 +106,29 @@ impl GuiRunner {
             .show(ctx, |ui| {
                 ui.label("File path (.json):");
                 ui.add(egui::TextEdit::singleline(&mut self.file_path_input).desired_width(420.0));
+                if ui.button("Browse...").clicked() {
+                    let cur = if self.file_path_input.trim().is_empty() {
+                        self.factory.current_path.clone()
+                    } else {
+                        Some(PathBuf::from(self.file_path_input.trim()))
+                    };
+
+                    let picked = match mode {
+                        FileDialogMode::Load => epaint_beigui::pick_paint_file(cur.as_deref()),
+                        FileDialogMode::SaveAs => {
+                            let default_name = cur
+                                .as_ref()
+                                .and_then(|p| p.file_name())
+                                .and_then(|n| n.to_str())
+                                .map(String::from);
+                            epaint_beigui::save_paint_file(cur.as_deref(), default_name.as_deref())
+                        }
+                    };
+
+                    if let Some(path) = picked {
+                        self.file_path_input = path.display().to_string();
+                    }
+                }
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {
