@@ -74,8 +74,8 @@ impl<U: Hexable> HexEntry<U> {
     }
 
     pub fn value(&self) -> U {
-        let value = self.value.get();
-        value
+        
+        self.value.get()
         //self.value.get()
     }
 

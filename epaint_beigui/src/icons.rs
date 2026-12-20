@@ -2,7 +2,7 @@
 
 pub type XpmData = &'static [&'static str];
 
-pub const XPMS: &[(&'static str, XpmData)] = &[
+pub const XPMS: &[(&str, XpmData)] = &[
     (
         "colln_load",
         &[

@@ -83,6 +83,7 @@ fn step_btn<'a>(
     .into()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn cad_row<'a, T: ColourAttributeDisplayIfce>(
     cad: &'a T,
     bar_w: f32,

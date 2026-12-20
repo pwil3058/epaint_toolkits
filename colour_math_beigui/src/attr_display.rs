@@ -711,7 +711,7 @@ impl ColourAttributesDisplay {
         individual_display_size: Size,
     ) -> Self {
         let colour_attribute_displays = colour_attribute_types
-            .into_iter()
+            .iter()
             .map(|cat| ColourAttributeDisplay::new(*cat))
             .collect::<Vec<_>>();
         Self {

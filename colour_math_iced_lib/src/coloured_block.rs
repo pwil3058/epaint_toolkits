@@ -33,7 +33,7 @@ impl ColourMathFrom<&Image> for ImageHandle {
             ImageHandle::from_rgba(w as u32, h as u32, image.bytes.clone())
         } else {
             let mut rgba = Vec::with_capacity(w * h * 4);
-            for rgb in image.bytes.chunks_exact(3) {
+            for rgb in image.bytes.as_chunks::<3>().0 {
                 rgba.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
             }
             ImageHandle::from_rgba(w as u32, h as u32, rgba)

@@ -29,7 +29,7 @@ impl Deref for Chroma {
     fn deref(&self) -> &Prop {
         use Chroma::*;
         match self {
-            Shade(proportion) | Tint(proportion) | Neither(proportion) => &proportion,
+            Shade(proportion) | Tint(proportion) | Neither(proportion) => proportion,
         }
     }
 }
@@ -171,7 +171,7 @@ impl Deref for Greyness {
     fn deref(&self) -> &Prop {
         use Greyness::*;
         match self {
-            Shade(proportion) | Tint(proportion) | Neither(proportion) => &proportion,
+            Shade(proportion) | Tint(proportion) | Neither(proportion) => proportion,
         }
     }
 }
@@ -408,7 +408,7 @@ impl Mul<i32> for Value {
 
     fn mul(self, rhs: i32) -> UFDRNum {
         debug_assert!(rhs >= 0);
-        UFDRNum::from(self.0 * rhs)
+        self.0 * rhs
     }
 }
 

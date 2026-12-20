@@ -90,24 +90,22 @@ impl ShowColouredBlock for ColouredBlock {
         self.draw(&block);
 
         let click_key = resp.id.with("context_click_pos");
-        if resp.secondary_clicked() {
-            if let Some(screen_pos) = resp.interact_pointer_pos() {
+        if resp.secondary_clicked()
+            && let Some(screen_pos) = resp.interact_pointer_pos() {
                 let local = screen_pos - resp.rect.min;
                 let pt = Point::from([FDRNum::from(local.x as f64), FDRNum::from(local.y as f64)]);
                 ui.ctx().data_mut(|d| d.insert_temp(click_key, pt));
             }
-        }
 
         resp.context_menu(|ui| {
             let click_pos: Option<Point> = ui.ctx().data(|d| d.get_temp(click_key));
 
-            if let Some(sample) = self.screen_sampler.clipboard.clone() {
-                if ui.button("📋 Paste?").clicked() {
+            if let Some(sample) = self.screen_sampler.clipboard.clone()
+                && ui.button("📋 Paste?").clicked() {
                     let centre = click_pos.unwrap_or_else(|| self.size.centre());
                     self.insert_image_at(sample, centre);
                     ui.close();
                 }
-            }
 
             if ui.button("❌ Delete Active Sample").clicked() {
                 if let Some(pt) = click_pos {

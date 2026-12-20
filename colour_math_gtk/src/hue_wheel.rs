@@ -228,8 +228,8 @@ impl GtkHueWheelBuilder {
         gtk_hue_wheel
             .drawing_area
             .connect_scroll_event(move |da, scroll_event| {
-                if let Some(device) = scroll_event.device() {
-                    if device.source() == gdk::InputSource::Mouse {
+                if let Some(device) = scroll_event.device()
+                    && device.source() == gdk::InputSource::Mouse {
                         match scroll_event.direction() {
                             gdk::ScrollDirection::Up => {
                                 gtk_hue_wheel_c.hue_wheel.borrow_mut().decr_zoom();
@@ -245,8 +245,7 @@ impl GtkHueWheelBuilder {
                             }
                             _ => (),
                         }
-                    }
-                };
+                    };
                 glib::Propagation::Proceed
                 // Inhibit(false)
             });

@@ -205,7 +205,7 @@ impl ManipulatedColour for HCV {
         } else if let Some(hue) = self.hue() {
             let min_sum = hue
                 .min_sum_for_chroma(self.chroma())
-                .expect(&format!("chroma {:?} is non zero", self.chroma()));
+                .unwrap_or_else(|| panic!("chroma {:?} is non zero", self.chroma()));
             match min_sum.cmp(&new_sum) {
                 Ordering::Equal | Ordering::Less => {
                     if new_sum == self.sum {
@@ -542,10 +542,7 @@ impl<L: LightLevel> ManipulatedColour for RGB<L> {
     }
 
     fn try_rotated(self, angle: Angle, policy: SetHuePolicy) -> Option<Self> {
-        match self.into_hcv().try_rotated(angle, policy) {
-            None => None,
-            Some(hcv) => Some(hcv.into_rgb::<L>()),
-        }
+        self.into_hcv().try_rotated(angle, policy).map(|hcv| hcv.into_rgb::<L>())
     }
 }
 //

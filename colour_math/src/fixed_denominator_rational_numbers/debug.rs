@@ -137,8 +137,8 @@ where
 
 impl<T: ApproxEq> ApproxEq for [T; 3] {
     fn approx_eq(&self, other: &Self, max_diff: Option<u64>) -> bool {
-        self.into_iter()
-            .zip(other.into_iter())
-            .all(|(l, r)| l.approx_eq(&r, max_diff))
+        self.iter()
+            .zip(other)
+            .all(|(l, r)| l.approx_eq(r, max_diff))
     }
 }

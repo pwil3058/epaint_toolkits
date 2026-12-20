@@ -249,11 +249,7 @@ impl ColourManipulatorBuilder {
                 .size(360.0.into(), 140.0.into())
                 .build()
         };
-        let clamped = if let Some(clamped) = self.clamped {
-            clamped
-        } else {
-            false
-        };
+        let clamped = self.clamped.unwrap_or_default();
         let button_width = self.button_width.unwrap_or_else(|| 28.0.into());
         let bar_height = self.bar_height.unwrap_or_else(|| 24.0.into());
         let spacing = self.spacing.unwrap_or_else(|| 4.0.into());

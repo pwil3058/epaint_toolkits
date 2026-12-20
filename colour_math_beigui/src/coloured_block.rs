@@ -49,7 +49,7 @@ pub struct AverageRGB {
 impl AverageRGB {
     #[inline]
     pub fn add_chunk(&mut self, chunk: &[u8; 3]) {
-        for (sum, u) in self.sums.iter_mut().zip(chunk.into_iter()) {
+        for (sum, u) in self.sums.iter_mut().zip(chunk) {
             *sum += *u as u128
         }
         self.count += 1;

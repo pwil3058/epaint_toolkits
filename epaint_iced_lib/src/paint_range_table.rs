@@ -237,7 +237,7 @@ fn render_paint_row<'a, M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Value);
                 let val_fg: Color = val_rgb.best_foreground().into_rgb::<u8>().cm_into();
-                let label = format_prop_2dp((*paint.colour.value()).into());
+                let label = format_prop_2dp(*paint.colour.value());
                 cells = cells.push(coloured_cell(
                     &label,
                     val_rgb.cm_into(),
@@ -247,7 +247,7 @@ fn render_paint_row<'a, M: PaintMedium>(
                 ));
             }
             ColourAttributeType::Chroma => {
-                let label = format_prop_2dp((*paint.colour.chroma()).into());
+                let label = format_prop_2dp(*paint.colour.chroma());
                 cells = cells.push(coloured_cell(
                     &label,
                     paint_bg,
@@ -261,7 +261,7 @@ fn render_paint_row<'a, M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Warmth);
                 let wrm_fg: Color = wrm_rgb.best_foreground().into_rgb::<u8>().cm_into();
-                let label = format_prop_2dp((*paint.colour.warmth()).into());
+                let label = format_prop_2dp(*paint.colour.warmth());
                 cells = cells.push(coloured_cell(
                     &label,
                     wrm_rgb.cm_into(),
@@ -275,7 +275,7 @@ fn render_paint_row<'a, M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Greyness);
                 let gry_fg: Color = gry_rgb.best_foreground().into_rgb::<u8>().cm_into();
-                let label = format_prop_2dp((*paint.colour.greyness()).into());
+                let label = format_prop_2dp(*paint.colour.greyness());
                 cells = cells.push(coloured_cell(
                     &label,
                     gry_rgb.cm_into(),

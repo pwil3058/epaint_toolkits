@@ -145,13 +145,13 @@ fn render_paint_row<M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Value);
                 let val_fg = val_rgb.best_foreground().into_rgb::<u8>().into_color32();
-                let text = format_prop_2dp((*paint.colour.value()).into());
+                let text = format_prop_2dp(*paint.colour.value());
                 let resp =
                     coloured_text_cell(ui, &text, val_rgb.into_color32(), val_fg, is_selected);
                 update_action(&resp, paint.key(), &mut action);
             }
             ColourAttributeType::Chroma => {
-                let text = format_prop_2dp((*paint.colour.chroma()).into());
+                let text = format_prop_2dp(*paint.colour.chroma());
                 let resp = coloured_text_cell(ui, &text, paint_bg, paint_fg, is_selected);
                 update_action(&resp, paint.key(), &mut action);
             }
@@ -160,7 +160,7 @@ fn render_paint_row<M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Warmth);
                 let wrm_fg = wrm_rgb.best_foreground().into_rgb::<u8>().into_color32();
-                let text = format_prop_2dp((*paint.colour.warmth()).into());
+                let text = format_prop_2dp(*paint.colour.warmth());
                 let resp =
                     coloured_text_cell(ui, &text, wrm_rgb.into_color32(), wrm_fg, is_selected);
                 update_action(&resp, paint.key(), &mut action);
@@ -170,7 +170,7 @@ fn render_paint_row<M: PaintMedium>(
                     .colour
                     .scalar_attribute_rgb(ScalarAttributeType::Greyness);
                 let gry_fg = gry_rgb.best_foreground().into_rgb::<u8>().into_color32();
-                let text = format_prop_2dp((*paint.colour.greyness()).into());
+                let text = format_prop_2dp(*paint.colour.greyness());
                 let resp =
                     coloured_text_cell(ui, &text, gry_rgb.into_color32(), gry_fg, is_selected);
                 update_action(&resp, paint.key(), &mut action);

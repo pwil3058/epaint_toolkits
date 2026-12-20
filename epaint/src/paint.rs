@@ -230,7 +230,7 @@ mod paint_tests {
         // assert_eq!(colln_paint.hcv(), HCV::RED_MAGENTA);
         assert_eq!(colln_paint.name(), "Red Magenta");
         assert_eq!(colln_paint.notes(), "");
-        assert_eq!(colln_paint.series_id, series_id.into());
+        assert_eq!(colln_paint.series_id, series_id);
         assert_eq!(
             colln_paint.paint.properties,
             Properties(vec![Property::from((PropertyType::Transparency, 2))])

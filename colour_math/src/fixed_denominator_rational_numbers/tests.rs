@@ -90,9 +90,10 @@ fn ufdrn_div_u8() {
 
 #[test]
 fn composition() {
-    for a in &[0.001_f64] {
+    for a in &[0.001_f64, 0.05] {
         let prop = Prop::prop_from(*a);
-        for b in &[0.001_f64] {
+        {
+            let b = &0.001_f64;
             let second = Prop::prop_from(*b);
             let left = UFDRNum::THREE - (UFDRNum::TWO - second) * prop;
             let right = UFDRNum::THREE + second * prop - prop * 2;
