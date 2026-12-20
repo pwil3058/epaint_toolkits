@@ -30,17 +30,17 @@ impl DeltaSize {
 
     pub fn for_chroma(self) -> Prop {
         match self {
-            DeltaSize::Small => 0.0025.into_prop(),
-            DeltaSize::Normal => 0.005.into_prop(),
-            DeltaSize::Large => 0.01.into_prop(),
+            DeltaSize::Small => 0.005.into_prop(),
+            DeltaSize::Normal => 0.01.into_prop(),
+            DeltaSize::Large => 0.025.into_prop(),
         }
     }
 
     pub fn for_hue(self) -> Angle {
         match self {
-            DeltaSize::Small => 0.5.into(),
-            DeltaSize::Normal => 1.0.into(),
-            DeltaSize::Large => 5.0.into(),
+            DeltaSize::Small => 1.0.into(),
+            DeltaSize::Normal => 3.0.into(),
+            DeltaSize::Large => 10.0.into(),
         }
     }
 }
