@@ -16,6 +16,7 @@ pub use crate::{
     manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
     //hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
+    mutable_colour::*,
     new_hue::*,
     ordered_triplet::*,
     rgb::{ComponentMask, IntoRGB, RGB, RGBFrom},
@@ -30,6 +31,7 @@ pub mod hcv;
 // pub mod hue;
 pub mod manipulate;
 pub mod mixing;
+pub mod mutable_colour;
 pub mod new_hue;
 pub mod ordered_triplet;
 pub mod rgb;

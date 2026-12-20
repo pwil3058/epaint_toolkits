@@ -57,6 +57,8 @@ impl From<OrderedTriplet> for [Prop; 3] {
 }
 
 impl OrderedTriplet {
+    pub const BLACK: Self = Self([Prop::ZERO, Prop::ZERO, Prop::ZERO]);
+    pub const WHITE: Self = Self([Prop::ONE, Prop::ONE, Prop::ONE]);
     /// Is this a valid OrderedTriplet?
     ///
     /// Example:
@@ -308,6 +310,259 @@ impl TryFrom<(Param, Prop, UFDRNum)> for OrderedTriplet {
                     // debug_assert_eq!(result.chroma(), Some(chroma));
                     Ok(result)
                 }
+            }
+        }
+    }
+}
+
+pub enum Outcome<T> {
+    Ok(T),
+    Clamped(T),
+    Accommodated(T),
+    NoChange,
+}
+impl OrderedTriplet {
+    /// Reconstructs an `OrderedTriplet` for a valid `target_sum` in `[min_sum, max_sum]`,
+    /// preserving `c_prop` and `hue_param` with `first >= second >= third`.
+    pub fn from_valid_sum_chroma_param(target_sum: UFDRNum, c_prop: Prop, hue_param: Prop) -> Self {
+        let min_sum = c_prop * hue_param + c_prop;
+        debug_assert!(target_sum >= min_sum);
+
+        let third = ((target_sum - min_sum) / 3u8).into_prop();
+        let first = (third + c_prop).into_prop();
+        let second = (third + c_prop * hue_param).into_prop();
+        Self([first, second, third])
+    }
+
+    pub fn decr_value(&self, delta: Prop, clamp: bool) -> Outcome<Self> {
+        use Ordering::*;
+        use Outcome::*;
+
+        if delta == Prop::ZERO || self.first() == Prop::ZERO {
+            return NoChange;
+        }
+
+        match self.chroma_prop() {
+            Prop::ZERO => match delta.cmp(&self.first()) {
+                Equal => Ok(Self::BLACK),
+                Less => {
+                    let v = self.first() - delta;
+                    Ok(Self([v, v, v]))
+                }
+                Greater => {
+                    if clamp {
+                        Clamped(Self::BLACK)
+                    } else {
+                        Accommodated(Self::BLACK)
+                    }
+                }
+            },
+            c_prop => {
+                let sum = self.sum();
+                let sum_delta = delta * 3u8;
+                let hue_param = ((self.second() - self.third()) / c_prop).into_prop();
+                let min_sum = c_prop * hue_param + c_prop;
+
+                if clamp {
+                    if sum <= min_sum {
+                        NoChange
+                    } else if sum_delta >= sum || sum - sum_delta < min_sum {
+                        let second = (c_prop * hue_param).into_prop();
+                        Clamped(Self([c_prop, second, Prop::ZERO]))
+                    } else {
+                        Ok(Self::from_valid_sum_chroma_param(
+                            sum - sum_delta,
+                            c_prop,
+                            hue_param,
+                        ))
+                    }
+                } else {
+                    match sum_delta.cmp(&sum) {
+                        Equal => Ok(Self::BLACK),
+                        Greater => Accommodated(Self::BLACK),
+                        Less => {
+                            let target_sum = sum - sum_delta;
+                            if target_sum < min_sum {
+                                let new_c = (target_sum / (Prop::ONE + hue_param)).into_prop();
+                                let second = (new_c * hue_param).into_prop();
+                                Accommodated(Self([new_c, second, Prop::ZERO]))
+                            } else {
+                                Ok(Self::from_valid_sum_chroma_param(
+                                    target_sum, c_prop, hue_param,
+                                ))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn incr_value(&self, delta: Prop, clamp: bool) -> Outcome<Self> {
+        use Ordering::*;
+        use Outcome::*;
+
+        if delta == Prop::ZERO || self.third() == Prop::ONE {
+            return NoChange;
+        }
+
+        match self.chroma_prop() {
+            Prop::ZERO => {
+                let room = Prop::ONE - self.first();
+                match delta.cmp(&room) {
+                    Equal => Ok(Self::WHITE),
+                    Less => {
+                        let v = (self.first() + delta).into_prop();
+                        Ok(Self([v, v, v]))
+                    }
+                    Greater => {
+                        if clamp {
+                            Clamped(Self::WHITE)
+                        } else {
+                            Accommodated(Self::WHITE)
+                        }
+                    }
+                }
+            }
+            c_prop => {
+                let sum = self.sum();
+                let sum_delta = delta * 3u8;
+                let hue_param = ((self.second() - self.third()) / c_prop).into_prop();
+                // Max sum when first == Prop::ONE (third = c_prop.complement()):
+                // max_sum = 3 * (1 - c) + c * (1 + h) = 3 - 2*c + c*h
+                let max_third = c_prop.complement();
+                let max_sum = max_third * 3u8 + c_prop * hue_param + c_prop;
+                let max_room = UFDRNum::THREE - sum;
+
+                if clamp {
+                    if sum >= max_sum {
+                        NoChange
+                    } else if sum_delta >= max_room || sum + sum_delta > max_sum {
+                        let second = (max_third + c_prop * hue_param).into_prop();
+                        Clamped(Self([Prop::ONE, second, max_third]))
+                    } else {
+                        Ok(Self::from_valid_sum_chroma_param(
+                            sum + sum_delta,
+                            c_prop,
+                            hue_param,
+                        ))
+                    }
+                } else {
+                    match sum_delta.cmp(&max_room) {
+                        Equal => Ok(Self::WHITE),
+                        Greater => Accommodated(Self::WHITE),
+                        Less => {
+                            let target_sum = sum + sum_delta;
+                            if target_sum > max_sum {
+                                // Reduce chroma so first == Prop::ONE at target_sum:
+                                // 3 - target_sum = c_new * (2 - hue_param)
+                                let denom = UFDRNum::TWO - hue_param;
+                                let new_c = ((UFDRNum::THREE - target_sum) / denom).into_prop();
+                                let third = new_c.complement();
+                                let second = (third + new_c * hue_param).into_prop();
+                                Accommodated(Self([Prop::ONE, second, third]))
+                            } else {
+                                Ok(Self::from_valid_sum_chroma_param(
+                                    target_sum, c_prop, hue_param,
+                                ))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn decr_chroma(&self, delta: Prop, clamp: bool) -> Outcome<Self> {
+        use Ordering::*;
+        use Outcome::*;
+
+        let c_prop = self.chroma_prop();
+        if delta == Prop::ZERO || c_prop == Prop::ZERO {
+            return NoChange;
+        }
+
+        let sum = self.sum();
+        let grey_val = (sum / 3u8).into_prop();
+        let grey = Self([grey_val, grey_val, grey_val]);
+
+        match delta.cmp(&c_prop) {
+            Equal => Ok(grey),
+            Greater => {
+                if clamp {
+                    Clamped(grey)
+                } else {
+                    Accommodated(grey)
+                }
+            }
+            Less => {
+                let hue_param = ((self.second() - self.third()) / c_prop).into_prop();
+                let new_c = c_prop - delta;
+                // Reducing chroma shrinks [min_sum, max_sum], so current `sum` is always valid
+                Ok(Self::from_valid_sum_chroma_param(sum, new_c, hue_param))
+            }
+        }
+    }
+
+    pub fn incr_chroma(&self, delta: Prop, clamp: bool) -> Outcome<Self> {
+        use Outcome::*;
+
+        let c_prop = self.chroma_prop();
+        if delta == Prop::ZERO || c_prop == Prop::ONE {
+            return NoChange;
+        }
+
+        // For an achromatic grey (c_prop == ZERO), default hue_param to ZERO (pure primary)
+        let hue_param = if c_prop == Prop::ZERO {
+            Prop::ZERO
+        } else {
+            ((self.second() - self.third()) / c_prop).into_prop()
+        };
+
+        let sum = self.sum();
+        if sum == UFDRNum::ZERO || sum == UFDRNum::THREE {
+            // Pure black or pure white cannot gain chroma without changing value
+            return if clamp {
+                NoChange
+            } else {
+                // Accommodate by moving toward mid-value (sum = 1 + hue_param) at requested chroma
+                let target_c = (c_prop + delta).min(UFDRNum::ONE).into_prop();
+                let second = (target_c * hue_param).into_prop();
+                Accommodated(Self([target_c, second, Prop::ZERO]))
+            };
+        }
+
+        // Max chroma at fixed `sum` and `hue_param`:
+        // 1) third >= 0  => c <= sum / (1 + hue_param)
+        // 2) first <= 1  => c <= (3 - sum) / (2 - hue_param)
+        let max_c_low = sum / (Prop::ONE + hue_param);
+        let max_c_high = (UFDRNum::THREE - sum) / (UFDRNum::TWO - hue_param);
+        let max_c = max_c_low.min(max_c_high).min(UFDRNum::ONE).into_prop();
+
+        let desired_c = (c_prop + delta).min(UFDRNum::ONE).into_prop();
+
+        if clamp {
+            if c_prop >= max_c {
+                NoChange
+            } else if desired_c > max_c {
+                Clamped(Self::from_valid_sum_chroma_param(sum, max_c, hue_param))
+            } else {
+                Ok(Self::from_valid_sum_chroma_param(sum, desired_c, hue_param))
+            }
+        } else if desired_c <= max_c {
+            Ok(Self::from_valid_sum_chroma_param(sum, desired_c, hue_param))
+        } else {
+            // Accommodate by adjusting sum to the nearest valid sum for `desired_c`:
+            // - If dark (sum < min_sum_for_desired_c): raise sum to min_sum (third = 0)
+            // - If bright (sum > max_sum_for_desired_c): lower sum to max_sum (first = 1)
+            let min_sum = desired_c * hue_param + desired_c;
+            if sum < min_sum {
+                let second = (desired_c * hue_param).into_prop();
+                Accommodated(Self([desired_c, second, Prop::ZERO]))
+            } else {
+                let third = desired_c.complement();
+                let second = (third + desired_c * hue_param).into_prop();
+                Accommodated(Self([Prop::ONE, second, third]))
             }
         }
     }

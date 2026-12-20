@@ -142,6 +142,39 @@ impl AsProportion for Param {
     const THREE_QUARTERS: Self = Self(Prop::THREE_QUARTERS);
 }
 
+impl Param {
+    pub fn sum_for_max_chroma(self) -> UFDRNum {
+        UFDRNum::ONE + *self
+    }
+
+    pub fn min_sum_for_chroma_prop(self, c_prop: Prop) -> UFDRNum {
+        c_prop + c_prop * *self
+    }
+
+    pub fn max_sum_for_chroma_prop(self, c_prop: Prop) -> UFDRNum {
+        UFDRNum::THREE - c_prop * 2u8 + *self * c_prop
+    }
+
+    pub fn max_chroma_prop_for_sum(self, sum: UFDRNum) -> Prop {
+        debug_assert!(sum.is_valid_sum(), "sum: {sum:?}");
+        let sum_for_max_chroma = self.sum_for_max_chroma();
+        let mut c_prop = match sum.cmp(&sum_for_max_chroma) {
+            Ordering::Less => (sum / sum_for_max_chroma).into_prop(),
+            Ordering::Equal => Prop::ONE,
+            Ordering::Greater => {
+                let dividend = UFDRNum::THREE - sum;
+                let divisor = UFDRNum::TWO - *self;
+                dividend.div(divisor).into_prop()
+            }
+        };
+        // N.B. Handle rounding error to ensure this is compatible with sum
+        while sum < self.min_sum_for_chroma_prop(c_prop) {
+            c_prop -= Prop(1)
+        }
+        c_prop
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, Deserialize, Serialize)]
 pub struct Hue {
     pub sextant: Sextant,
