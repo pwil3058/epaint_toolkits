@@ -14,6 +14,7 @@ use crate::fixed_denominator_rational_numbers::*;
 pub struct Angle(i64);
 
 impl Angle {
+    pub const ZERO: Self = Self(0);
     pub const MSEC: Self = Self(i64::MAX / (180 * 60 * 60 * 1000));
     pub const SECOND: Self = Self(Self::MSEC.0 * 1000);
     pub const MINUTE: Self = Self(Self::SECOND.0 * 60);

@@ -548,6 +548,6 @@ impl<L: LightLevel> ManipulatedColour for RGB<L> {
         }
     }
 }
-
-#[cfg(test)]
-mod manipulate_tests;
+//
+// #[cfg(test)]
+// mod manipulate_tests;

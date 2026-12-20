@@ -13,7 +13,7 @@ pub use crate::{
     //     Unsigned, UnsignedInteger,
     // },
     hcv::*,
-    manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
+    // manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
     mixing::WeightedAverageMixer,
     //hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
     mutable_colour::*,

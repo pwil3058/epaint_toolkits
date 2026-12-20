@@ -1,15 +1,13 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::fixed_denominator_rational_numbers::*;
 use colour_math::{
-    Colour, ColourAttributes, HueConstants, LightLevel,
+    Colour, IntoHCV, LightLevel, MutableColour, Outcome, Sextant,
     angle::Angle,
     fixed_denominator_rational_numbers::UFDRNum,
     hcv::HCV,
-    manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
-    new_hue::Hue,
     rgb::{IntoRGB, RGB},
 };
+use colour_math::{RGBConstants, fixed_denominator_rational_numbers::*};
 
 use crate::{ChromaCAD, ColourAttributeDisplayIfce, ColouredBlock, HueCAD, Size, ValueCAD};
 
@@ -49,18 +47,17 @@ impl DeltaSize {
 
 #[derive(Debug)]
 pub struct ColourManipulator {
-    hcv: HCV,
+    mutable_colour: MutableColour,
     pub hue_cad: HueCAD,
     pub value_cad: ValueCAD,
     pub chroma_cad: ChromaCAD,
     pub colour_display: ColouredBlock,
-    set_scalar_policy: SetScalarPolicy,
-    rotation_policy: SetHuePolicy,
     delta_size: DeltaSize,
-    saved_hue: Hue,
     pub button_width: UFDRNum,
     pub bar_height: UFDRNum,
     pub spacing: UFDRNum,
+    pub saved_sextant: Sextant,
+    pub clamped: bool,
 }
 
 impl Default for ColourManipulator {
@@ -75,11 +72,11 @@ impl ColourManipulator {
     }
 
     pub fn rgb(&self) -> RGB<u8> {
-        self.hcv.into_rgb()
+        self.mutable_colour.into_rgb::<u8>()
     }
 
     pub fn hcv(&self) -> HCV {
-        self.hcv
+        self.mutable_colour.into_hcv()
     }
 
     pub fn width(&self) -> UFDRNum {
@@ -101,12 +98,20 @@ impl ColourManipulator {
         }
     }
 
+    fn set_mutable_colour(&mut self, mc: MutableColour) {
+        self.mutable_colour = mc;
+        self.hue_cad.set_colour(Some(&self.mutable_colour));
+        self.value_cad.set_colour(Some(&self.mutable_colour));
+        self.chroma_cad.set_colour(Some(&self.mutable_colour));
+        self.colour_display.set_colour(&self.mutable_colour);
+    }
+
     pub fn set_colour(&mut self, colour: &impl Colour) {
-        self.hcv = colour.into_hcv();
-        self.hue_cad.set_colour(Some(&self.hcv));
-        self.value_cad.set_colour(Some(&self.hcv));
-        self.chroma_cad.set_colour(Some(&self.hcv));
-        self.colour_display.set_colour(colour);
+        let mc = MutableColour::from(colour.into_rgb::<Prop>());
+        if !mc.is_grey() {
+            self.saved_sextant = mc.sextant;
+        }
+        self.set_mutable_colour(mc);
     }
 
     pub fn has_samples(&self) -> bool {
@@ -114,7 +119,7 @@ impl ColourManipulator {
     }
 
     pub fn clamped(&self) -> bool {
-        self.set_scalar_policy == SetScalarPolicy::Clamp
+        self.clamped
     }
 
     pub fn delta_size(&self) -> DeltaSize {
@@ -126,107 +131,70 @@ impl ColourManipulator {
     }
 
     pub fn set_clamped(&mut self, clamped: bool) {
-        if clamped {
-            self.set_scalar_policy = SetScalarPolicy::Clamp;
-        } else {
-            self.set_scalar_policy = SetScalarPolicy::Accommodate;
+        self.clamped = clamped
+    }
+    fn apply_outcome(&mut self, outcome: Outcome<MutableColour>) -> bool {
+        match outcome {
+            Outcome::Ok(mc) | Outcome::Clamped(mc) | Outcome::Accommodated(mc) => {
+                if !mc.is_grey() {
+                    self.saved_sextant = mc.sextant;
+                }
+                self.set_mutable_colour(mc);
+                true
+            }
+            Outcome::NoChange => false,
         }
-    }
-
-    pub fn rotation_policy(&self) -> SetHuePolicy {
-        self.rotation_policy
-    }
-
-    pub fn set_rotation_policy(&mut self, rotation_policy: SetHuePolicy) {
-        self.rotation_policy = rotation_policy;
     }
 
     pub fn decr_chroma(&mut self) -> bool {
-        debug_assert!(self.hcv.is_valid());
-        if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue;
-        }
-        let delta = self.delta_size.for_chroma();
-        match self.hcv.try_decr_chroma_prop(delta, self.set_scalar_policy) {
-            Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.set_colour(&hcv);
-                true
-            }
-            _ => false,
-        }
+        let outcome = self
+            .mutable_colour
+            .decr_chroma(self.delta_size.for_chroma(), self.clamped);
+        self.apply_outcome(outcome)
     }
 
     pub fn incr_chroma(&mut self) -> bool {
-        debug_assert!(self.hcv.is_valid());
-        let delta = self.delta_size.for_chroma();
-        match self
-            .hcv
-            .try_incr_chroma_prop(delta, self.set_scalar_policy, self.saved_hue)
-        {
-            Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.set_colour(&hcv);
-                true
-            }
-            _ => false,
-        }
+        let outcome = self.mutable_colour.incr_chroma(
+            self.delta_size.for_chroma(),
+            self.clamped,
+            self.saved_sextant,
+        );
+        self.apply_outcome(outcome)
     }
 
     pub fn decr_value(&mut self) -> bool {
-        if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue;
-        }
-        debug_assert!(self.hcv.is_valid());
-        let delta = self.delta_size.for_value();
-        match self.hcv.try_decr_value(delta, self.set_scalar_policy) {
-            Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.set_colour(&hcv);
-                true
-            }
-            _ => false,
-        }
+        let outcome = self
+            .mutable_colour
+            .decr_value(self.delta_size.for_value(), self.clamped);
+        self.apply_outcome(outcome)
     }
 
     pub fn incr_value(&mut self) -> bool {
-        if let Some(hue) = self.hcv.hue() {
-            self.saved_hue = hue;
-        }
-        debug_assert!(self.hcv.is_valid());
-        let delta = self.delta_size.for_value();
-        match self.hcv.try_incr_value(delta, self.set_scalar_policy) {
-            Outcome::Ok(hcv) | Outcome::Clamped(hcv) | Outcome::Accommodated(hcv) => {
-                self.set_colour(&hcv);
-                true
-            }
-            _ => false,
-        }
+        let outcome = self
+            .mutable_colour
+            .incr_value(self.delta_size.for_value(), self.clamped);
+        self.apply_outcome(outcome)
     }
 
     pub fn rotate_clockwise(&mut self) -> bool {
-        let angle = self.delta_size.for_hue();
-        if let Some(hcv) = self.hcv.try_rotated(-angle, self.rotation_policy) {
-            self.set_colour(&hcv);
-            true
-        } else {
-            false
-        }
+        let outcome = self
+            .mutable_colour
+            .rotate(-self.delta_size.for_hue(), self.clamped);
+        self.apply_outcome(outcome)
     }
 
     pub fn rotate_anti_clockwise(&mut self) -> bool {
-        let angle = self.delta_size.for_hue();
-        if let Some(hcv) = self.hcv.try_rotated(angle, self.rotation_policy) {
-            self.set_colour(&hcv);
-            true
-        } else {
-            false
-        }
+        let outcome = self
+            .mutable_colour
+            .rotate(self.delta_size.for_hue(), self.clamped);
+        self.apply_outcome(outcome)
     }
 }
 
 #[derive(Debug, Default)]
 pub struct ColourManipulatorBuilder {
-    init_hcv: Option<HCV>,
+    init_rgb: Option<RGB<u8>>,
     clamped: Option<bool>,
-    rotation_policy: SetHuePolicy,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
     pub button_width: Option<UFDRNum>,
     pub bar_height: Option<UFDRNum>,
@@ -239,22 +207,17 @@ impl ColourManipulatorBuilder {
     }
 
     pub fn init_rgb<L: LightLevel>(&mut self, rgb: RGB<L>) -> &mut Self {
-        self.init_hcv = Some(rgb.into());
+        self.init_rgb = Some(rgb.into_rgb());
         self
     }
 
     pub fn init_hcv(&mut self, hcv: &HCV) -> &mut Self {
-        self.init_hcv = Some(*hcv);
+        self.init_rgb = Some(hcv.into_rgb());
         self
     }
 
     pub fn clamped(&mut self, clamped: bool) -> &mut Self {
         self.clamped = Some(clamped);
-        self
-    }
-
-    pub fn rotation_policy(&mut self, rotation_policy: SetHuePolicy) -> &mut Self {
-        self.rotation_policy = rotation_policy;
         self
     }
 
@@ -279,51 +242,42 @@ impl ColourManipulatorBuilder {
     }
 
     pub fn build(&self) -> ColourManipulator {
-        let hcv = self.init_hcv.unwrap_or_default();
         let colour_display = if let Some((width, height)) = self.colour_display_size {
-            ColouredBlock::builder()
-                .size(width, height)
-                .initial_colour(&hcv)
-                .build()
+            ColouredBlock::builder().size(width, height).build()
         } else {
             ColouredBlock::builder()
                 .size(360.0.into(), 140.0.into())
-                .initial_colour(&hcv)
                 .build()
         };
-        let saved_hue = if let Some(hue) = hcv.hue() {
-            hue
+        let clamped = if let Some(clamped) = self.clamped {
+            clamped
         } else {
-            Hue::RED
-        };
-        let set_scalar_policy = if let Some(clamped) = self.clamped {
-            if clamped {
-                SetScalarPolicy::Clamp
-            } else {
-                SetScalarPolicy::Accommodate
-            }
-        } else {
-            SetScalarPolicy::default()
+            false
         };
         let button_width = self.button_width.unwrap_or_else(|| 28.0.into());
         let bar_height = self.bar_height.unwrap_or_else(|| 24.0.into());
         let spacing = self.spacing.unwrap_or_else(|| 4.0.into());
+        let mutable_colour = MutableColour::default();
 
         let mut manip = ColourManipulator {
-            hcv,
+            mutable_colour,
             hue_cad: HueCAD::new(),
             value_cad: ValueCAD::new(),
             chroma_cad: ChromaCAD::new(),
             colour_display,
-            saved_hue,
-            set_scalar_policy,
-            rotation_policy: self.rotation_policy,
             delta_size: DeltaSize::Normal,
             button_width,
             bar_height,
             spacing,
+            saved_sextant: Sextant::default(),
+            clamped,
         };
-        manip.set_colour(&hcv);
+        let init_rgb = if let Some(rgb) = self.init_rgb {
+            rgb
+        } else {
+            RGB::<u8>::MEDIUM_GREY
+        };
+        manip.set_colour(&init_rgb);
         manip
     }
 }

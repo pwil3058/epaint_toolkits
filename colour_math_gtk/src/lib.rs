@@ -13,7 +13,7 @@ pub mod colour {
     use gtk3_ext::gdk;
 
     use colour_math::fixed_denominator_rational_numbers::*;
-    use colour_math::{HCV, IntoProps, LightLevel, ManipulatedColour, RGB};
+    use colour_math::{HCV, IntoProps, LightLevel, RGB, manipulate::ManipulatedColour};
 
     pub trait GdkColour: colour_math::Colour {
         fn gdk_rgba(&self) -> gdk::RGBA {
