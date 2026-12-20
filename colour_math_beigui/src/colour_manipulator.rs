@@ -45,6 +45,11 @@ impl DeltaSize {
     }
 }
 
+pub const BLACK_LEFT_TRIANGLE: &'static str = "\u{25C0}";
+pub const BLACK_RIGHT_TRIANGLE: &'static str = "\u{25B6}";
+pub const WHITE_LEFT_TRIANGLE: &'static str = "\u{25C1}";
+pub const WHITE_RIGHT_TRIANGLE: &'static str = "\u{25B7}";
+
 #[derive(Debug)]
 pub struct ColourManipulator {
     mutable_colour: MutableColour,
