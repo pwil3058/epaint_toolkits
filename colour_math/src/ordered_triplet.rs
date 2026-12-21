@@ -315,6 +315,7 @@ impl TryFrom<(Param, Prop, UFDRNum)> for OrderedTriplet {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome<T> {
     Ok(T),
     Clamped(T),
