@@ -7,7 +7,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    OrderedTriplet,
+    MutableColour, OrderedTriplet,
     fixed_denominator_rational_numbers::{AsProportion, IntoProp, NumberConstants, Prop, UFDRNum},
 };
 
@@ -301,8 +301,7 @@ impl Colour for HCV {}
 impl IntoProps for HCV {
     fn proportions(self) -> impl Iterator<Item = Prop> {
         if let Some(hue) = self.hue {
-            OrderedTriplet::try_from((hue.param, *self.chroma, self.sum))
-                .expect("hcv {self:?} should be valid")
+            OrderedTriplet::from_valid_sum_chroma_param(self.sum, *self.chroma, *hue.param)
                 .to_rgb_ordered_triplet(hue.sextant)
                 .into_iter()
         } else {
@@ -336,24 +335,10 @@ impl Add<Angle> for HCV {
     type Output = Self;
 
     fn add(self, angle: Angle) -> Self {
-        if let Some(hue) = self.hue {
-            use HueResult::*;
-            let new_hue = hue + angle;
-            match new_hue.adjust_favouring_chroma_prop(*self.chroma, self.sum) {
-                Hued((chroma, sum)) => HCV {
-                    hue: Some(new_hue),
-                    chroma,
-                    sum,
-                },
-                Grey((chroma, sum)) => HCV {
-                    hue: None,
-                    chroma,
-                    sum,
-                },
-            }
-        } else {
-            self
-        }
+        MutableColour::from(self)
+            .rotate(angle, false)
+            .map(IntoHCV::into_hcv)
+            .unwrap_or(self)
     }
 }
 
@@ -361,24 +346,10 @@ impl Sub<Angle> for HCV {
     type Output = Self;
 
     fn sub(self, angle: Angle) -> Self {
-        if let Some(hue) = self.hue {
-            use HueResult::*;
-            let new_hue = hue - angle;
-            match new_hue.adjust_favouring_chroma_prop(*self.chroma, self.sum) {
-                Hued((chroma, sum)) => HCV {
-                    hue: Some(new_hue),
-                    chroma,
-                    sum,
-                },
-                Grey((chroma, sum)) => HCV {
-                    hue: None,
-                    chroma,
-                    sum,
-                },
-            }
-        } else {
-            self
-        }
+        MutableColour::from(self)
+            .rotate(-angle, false)
+            .map(IntoHCV::into_hcv)
+            .unwrap_or(self)
     }
 }
 

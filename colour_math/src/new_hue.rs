@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Angle, Chroma, Family, HCV, HueConstants, IntoRGB, LightLevel, RGB, Warmth};
 use crate::{
-    FromProps, OrdTripletErr, OrderedTriplet,
+    FromProps, OrderedTriplet,
     fixed_denominator_rational_numbers::{self::*, debug::*},
 };
 
@@ -442,20 +442,20 @@ impl Hue {
     }
 
     pub fn sum_for_max_chroma(&self) -> UFDRNum {
-        UFDRNum::ONE + *self.param
+        self.param.sum_for_max_chroma()
     }
 
     pub fn min_sum_for_chroma_prop(&self, c_prop: Prop) -> Option<UFDRNum> {
         match c_prop {
             Prop::ZERO => None,
-            c_prop => Some(c_prop + *self.param * c_prop),
+            c_prop => Some(self.param.min_sum_for_chroma_prop(c_prop)),
         }
     }
 
     pub fn max_sum_for_chroma_prop(&self, c_prop: Prop) -> Option<UFDRNum> {
         match c_prop {
             Prop::ZERO => None,
-            c_prop => Some(UFDRNum::THREE - c_prop * 2u8 + *self.param * c_prop),
+            c_prop => Some(self.param.max_sum_for_chroma_prop(c_prop)),
         }
     }
 
@@ -511,24 +511,9 @@ impl Hue {
 
     pub fn max_chroma_prop_for_sum(&self, sum: UFDRNum) -> Option<Prop> {
         debug_assert!(sum.is_valid_sum(), "sum: {sum:?}");
-        let sum_for_max_chroma = UFDRNum::ONE + *self.param;
-        let mut c_prop = match sum.cmp(&sum_for_max_chroma) {
-            Ordering::Less => (sum / sum_for_max_chroma).into_prop(),
-            Ordering::Equal => Prop::ONE,
-            Ordering::Greater => {
-                let dividend = UFDRNum::THREE - sum;
-                let divisor = UFDRNum::TWO - *self.param;
-                dividend.div(divisor).into_prop()
-            }
-        };
-        if c_prop == Prop::ZERO {
-            None
-        } else {
-            // N.B. Handle rounding error to ensure this is compatible with sum
-            while sum < self.min_sum_for_chroma_prop(c_prop).unwrap() {
-                c_prop -= Prop(1)
-            }
-            Some(c_prop)
+        match self.param.max_chroma_prop_for_sum(sum) {
+            Prop::ZERO => None,
+            c_prop => Some(c_prop),
         }
     }
 
@@ -544,149 +529,6 @@ impl Hue {
             Some(result)
         } else {
             None
-        }
-    }
-}
-
-impl Hue {
-    /// Trim `sum` to the largest rounded value compatible with `c_prop` for this `Hue`.
-    ///
-    /// Examples:
-    ///
-    /// ```
-    /// use approximately_equal::assert_approx_eq;
-    /// use colour_math::{Chroma, new_hue::*};
-    /// use colour_math::fixed_denominator_rational_numbers::{self::*, debug::*};
-    /// use Sextant::*;
-    ///
-    /// assert_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::ZERO}.adjusted_sum_for_chroma_prop(UFDRNum::TWO, Prop::ONE),
-    ///     HueResult::Hued(UFDRNum::ONE)
-    /// ) ;
-    /// assert_approx_eq!(
-    ///     Hue{sextant: RedGreen, param: Param::HALF}.adjusted_sum_for_chroma_prop(UFDRNum::TWO, Prop::ONE),
-    ///     HueResult::Hued(UFDRNum::from_rational_num(3, 2))
-    /// ) ;
-    /// ```
-    pub fn adjusted_sum_for_chroma_prop(self, sum: UFDRNum, c_prop: Prop) -> HueResult<UFDRNum> {
-        debug_assert!(sum.is_valid_sum());
-        match c_prop {
-            Prop::ZERO => match sum % 3u8 {
-                UFDRNum(1) => HueResult::Grey(sum - UFDRNum::ALMOST_ZERO),
-                UFDRNum(2) => HueResult::Grey(sum + UFDRNum::ALMOST_ZERO),
-                _ => HueResult::Grey(sum),
-            },
-            Prop::ONE => HueResult::Hued(UFDRNum::ONE + *self.param),
-            c_prop => {
-                use OrdTripletErr::*;
-                match OrderedTriplet::try_from((self.param, c_prop, sum)) {
-                    Ok(ordered_triplet) => HueResult::Hued(ordered_triplet.sum()),
-                    Err(err) => match err {
-                        ZeroChroma(ordered_triplet) => HueResult::Grey(ordered_triplet.sum()),
-                        SumTooSmall(sum) => HueResult::Hued(sum),
-                        SumTooLarge(sum) => HueResult::Hued(sum),
-                    },
-                }
-            }
-        }
-    }
-
-    pub fn chroma_for_prop_and_sum(&self, c_prop: Prop, sum: UFDRNum) -> Chroma {
-        match self.sum_for_max_chroma().cmp(&sum) {
-            Ordering::Equal => Chroma::Neither(c_prop),
-            Ordering::Greater => Chroma::Shade(c_prop),
-            Ordering::Less => Chroma::Tint(c_prop),
-        }
-    }
-
-    pub fn adjusted_chroma_for_sum(&self, c_prop: Prop, sum: UFDRNum) -> HueResult<Chroma> {
-        if c_prop == Prop::ZERO {
-            HueResult::Grey(Chroma::ZERO)
-        } else if !self.sum_in_chroma_prop_range(sum, c_prop) {
-            if let Some(chroma) = self.max_chroma_for_sum(sum) {
-                HueResult::Hued(chroma)
-            } else {
-                HueResult::Grey(Chroma::ZERO)
-            }
-        } else {
-            HueResult::Hued(self.chroma_for_prop_and_sum(c_prop, sum))
-        }
-    }
-
-    pub fn adjust_favouring_chroma_prop(
-        &self,
-        c_prop: Prop,
-        sum: UFDRNum,
-    ) -> HueResult<(Chroma, UFDRNum)> {
-        use HueResult::*;
-        debug_assert!(sum.is_valid_sum());
-        match self.adjusted_sum_for_chroma_prop(sum, c_prop) {
-            Hued(adj_sum) => {
-                let chroma = self.chroma_for_prop_and_sum(c_prop, adj_sum);
-                Hued((chroma, adj_sum))
-            }
-            Grey(adj_sum) => Grey((Chroma::ZERO, adj_sum)),
-        }
-    }
-
-    pub fn adjust_favouring_sum(&self, sum: UFDRNum, c_prop: Prop) -> HueResult<(UFDRNum, Chroma)> {
-        use HueResult::*;
-        debug_assert!(sum.is_valid_sum());
-        if c_prop == Prop::ZERO {
-            Grey((sum.as_valid_grey_sum(), Chroma::ZERO))
-        } else {
-            match self.adjusted_chroma_for_sum(c_prop, sum) {
-                Hued(chroma) => {
-                    let sum = self
-                        .adjusted_sum_for_chroma_prop(sum, *chroma)
-                        .hued()
-                        .unwrap();
-                    let chroma = self.chroma_for_prop_and_sum(*chroma, sum);
-                    Hued((sum, chroma))
-                }
-                Grey(chroma) => Grey((sum, chroma)),
-            }
-        }
-    }
-
-    pub fn hcv_favouring_chroma(&self, c_prop: Prop, sum: UFDRNum) -> HueResult<HCV> {
-        use HueResult::*;
-        match self.adjust_favouring_chroma_prop(c_prop, sum) {
-            Hued((chroma, sum)) => Hued(HCV {
-                hue: Some(*self),
-                chroma,
-                sum,
-            }),
-            Grey((chroma, sum)) => Grey(HCV {
-                hue: None,
-                chroma,
-                sum,
-            }),
-        }
-    }
-
-    pub fn hcv_favouring_sum(&self, c_prop: Prop, sum: UFDRNum) -> HueResult<HCV> {
-        use HueResult::*;
-        match self.adjust_favouring_sum(sum, c_prop) {
-            Hued((sum, chroma)) => Hued(HCV {
-                hue: Some(*self),
-                chroma,
-                sum,
-            }),
-            Grey((sum, chroma)) => Grey(HCV {
-                hue: None,
-                chroma,
-                sum,
-            }),
-        }
-    }
-}
-
-impl Hue {
-    pub fn rgb_ordered_triplet(&self, sum: UFDRNum, c_prop: Prop) -> Option<[Prop; 3]> {
-        match OrderedTriplet::try_from((self.param, c_prop, sum)) {
-            Ok(ordered_triplet) => Some(ordered_triplet.to_rgb_ordered_triplet(self.sextant)),
-            Err(_) => None,
         }
     }
 }
@@ -718,33 +560,32 @@ impl From<Angle> for Hue {
                             sextant: Sextant::RedGreen,
                             param: f(angle),
                         }
-                        // Hue::Sextant(SextantHue(Sextant::RedYellow, f(angle)))
                     } else if angle < Angle::GREEN {
                         Hue {
                             sextant: Sextant::GreenRed,
                             param: f(Angle::GREEN - angle),
-                        } // Hue::Sextant(SextantHue(Sextant::GreenYellow, f(Angle::GREEN - angle)))
+                        }
                     } else {
                         Hue {
                             sextant: Sextant::GreenBlue,
                             param: f(angle - Angle::GREEN),
-                        } // Hue::Sextant(SextantHue(Sextant::GreenCyan, f(angle - Angle::GREEN)))
+                        }
                     }
                 } else if angle > Angle::MAGENTA {
                     Hue {
                         sextant: Sextant::RedBlue,
                         param: f(-angle),
-                    } // Hue::Sextant(SextantHue(Sextant::RedMagenta, f(-angle)))
+                    }
                 } else if angle > Angle::BLUE {
                     Hue {
                         sextant: Sextant::BlueRed,
                         param: f(Angle::GREEN + angle),
-                    } // Hue::Sextant(SextantHue(Sextant::BlueMagenta, f(Angle::GREEN + angle)))
+                    }
                 } else {
                     Hue {
                         sextant: Sextant::BlueGreen,
                         param: f(-angle - Angle::GREEN),
-                    } // Hue::Sextant(SextantHue(Sextant::BlueCyan, f(-angle - Angle::GREEN)))
+                    }
                 }
             }
         }
@@ -774,6 +615,3 @@ impl Sub<Angle> for Hue {
         Hue::from(self.angle().sub(angle))
     }
 }
-
-#[cfg(test)]
-mod tests;

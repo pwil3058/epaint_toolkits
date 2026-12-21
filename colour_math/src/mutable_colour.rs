@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use crate::{
-    Angle, Chroma, Colour, ColourAttributes, Hue, IntoHCV, IntoRGB, LightLevel, OrderedTriplet,
-    Param, RGB, Sextant, fixed_denominator_rational_numbers::*, ordered_triplet::Outcome,
+    Angle, Chroma, Colour, ColourAttributes, HCV, Hue, IntoHCV, IntoRGB, LightLevel,
+    OrderedTriplet, Param, RGB, Sextant, fixed_denominator_rational_numbers::*,
+    ordered_triplet::Outcome,
 };
 
 impl<T> Outcome<T> {
@@ -23,11 +24,17 @@ pub struct MutableColour {
 }
 
 impl<L: LightLevel> From<RGB<L>> for MutableColour {
-    fn from(value: RGB<L>) -> Self {
+    fn from(rgb: RGB<L>) -> Self {
         Self {
-            sextant: Sextant::try_from(value).unwrap_or_default(),
-            ordered_triplet: OrderedTriplet::from(value),
+            sextant: Sextant::try_from(rgb).unwrap_or_default(),
+            ordered_triplet: OrderedTriplet::from(rgb),
         }
+    }
+}
+
+impl From<HCV> for MutableColour {
+    fn from(hcv: HCV) -> Self {
+        Self::from(hcv.into_rgb::<Prop>())
     }
 }
 

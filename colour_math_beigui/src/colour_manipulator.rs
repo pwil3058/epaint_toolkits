@@ -136,6 +136,7 @@ impl ColourManipulator {
     pub fn set_clamped(&mut self, clamped: bool) {
         self.clamped = clamped
     }
+
     fn apply_outcome(&mut self, outcome: Outcome<MutableColour>) -> bool {
         match outcome {
             Outcome::Ok(mc) | Outcome::Clamped(mc) | Outcome::Accommodated(mc) => {
