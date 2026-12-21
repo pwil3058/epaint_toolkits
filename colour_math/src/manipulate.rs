@@ -4,21 +4,6 @@ use crate::debug::ApproxEq;
 use crate::{Angle, HCV, IntoHCV, IntoRGB, LightLevel, RGB, Sextant};
 use crate::{MutableColour, Outcome, fixed_denominator_rational_numbers::*};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SetScalarPolicy {
-    Clamp,
-    #[default]
-    Accommodate,
-    Reject,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum SetHuePolicy {
-    #[default]
-    FavourChroma,
-    FavourValue,
-}
-
 impl<T: Sized + Copy + PartialEq + ApproxEq + Eq> Outcome<T> {
     pub fn approx_eq(&self, other: &Self, limit: Option<u64>) -> bool {
         match self {
