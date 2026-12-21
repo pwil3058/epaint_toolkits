@@ -6,7 +6,7 @@ use colour_math::{HCV, HueConstants, RGBConstants};
 use colour_math_beigui::{ColourAttributeType, ColouredShape, HueWheel, Shape};
 
 use colour_math_egui_lib::ShowColourMath;
-use colour_math_egui_lib::components::hue_wheel::ShowHueWheel;
+use colour_math_egui_lib::hue_wheel::ShowHueWheel;
 
 mod app_shell;
 use app_shell::AppShell;

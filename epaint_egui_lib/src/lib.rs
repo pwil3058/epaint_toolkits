@@ -1,12 +1,16 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-pub mod components;
 pub mod icons;
-pub mod widgets;
+pub mod medium_editor;
+pub mod paint_editor;
+pub mod paint_factory;
+pub mod paint_range_table;
+pub mod properties;
+pub mod properties_editor;
+pub mod text_entry;
 
-pub use components::*;
 pub use icons::*;
-pub use widgets::*;
+pub use medium_editor::*;
 
 pub trait ShowEpaint {
     type Output;

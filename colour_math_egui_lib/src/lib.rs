@@ -12,14 +12,14 @@ pub mod hue_wheel;
 pub mod rgb_hex_entry;
 pub mod screen_sampler;
 
-pub use crate::attribute_display::*;
-pub use crate::colour::*;
-pub use crate::colour_button::*;
-pub use crate::coloured_block::*;
-pub use crate::drawer::*;
-pub use crate::hex_entry::*;
-pub use crate::hue_wheel::*;
-pub use crate::screen_sampler::*;
+pub use attribute_display::*;
+pub use colour::*;
+pub use colour_button::*;
+pub use coloured_block::*;
+pub use drawer::*;
+pub use hex_entry::*;
+pub use hue_wheel::*;
+pub use screen_sampler::*;
 
 pub trait ShowColourMath {
     type Output;
