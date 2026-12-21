@@ -39,9 +39,21 @@ pub fn view_paint_range_table<'a, M: PaintMedium + 'a>(
     table: &'a PaintRangeTable<M>,
     popup: &'a PaintTablePopup,
 ) -> Element<'a, PaintTableMessage> {
+    let paints = table.sorted_paints();
+
+    let (id_w, name_w, notes_w) = paints.iter().fold(
+        (COL_ID_W, COL_NAME_W, COL_NOTES_W),
+        |(max_id, max_name, max_notes), p| {
+            let iw = (p.id.chars().count() as f32 * 7.5 + 16.0).max(max_id);
+            let nw = (p.name.chars().count() as f32 * 7.2 + 16.0).max(max_name);
+            let dw = (p.notes.chars().count() as f32 * 6.8 + 16.0).max(max_notes);
+            (iw, nw, dw)
+        },
+    );
+
     let mut header_row = row![
-        header_btn(table, "Id", SortColumn::Id, COL_ID_W),
-        header_btn(table, "Name", SortColumn::Name, COL_NAME_W),
+        header_btn(table, "Id", SortColumn::Id, id_w),
+        header_btn(table, "Name", SortColumn::Name, name_w),
     ]
     .spacing(3)
     .align_y(Alignment::Center);
@@ -64,12 +76,17 @@ pub fn view_paint_range_table<'a, M: PaintMedium + 'a>(
         ));
     }
 
-    header_row = header_row.push(header_btn(table, "Notes", SortColumn::Notes, COL_NOTES_W));
+    header_row = header_row.push(header_btn(table, "Notes", SortColumn::Notes, notes_w));
 
     let mut rows_col = column![header_row].spacing(2);
     for paint in table.sorted_paints() {
         let is_selected = table.selected_key.as_deref() == Some(paint.key());
-        rows_col = rows_col.push(render_paint_row(paint, is_selected, &table.attr_types));
+        rows_col = rows_col.push(render_paint_row(
+            paint,
+            is_selected,
+            &table.attr_types,
+            (id_w, name_w, notes_w),
+        ));
     }
 
     let table_scroll = scrollable(rows_col)
@@ -202,14 +219,15 @@ fn render_paint_row<'a, M: PaintMedium>(
     paint: &'a Paint<M>,
     is_selected: bool,
     attr_types: &[ColourAttributeType],
+    (id_w, name_w, notes_w): (f32, f32, f32),
 ) -> Element<'a, PaintTableMessage> {
     let paint_bg: Color = paint.colour.cm_into();
     let paint_fg: Color = paint.colour.best_foreground().into_rgb::<u8>().cm_into();
     let key = paint.key().to_string();
 
     let mut cells = row![
-        coloured_cell(&paint.id, paint_bg, paint_fg, COL_ID_W, is_selected),
-        coloured_cell(&paint.name, paint_bg, paint_fg, COL_NAME_W, is_selected),
+        coloured_cell(&paint.id, paint_bg, paint_fg, id_w, is_selected),
+        coloured_cell(&paint.name, paint_bg, paint_fg, name_w, is_selected),
     ]
     .spacing(3)
     .align_y(Alignment::Center);
@@ -297,14 +315,50 @@ fn render_paint_row<'a, M: PaintMedium>(
         ));
     }
 
-    let notes_cell = container(text(paint.notes.as_str()).size(12))
-        .width(Length::Fixed(COL_NOTES_W))
+    let notes_cell: Element<'a, PaintTableMessage> = container(text(paint.notes.as_str()).size(12))
+        .width(Length::Fixed(notes_w))
         .padding(Padding::new(2.0).left(5.0).right(5.0))
         .style(move |_| container::Style {
             border: selected_border(is_selected),
             ..container::Style::default()
-        });
+        })
+        .into();
     cells = cells.push(notes_cell);
+    // let notes_cell: Element<'a, PaintTableMessage> = container(text(paint.notes.as_str()).size(12))
+    // .width(Length::Fixed(COL_NOTES_W))
+    // .height(Length::Fixed(20.0))
+    // .padding(Padding::new(2.0).left(5.0).right(5.0))
+    // .style(move |_| container::Style {
+    // border: selected_border(is_selected),
+    // ..container::Style::default()
+    // })
+    // .into();
+    // cells = cells.push(notes_cell);
+    // let notes_cell = container(
+    // text(paint.notes.as_str())
+    // .size(12)
+    // .wrapping(text::Wrapping::None),
+    // )
+    // .width(Length::Fixed(COL_NOTES_W))
+    // .height(Length::Fixed(20.0))
+    // .clip(true)
+    // .padding(Padding::new(2.0).left(5.0).right(5.0))
+    // .style(move |_: &iced::Theme| container::Style {
+    // border: selected_border(is_selected),
+    // ..container::Style::default()
+    // });
+    // .style(move |_| container::Style {
+    // border: selected_border(is_selected),
+    // ..container::Style::default()
+    // });
+    // let notes_cell = container(text(paint.notes.as_str()).size(12))
+    // .width(Length::Fixed(COL_NOTES_W))
+    // .padding(Padding::new(2.0).left(5.0).right(5.0))
+    // .style(move |_| container::Style {
+    // border: selected_border(is_selected),
+    // ..container::Style::default()
+    // });
+    // cells = cells.push(notes_cell);
 
     let key_left = key.clone();
     let key_right = key;
