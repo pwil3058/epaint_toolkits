@@ -4,7 +4,7 @@ use colour_math_beigui::ColourEditor;
 use eframe::egui;
 
 use crate::ShowColourMath;
-use crate::widgets::rgb_hex_entry::ShowRGBHexEntry;
+use crate::rgb_hex_entry::ShowRGBHexEntry;
 
 impl ShowColourMath for ColourEditor {
     type Output = bool;

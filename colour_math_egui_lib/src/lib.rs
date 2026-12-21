@@ -1,16 +1,25 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+pub mod attribute_display;
 pub mod colour;
-pub mod components;
+pub mod colour_button;
+pub mod colour_editor;
+pub mod colour_manipulator;
+pub mod coloured_block;
 pub mod drawer;
+pub mod hex_entry;
+pub mod hue_wheel;
+pub mod rgb_hex_entry;
 pub mod screen_sampler;
-pub mod widgets;
 
+pub use crate::attribute_display::*;
 pub use crate::colour::*;
-pub use crate::components::*;
+pub use crate::colour_button::*;
+pub use crate::coloured_block::*;
 pub use crate::drawer::*;
+pub use crate::hex_entry::*;
+pub use crate::hue_wheel::*;
 pub use crate::screen_sampler::*;
-pub use crate::widgets::*;
 
 pub trait ShowColourMath {
     type Output;

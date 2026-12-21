@@ -3,7 +3,7 @@
 use eframe::egui;
 use serde::{Serialize, de::DeserializeOwned};
 
-use colour_math_egui_lib::components::hue_wheel::ShowHueWheel;
+use colour_math_egui_lib::hue_wheel::ShowHueWheel;
 
 use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;

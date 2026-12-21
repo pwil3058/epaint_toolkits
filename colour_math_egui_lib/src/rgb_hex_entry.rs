@@ -3,7 +3,7 @@
 use colour_math::RGB;
 use colour_math_beigui::RGBHexEntry;
 
-use crate::widgets::hex_entry::*;
+use crate::hex_entry::*;
 
 pub trait ShowRGBHexEntry {
     fn show(&self, ui: &mut egui::Ui, initial_rgb: Option<RGB<u8>>) -> Option<RGB<u8>>;
