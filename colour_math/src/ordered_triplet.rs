@@ -324,6 +324,22 @@ pub enum Outcome<T> {
 }
 
 impl<T> Outcome<T> {
+    pub fn expect(self, msg: &str) -> T {
+        use Outcome::*;
+        match self {
+            Ok(t) | Clamped(t) | Accommodated(t) => t,
+            _ => panic!("{msg}"),
+        }
+    }
+
+    pub fn unwrap(self) -> T {
+        use Outcome::*;
+        match self {
+            Ok(t) | Clamped(t) | Accommodated(t) => t,
+            _ => panic!("attempt to extract content from rejected Outcome"),
+        }
+    }
+
     pub fn unwrap_or(self, default: T) -> T {
         match self {
             Outcome::Ok(t) | Outcome::Clamped(t) | Outcome::Accommodated(t) => t,

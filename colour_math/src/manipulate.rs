@@ -24,24 +24,6 @@ impl<T: Sized + Copy + PartialEq + ApproxEq + Eq> Outcome<T> {
     }
 }
 
-impl<T: Sized + Copy + PartialEq + Eq> Outcome<T> {
-    pub fn expect(self, msg: &str) -> T {
-        use Outcome::*;
-        match self {
-            Ok(t) | Clamped(t) | Accommodated(t) => t,
-            _ => panic!("{msg}"),
-        }
-    }
-
-    pub fn unwrap(self) -> T {
-        use Outcome::*;
-        match self {
-            Ok(t) | Clamped(t) | Accommodated(t) => t,
-            _ => panic!("attempt to extract content from rejected Outcome"),
-        }
-    }
-}
-
 pub trait ManipulatedColour: Sized + Copy + PartialEq {
     fn lightened(self, delta: Prop) -> Self;
     fn darkened(self, delta: Prop) -> Self;
