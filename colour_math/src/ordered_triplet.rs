@@ -322,6 +322,16 @@ pub enum Outcome<T> {
     Accommodated(T),
     NoChange,
 }
+
+impl<T> Outcome<T> {
+    pub fn unwrap_or(self, default: T) -> T {
+        match self {
+            Outcome::Ok(t) | Outcome::Clamped(t) | Outcome::Accommodated(t) => t,
+            Outcome::NoChange => default,
+        }
+    }
+}
+
 impl OrderedTriplet {
     /// Reconstructs an `OrderedTriplet` for a valid `target_sum` in `[min_sum, max_sum]`,
     /// preserving `c_prop` and `hue_param` with `first >= second >= third`.

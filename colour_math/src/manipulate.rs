@@ -74,47 +74,37 @@ impl ManipulatedColour for HCV {
 
 impl<L: LightLevel> ManipulatedColour for RGB<L> {
     fn lightened(self, delta: Prop) -> Self {
-        use Outcome::*;
-        let mutable_colour: MutableColour = self.into();
-        match mutable_colour.incr_value(delta, false) {
-            Ok(value) | Clamped(value) | Accommodated(value) => value.into_rgb::<L>(),
-            NoChange => self,
-        }
+        MutableColour::from(self)
+            .incr_value(delta, false)
+            .map(IntoRGB::into_rgb)
+            .unwrap_or(self)
     }
 
     fn darkened(self, delta: Prop) -> Self {
-        use Outcome::*;
-        let mutable_colour: MutableColour = self.into();
-        match mutable_colour.decr_value(delta, false) {
-            Ok(value) | Clamped(value) | Accommodated(value) => value.into_rgb::<L>(),
-            NoChange => self,
-        }
+        MutableColour::from(self)
+            .decr_value(delta, false)
+            .map(IntoRGB::into_rgb)
+            .unwrap_or(self)
     }
 
     fn saturated(self, delta: Prop) -> Self {
-        use Outcome::*;
-        let mutable_colour: MutableColour = self.into();
-        match mutable_colour.incr_chroma(delta, false, Sextant::RedGreen) {
-            Ok(value) | Clamped(value) | Accommodated(value) => value.into_rgb::<L>(),
-            NoChange => self,
-        }
+        MutableColour::from(self)
+            .incr_chroma(delta, false, Sextant::RedGreen)
+            .map(IntoRGB::into_rgb)
+            .unwrap_or(self)
     }
 
     fn greyed(self, delta: Prop) -> Self {
-        use Outcome::*;
-        let mutable_colour: MutableColour = self.into();
-        match mutable_colour.decr_chroma(delta, false) {
-            Ok(value) | Clamped(value) | Accommodated(value) => value.into_rgb::<L>(),
-            NoChange => self,
-        }
+        MutableColour::from(self)
+            .decr_chroma(delta, false)
+            .map(IntoRGB::into_rgb)
+            .unwrap_or(self)
     }
 
     fn rotated(self, delta_angle: Angle) -> Self {
-        use Outcome::*;
-        let mutable_colour: MutableColour = self.into();
-        match mutable_colour.rotate(delta_angle, false) {
-            Ok(value) | Clamped(value) | Accommodated(value) => value.into_rgb::<L>(),
-            NoChange => self,
-        }
+        MutableColour::from(self)
+            .rotate(delta_angle, false)
+            .map(IntoRGB::into_rgb)
+            .unwrap_or(self)
     }
 }
