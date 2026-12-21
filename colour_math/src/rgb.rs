@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 use std::{
     cmp::Ordering,
+    convert::From,
     convert::TryInto,
-    convert::{From, TryFrom},
     ops::{Deref, Div, DivAssign, Mul, MulAssign},
     ops::{Index, IndexMut},
     str::FromStr,
@@ -21,7 +21,7 @@ use crate::{
     Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, OrderedTriplet,
     RGBConstants, ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
-    new_hue::*,
+    hue::*,
 };
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Hash, PartialEq, Eq, Default)]

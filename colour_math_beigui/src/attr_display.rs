@@ -8,7 +8,7 @@ use colour_math::{
     Colour, ColourAttributes, HueConstants, RGBConstants, ScalarAttributeType,
     attributes::{Chroma, Greyness, Value, Warmth},
     hcv::HCV,
-    new_hue::*,
+    hue::*,
 };
 
 use crate::{Dirn, Draw, DrawIsosceles, Point, Size, TextPosn};

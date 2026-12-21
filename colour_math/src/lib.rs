@@ -13,11 +13,10 @@ pub use crate::{
     //     Unsigned, UnsignedInteger,
     // },
     hcv::*,
-    // manipulate::{ManipulatedColour, Outcome, SetHuePolicy, SetScalarPolicy},
+    hue::*,
+    manipulate::ManipulatedColour,
     mixing::WeightedAverageMixer,
-    //hue::{CMYHue, Hue, RGBHue, Sextant, SextantHue},
     mutable_colour::*,
-    new_hue::*,
     ordered_triplet::*,
     rgb::{ComponentMask, IntoRGB, RGB, RGBFrom},
     useful_consts::UsefulFloatConstants,
@@ -28,11 +27,10 @@ pub mod angle;
 pub mod attributes;
 pub mod fixed_denominator_rational_numbers;
 pub mod hcv;
-// pub mod hue;
+pub mod hue;
 pub mod manipulate;
 pub mod mixing;
 pub mod mutable_colour;
-pub mod new_hue;
 pub mod ordered_triplet;
 pub mod rgb;
 pub mod useful_consts;

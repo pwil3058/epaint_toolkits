@@ -14,7 +14,7 @@ use crate::fixed_denominator_rational_numbers::{
 };
 
 use crate::HueConstants;
-use crate::new_hue::*;
+use crate::hue::*;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Chroma {

@@ -1,8 +1,5 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
-use std::{
-    convert::TryFrom,
-    ops::{Add, Sub},
-};
+use std::ops::{Add, Sub};
 
 use serde::{Deserialize, Serialize};
 
@@ -15,7 +12,7 @@ use crate::{
     Angle, Colour, ColourAttributes, FromProps, HueConstants, IntoProps, LightLevel, RGBConstants,
     ScalarAttributeType,
     attributes::{Chroma, Family, Value, Warmth},
-    new_hue::*,
+    hue::*,
     rgb::{IntoRGB, RGB},
 };
 
