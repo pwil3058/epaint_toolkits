@@ -242,6 +242,9 @@ pub trait Colour: Sized + Copy + ColourAttributes + IntoRGB + IntoHCV {
 }
 
 #[cfg(test)]
+mod tests;
+
+#[cfg(test)]
 mod rgb_tests {
     use super::*;
     use std::str::FromStr;
