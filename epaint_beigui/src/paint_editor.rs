@@ -94,7 +94,7 @@ impl<M: PaintMedium> PaintEditor<M> {
             name: self.name_entry.text.clone(),
             notes: self.notes_entry.text.clone(),
             colour: self.colour_editor.colour,
-            medium: self.medium_editor.medium,
+            medium: self.medium_editor.medium.clone(),
         };
         let edited_paint = self.edited_paint.clone();
         self.edited_paint = Some(paint.clone());
@@ -127,7 +127,7 @@ impl<M: PaintMedium> PaintEditor<M> {
         self.id_entry.text = paint.id.clone();
         self.name_entry.text = paint.name.clone();
         self.notes_entry.text = paint.notes.clone();
-        self.medium_editor.medium = paint.medium;
+        self.medium_editor.medium = paint.medium.clone();
         self.colour_editor.set_colour(&paint.colour);
         self.current_state = State(SAV_NAME_READY | SAV_ID_READY);
     }

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::{
     mixtures::{MixingSession, Mixture, MixtureBuilder},
     paint::{Paint, RangePaint},
+    paint_medium::*,
     properties::{
         Finish, Fluorescence, Granulation, Lightfastness, Luminescence, Metallicness, Opacity,
         Permanence, Properties, PropertiesMixer, Property, PropertyIfce, PropertyType,

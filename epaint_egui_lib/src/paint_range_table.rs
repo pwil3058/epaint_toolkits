@@ -38,7 +38,7 @@ impl<M: PaintMedium> ShowEpaint for PaintRangeTable<M> {
                         );
                     }
 
-                    for (idx, &header) in M::LIST_HEADERS.iter().enumerate() {
+                    for (idx, header) in M::list_headers().enumerate() {
                         self.header_button(ui, header, SortColumn::Property(idx));
                     }
 
