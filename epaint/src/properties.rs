@@ -580,7 +580,7 @@ impl PropertiesMixer {
             let variant_64s = properties.property_variants_u64();
             debug_assert_eq!(variant_64s.len(), self.property_types.len());
             for (sum, value) in self.sums.iter_mut().zip(variant_64s.iter()) {
-                *sum += value;
+                *sum += value * parts;
             }
             self.total_parts += parts;
         }
