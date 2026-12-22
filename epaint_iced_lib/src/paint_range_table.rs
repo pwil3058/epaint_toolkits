@@ -67,7 +67,7 @@ pub fn view_paint_range_table<'a, M: PaintMedium + 'a>(
         ));
     }
 
-    for (idx, &header) in M::LIST_HEADERS.iter().enumerate() {
+    for (idx, header) in M::list_headers().enumerate() {
         header_row = header_row.push(header_btn(
             table,
             header,
