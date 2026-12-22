@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use crate::{
-    Angle, Chroma, ColourAttributes, Family, HCV, Hue, HueConstants, IntoRGB, MutableColour,
+    Angle, ColourAttributes, Family, HCV, Hue, HueConstants, IntoRGB, MutableColour,
     OrderedTriplet, Outcome, Param, PropInto, RGB, RGBConstants, Sextant, Warmth,
     fixed_denominator_rational_numbers::{
         AsProportion, IntoProp, NumberConstants, Prop, UFDRNum, debug::ApproxEq,

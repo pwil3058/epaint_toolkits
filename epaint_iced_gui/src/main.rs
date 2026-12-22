@@ -17,6 +17,15 @@ use iced::widget::{button, column, container, row, stack, text, text_input};
 use iced::{Alignment, Color, Element, Length, Padding, Size, Subscription, Task, Theme, window};
 
 pub fn main() -> iced::Result {
+    let recollections_path =
+        path_utilities::expand_home_dir_or_mine("~/.config/epaint/recollections.json");
+    if let Err(err) = recollections::init(&recollections_path) {
+        eprintln!(
+            "Warning: could not initialise recollections at {}: {err}",
+            recollections_path.display()
+        );
+    }
+
     let icon = XPMS
         .iter()
         .find(|(name, _)| *name == "paint_standard")
@@ -48,6 +57,8 @@ enum AppMessage {
     FileBrowsed(Option<PathBuf>),
     FileDialogCancel,
     FileDialogConfirm,
+    FocusNext,
+    FocusPrevious,
 }
 
 struct GuiRunner {
@@ -99,6 +110,17 @@ impl GuiRunner {
                     ColourEditorMessage::Manipulator(ManipulatorMessage::ModifiersChanged(mods)),
                 )),
             )),
+            keyboard::Event::KeyPressed {
+                key: keyboard::Key::Named(keyboard::key::Named::Tab),
+                modifiers,
+                ..
+            } => {
+                if modifiers.shift() {
+                    Some(AppMessage::FocusPrevious)
+                } else {
+                    Some(AppMessage::FocusNext)
+                }
+            }
             _ => None,
         })
     }
@@ -108,34 +130,31 @@ impl GuiRunner {
             AppMessage::Factory(f_msg) => {
                 match update_paint_factory(&mut self.factory, &mut self.ui_state, &f_msg) {
                     FactoryAction::LoadRequested => {
-                        self.file_path_input = self
-                            .factory
-                            .current_path
-                            .as_ref()
-                            .map(|p| p.display().to_string())
-                            .unwrap_or_default();
+                        self.file_path_input =
+                            epaint_beigui::initial_load_path(self.factory.current_path.as_deref())
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default();
                         self.file_dialog = Some(FileDialogMode::Load);
                     }
                     FactoryAction::SaveAsRequested => {
-                        self.file_path_input = self
+                        let slug = self
                             .factory
-                            .current_path
-                            .as_ref()
-                            .map(|p| p.display().to_string())
-                            .unwrap_or_else(|| {
-                                let slug = self
-                                    .factory
-                                    .range_id()
-                                    .name
-                                    .trim()
-                                    .to_lowercase()
-                                    .replace(' ', "_");
-                                if slug.is_empty() {
-                                    String::from("paint_range.json")
-                                } else {
-                                    format!("{slug}.json")
-                                }
-                            });
+                            .range_id()
+                            .name
+                            .trim()
+                            .to_lowercase()
+                            .replace(' ', "_");
+                        let default_name = if slug.is_empty() {
+                            String::from("paint_range.json")
+                        } else {
+                            format!("{slug}.json")
+                        };
+                        self.file_path_input = epaint_beigui::initial_save_path(
+                            self.factory.current_path.as_deref(),
+                            &default_name,
+                        )
+                        .display()
+                        .to_string();
                         self.file_dialog = Some(FileDialogMode::SaveAs);
                     }
                     FactoryAction::None => {}
@@ -183,21 +202,24 @@ impl GuiRunner {
             }
             AppMessage::FileDialogConfirm => {
                 if let Some(mode) = self.file_dialog.take() {
-                    let path = PathBuf::from(self.file_path_input.trim());
-                    let action_label = match mode {
-                        FileDialogMode::Load => "Load",
-                        FileDialogMode::SaveAs => "Save",
-                    };
+                    let raw_input = self.file_path_input.trim();
+                    let path = path_utilities::absolute_path_buf(raw_input)
+                        .unwrap_or_else(|_| PathBuf::from(raw_input));
                     let result = match mode {
                         FileDialogMode::Load => self.factory.load_from_file(&path),
                         FileDialogMode::SaveAs => self.factory.write_to_file(&path),
                     };
-                    if let Err(err) = result {
-                        self.factory.status_message = format!("{action_label} failed: {err}");
+                    match result {
+                        Ok(()) => epaint_beigui::remember_paint_path(&path),
+                        Err(err) => {
+                            self.factory.status_message = format!("File operation failed: {err}");
+                        }
                     }
                 }
                 Task::none()
             }
+            AppMessage::FocusNext => iced::widget::operation::focus_next(),
+            AppMessage::FocusPrevious => iced::widget::operation::focus_previous(),
         }
     }
     fn view(&self) -> Element<'_, AppMessage> {

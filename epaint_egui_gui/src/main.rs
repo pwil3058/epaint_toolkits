@@ -12,6 +12,15 @@ use epaint_beigui::{FactoryAction, PaintFactory};
 use epaint_egui_lib::{IconSet, ShowEpaint, xpm_to_icon_data};
 
 fn main() -> eframe::Result {
+    let recollections_path =
+        path_utilities::expand_home_dir_or_mine("~/.config/epaint/recollections.json");
+    if let Err(err) = recollections::init(&recollections_path) {
+        eprintln!(
+            "Warning: could not initialise recollections at {}: {err}",
+            recollections_path.display()
+        );
+    }
+
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(egui::vec2(1280.0, 720.0));
     if let Some((_, xpm)) = XPMS.iter().find(|(name, _)| *name == "paint_standard") {
         viewport = viewport.with_icon(xpm_to_icon_data(xpm));
@@ -105,30 +114,37 @@ impl GuiRunner {
             .open(&mut open)
             .show(ctx, |ui| {
                 ui.label("File path (.json):");
-                ui.add(egui::TextEdit::singleline(&mut self.file_path_input).desired_width(420.0));
-                if ui.button("Browse...").clicked() {
-                    let cur = if self.file_path_input.trim().is_empty() {
-                        self.factory.current_path.clone()
-                    } else {
-                        Some(PathBuf::from(self.file_path_input.trim()))
-                    };
+                ui.horizontal(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.file_path_input).desired_width(340.0),
+                    );
+                    if ui.button("Browse...").clicked() {
+                        let cur = if self.file_path_input.trim().is_empty() {
+                            self.factory.current_path.clone()
+                        } else {
+                            Some(PathBuf::from(self.file_path_input.trim()))
+                        };
 
-                    let picked = match mode {
-                        FileDialogMode::Load => epaint_beigui::pick_paint_file(cur.as_deref()),
-                        FileDialogMode::SaveAs => {
-                            let default_name = cur
-                                .as_ref()
-                                .and_then(|p| p.file_name())
-                                .and_then(|n| n.to_str())
-                                .map(String::from);
-                            epaint_beigui::save_paint_file(cur.as_deref(), default_name.as_deref())
+                        let picked = match mode {
+                            FileDialogMode::Load => epaint_beigui::pick_paint_file(cur.as_deref()),
+                            FileDialogMode::SaveAs => {
+                                let default_name = cur
+                                    .as_ref()
+                                    .and_then(|p| p.file_name())
+                                    .and_then(|n| n.to_str())
+                                    .map(String::from);
+                                epaint_beigui::save_paint_file(
+                                    cur.as_deref(),
+                                    default_name.as_deref(),
+                                )
+                            }
+                        };
+
+                        if let Some(path) = picked {
+                            self.file_path_input = path.display().to_string();
                         }
-                    };
-
-                    if let Some(path) = picked {
-                        self.file_path_input = path.display().to_string();
                     }
-                }
+                });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {
@@ -145,13 +161,20 @@ impl GuiRunner {
                         )
                         .clicked()
                     {
-                        let path = PathBuf::from(self.file_path_input.trim());
+                        let raw_input = self.file_path_input.trim();
+                        let path = path_utilities::absolute_path_buf(raw_input)
+                            .unwrap_or_else(|_| PathBuf::from(raw_input));
+
                         let result = match mode {
                             FileDialogMode::Load => self.factory.load_from_file(&path),
                             FileDialogMode::SaveAs => self.factory.write_to_file(&path),
                         };
-                        if let Err(err) = result {
-                            self.factory.status_message = format!("{action_label} failed: {err}");
+                        match result {
+                            Ok(()) => epaint_beigui::remember_paint_path(&path),
+                            Err(err) => {
+                                self.factory.status_message =
+                                    format!("{action_label} failed: {err}");
+                            }
                         }
                         self.file_dialog = None;
                     }
@@ -168,34 +191,31 @@ impl eframe::App for GuiRunner {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         match self.factory.show(ui) {
             FactoryAction::LoadRequested => {
-                self.file_path_input = self
-                    .factory
-                    .current_path
-                    .as_ref()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
+                self.file_path_input =
+                    epaint_beigui::initial_load_path(self.factory.current_path.as_deref())
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_default();
                 self.file_dialog = Some(FileDialogMode::Load);
             }
             FactoryAction::SaveAsRequested => {
-                self.file_path_input = self
+                let slug = self
                     .factory
-                    .current_path
-                    .as_ref()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_else(|| {
-                        let slug = self
-                            .factory
-                            .range_id()
-                            .name
-                            .trim()
-                            .to_lowercase()
-                            .replace(' ', "_");
-                        if slug.is_empty() {
-                            String::from("paint_range.json")
-                        } else {
-                            format!("{slug}.json")
-                        }
-                    });
+                    .range_id()
+                    .name
+                    .trim()
+                    .to_lowercase()
+                    .replace(' ', "_");
+                let default_name = if slug.is_empty() {
+                    String::from("paint_range.json")
+                } else {
+                    format!("{slug}.json")
+                };
+                self.file_path_input = epaint_beigui::initial_save_path(
+                    self.factory.current_path.as_deref(),
+                    &default_name,
+                )
+                .display()
+                .to_string();
                 self.file_dialog = Some(FileDialogMode::SaveAs);
             }
             FactoryAction::None => {}

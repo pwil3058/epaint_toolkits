@@ -4,8 +4,8 @@ use colour_math_egui_lib::ShowColourMath;
 
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
-    MaskedCondns, MediumEditor, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED,
-    SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
+    EditorIndicator, MaskedCondns, MediumEditor, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY,
+    SAV_NAME_CHANGED, SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
 };
 
 use crate::ShowEpaint;
@@ -77,39 +77,33 @@ where
             ui.add_space(6.0);
 
             let bar_width = f32::from(self.width);
-            let bar_height = 5.0;
+            let bar_height = 6.0;
 
-            // Bar 1: Readiness (Green = ready, Yellow = incomplete)
-            let ready_color = if self.is_ready() {
-                egui::Color32::from_rgb(0x2E, 0xCC, 0x71)
-            } else {
-                egui::Color32::from_rgb(0xF1, 0xC4, 0x0F)
+            let (bar_color, bar_tip) = match self.indicator() {
+                EditorIndicator::Idle => (
+                    egui::Color32::BLACK,
+                    "Idle: no paint loaded and no unsaved changes",
+                ),
+                EditorIndicator::ReadyWithChanges => (
+                    egui::Color32::from_rgb(0xF1, 0xC4, 0x0F),
+                    "Ready: unsaved changes can be added/saved",
+                ),
+                EditorIndicator::IncompleteWithChanges => (
+                    egui::Color32::from_rgb(0xE7, 0x4C, 0x3C),
+                    "Incomplete: ID and Name are required before saving",
+                ),
+                EditorIndicator::CleanEditing => (
+                    egui::Color32::from_rgb(0x2E, 0xCC, 0x71),
+                    "Editing: paint loaded with no unsaved changes",
+                ),
             };
-            let ready_tip = if self.is_ready() {
-                "Ready to add/accept paint"
-            } else {
-                "Not ready: ID and Name are required"
-            };
-            let (ready_rect, ready_resp) =
+
+            let (bar_rect, bar_resp) =
                 ui.allocate_exact_size(egui::vec2(bar_width, bar_height), egui::Sense::hover());
-            ui.painter().rect_filled(ready_rect, 2.0, ready_color);
-            ready_resp.on_hover_text(ready_tip);
+            ui.painter().rect_filled(bar_rect, 2.0, bar_color);
+            bar_resp.on_hover_text(bar_tip);
 
             ui.add_space(3.0);
-
-            // Bar 2: Unsaved changes while ready (Red = ready & changed, Panel fill otherwise)
-            let dirty_ready = self.is_ready() && self.has_changes();
-            let dirty_color = if dirty_ready {
-                egui::Color32::from_rgb(0xE7, 0x4C, 0x3C)
-            } else {
-                ui.visuals().panel_fill
-            };
-            let (dirty_rect, dirty_resp) =
-                ui.allocate_exact_size(egui::vec2(bar_width, bar_height), egui::Sense::hover());
-            ui.painter().rect_filled(dirty_rect, 2.0, dirty_color);
-            if dirty_ready {
-                dirty_resp.on_hover_text("Paint has unaccepted changes");
-            }
         });
     }
 }

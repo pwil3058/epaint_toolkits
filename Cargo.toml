@@ -51,8 +51,10 @@ xcap = "0.10"
 # crates from my github account
 gtk3_ext = { git = "https://github.com/pwil3058/rs_pw_gix" }
 approximately_equal = { git = "https://github.com/pwil3058/approximately_equal" }
-path_utilities = { git = "https://github.com/pwil3058/rust_utilities" }
+#path_utilities = { git = "https://github.com/pwil3058/rust_utilities" }
+path_utilities = { path = "../rust_utilities/path_utilities" }
 recollections = { git = "https://github.com/pwil3058/rust_utilities" }
+# recollections = { path = "../rust_utilities/recollections" }
 
 # local crates
 colour_math = { path = "./colour_math" }

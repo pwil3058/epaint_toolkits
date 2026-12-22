@@ -43,6 +43,34 @@ pub struct PaintEditor<M: PaintMedium> {
     pub width: UFDRNum,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorIndicator {
+    /// Not editing an existing paint and no unsaved changes
+    Idle,
+    /// Unsaved changes and ready to add/save
+    ReadyWithChanges,
+    /// Unsaved changes but missing required fields (ID / Name)
+    IncompleteWithChanges,
+    /// Editing an existing paint with no unsaved changes
+    CleanEditing,
+}
+
+impl<M: PaintMedium> PaintEditor<M> {
+    pub fn indicator(&self) -> EditorIndicator {
+        if !self.is_editing() && !self.has_changes() {
+            EditorIndicator::Idle
+        } else if self.has_changes() {
+            if self.is_ready() {
+                EditorIndicator::ReadyWithChanges
+            } else {
+                EditorIndicator::IncompleteWithChanges
+            }
+        } else {
+            EditorIndicator::CleanEditing
+        }
+    }
+}
+
 impl<M: PaintMedium> PaintEditor<M> {
     pub fn builder(attribute_types: &[ColourAttributeType]) -> PaintEditorBuilder<M> {
         PaintEditorBuilder::new(attribute_types)

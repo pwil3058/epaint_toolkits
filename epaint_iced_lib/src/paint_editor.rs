@@ -5,8 +5,8 @@ use colour_math_iced_lib::{
 };
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
-    MaskedCondns, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED, SAV_NAME_READY,
-    SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
+    EditorIndicator, MaskedCondns, PaintEditor, SAV_ID_CHANGED, SAV_ID_READY, SAV_NAME_CHANGED,
+    SAV_NAME_READY, SAV_NOTES_CHANGED, SAV_RGB_CHANGED,
 };
 use iced::widget::{column, container, rule, space};
 use iced::{Color, Element, Length};
@@ -37,31 +37,50 @@ where
 {
     let width = f32::from(editor.width);
 
-    let ready_color = if editor.is_ready() {
-        Color::from_rgb8(0x2E, 0xCC, 0x71)
-    } else {
-        Color::from_rgb8(0xF1, 0xC4, 0x0F)
+    let (bar_color, bar_tip) = match editor.indicator() {
+        EditorIndicator::Idle => (Color::BLACK, "Idle: no paint loaded and no unsaved changes"),
+        EditorIndicator::ReadyWithChanges => (
+            Color::from_rgb8(0xF1, 0xC4, 0x0F),
+            "Ready: unsaved changes can be added/saved",
+        ),
+        EditorIndicator::IncompleteWithChanges => (
+            Color::from_rgb8(0xE7, 0x4C, 0x3C),
+            "Incomplete: ID and Name are required before saving",
+        ),
+        EditorIndicator::CleanEditing => (
+            Color::from_rgb8(0x2E, 0xCC, 0x71),
+            "Editing: paint loaded with no unsaved changes",
+        ),
     };
-    let ready_bar = container(space())
-        .width(Length::Fixed(width))
-        .height(Length::Fixed(4.0))
-        .style(move |_| container::Style {
-            background: Some(ready_color.into()),
-            ..container::Style::default()
-        });
 
-    let dirty_ready = editor.is_ready() && editor.has_changes();
-    let dirty_bar = container(space())
-        .width(Length::Fixed(width))
-        .height(Length::Fixed(4.0))
-        .style(move |_| container::Style {
-            background: if dirty_ready {
-                Some(Color::from_rgb8(0xE7, 0x4C, 0x3C).into())
-            } else {
-                None
-            },
-            ..container::Style::default()
-        });
+    let status_bar = iced::widget::tooltip(
+        container(space())
+            .width(Length::Fixed(width))
+            .height(Length::Fixed(6.0))
+            .style(move |_| container::Style {
+                background: Some(bar_color.into()),
+                border: iced::Border {
+                    radius: 2.0.into(),
+                    ..iced::Border::default()
+                },
+                ..container::Style::default()
+            }),
+        container(iced::widget::text(bar_tip).size(12))
+            .padding([4, 8])
+            .style(|theme: &iced::Theme| {
+                let palette = theme.extended_palette();
+                container::Style {
+                    background: Some(palette.background.strong.color.into()),
+                    border: iced::Border {
+                        color: palette.background.strong.text,
+                        width: 1.0,
+                        radius: 4.0.into(),
+                    },
+                    ..container::Style::default()
+                }
+            }),
+        iced::widget::tooltip::Position::Top,
+    );
 
     column![
         view_text_entry(&editor.id_entry, PaintEditorMessage::IdChanged),
@@ -72,8 +91,7 @@ where
         rule::horizontal(1),
         view_colour_editor(&editor.colour_editor, &ui_state.editor_ui)
             .map(PaintEditorMessage::Colour),
-        ready_bar,
-        dirty_bar,
+        status_bar,
     ]
     .width(Length::Fixed(width))
     .spacing(3)
