@@ -11,7 +11,10 @@ use colour_math::{
     hue::*,
 };
 
-use crate::{Dirn, Draw, DrawIsosceles, Point, Size, TextPosn};
+use crate::{
+    Dirn, Draw, DrawIsosceles, DrawLines, DrawShapes, DrawText, PaintLinearGradient, Point, Size,
+    TextPosn,
+};
 
 pub trait ColourAttributeDisplayIfce {
     const LABEL: &'static str;
@@ -44,7 +47,7 @@ pub trait ColourAttributeDisplayIfce {
         vec![(HCV::BLACK, Prop::ZERO), (HCV::WHITE, Prop::ONE)]
     }
 
-    fn draw_attr_value_indicator(&self, drawer: &impl DrawIsosceles) {
+    fn draw_attr_value_indicator(&self, drawer: &(impl DrawIsosceles + DrawLines)) {
         if let Some(attr_value) = self.attr_value() {
             let size = drawer.size();
             let indicator_x = size.width * attr_value;
@@ -69,7 +72,7 @@ pub trait ColourAttributeDisplayIfce {
         }
     }
 
-    fn draw_target_attr_value_indicator(&self, drawer: &impl Draw) {
+    fn draw_target_attr_value_indicator(&self, drawer: &impl DrawLines) {
         if let Some(attr_value) = self.attr_target_value() {
             let size = drawer.size();
             let indicator_x: FDRNum = (size.width * attr_value).into();
@@ -82,7 +85,7 @@ pub trait ColourAttributeDisplayIfce {
         }
     }
 
-    fn draw_label(&self, drawer: &impl Draw) {
+    fn draw_label(&self, drawer: &impl DrawText) {
         if !Self::LABEL.is_empty() {
             let posn = TextPosn::Centre(drawer.size().centre());
             let font_size = UFDRNum::ONE * 15u32;
@@ -91,13 +94,13 @@ pub trait ColourAttributeDisplayIfce {
         }
     }
 
-    fn draw_background(&self, drawer: &impl Draw) {
+    fn draw_background(&self, drawer: &impl PaintLinearGradient) {
         let posn = Point::default();
         let size = drawer.size();
         drawer.paint_linear_gradient(posn, size, &self.colour_stops());
     }
 
-    fn draw_all(&self, drawer: &impl DrawIsosceles) {
+    fn draw_all(&self, drawer: &(impl DrawIsosceles + DrawText + PaintLinearGradient + DrawLines)) {
         self.draw_background(drawer);
         self.draw_target_attr_value_indicator(drawer);
         self.draw_attr_value_indicator(drawer);
@@ -642,7 +645,7 @@ impl From<ScalarAttributeType> for ColourAttributeType {
 }
 
 pub trait DrawAll {
-    fn draw_all(&self, drawer: &impl DrawIsosceles);
+    fn draw_all(&self, drawer: &(impl Draw + DrawShapes));
 }
 
 impl ColourAttributeDisplay {
@@ -688,7 +691,7 @@ impl ColourAttributeDisplay {
 }
 
 impl DrawAll for ColourAttributeDisplay {
-    fn draw_all(&self, drawer: &impl DrawIsosceles) {
+    fn draw_all(&self, drawer: &(impl Draw + DrawShapes)) {
         match self {
             ColourAttributeDisplay::Hue(hue) => hue.draw_all(drawer),
             ColourAttributeDisplay::Chroma(chroma) => chroma.draw_all(drawer),

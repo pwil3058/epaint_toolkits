@@ -1,8 +1,11 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::{Colour, RGB, RGBConstants, fixed_denominator_rational_numbers::UFDRNum};
+use colour_math::{
+    Colour, ColourAttributes, RGB, RGBConstants,
+    fixed_denominator_rational_numbers::{FDRNum, UFDRNum},
+};
 
-use crate::{Image, InsertImage, Point, ScreenSampler, Size};
+use crate::{DrawLines, DrawPolygon, Image, InsertImage, Point, ScreenSampler, Size};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Rectangle {
@@ -89,6 +92,7 @@ impl AverageRGB {
 pub struct ColouredBlock {
     pub colour: RGB<u8>,
     pub size: Size,
+    pub target_colour: Option<RGB<u8>>,
     pub screen_sampler: ScreenSampler,
     pub sample_images: Vec<SampleImage>,
     pub auto_match_on_insert: bool,
@@ -109,8 +113,16 @@ impl ColouredBlock {
         self.colour = colour.into_rgb::<u8>()
     }
 
-    pub fn set_width(&mut self, witdth: UFDRNum) {
-        self.size.width = witdth
+    pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
+        self.target_colour = if let Some(colour) = colour {
+            Some(colour.into_rgb::<u8>())
+        } else {
+            None
+        }
+    }
+
+    pub fn set_width(&mut self, width: UFDRNum) {
+        self.size.width = width
     }
 
     pub fn has_samples(&self) -> bool {
@@ -121,10 +133,52 @@ impl ColouredBlock {
         self.size.width
     }
 
-    pub fn draw(&self, canvas: &impl InsertImage) {
+    pub fn draw(&self, canvas: &(impl InsertImage + DrawPolygon + DrawLines)) {
         canvas.set_background_colour(&self.colour);
-        for sample_image in self.sample_images.iter() {
-            canvas.insert_image(sample_image.rectangle.centre, &sample_image.image)
+        if let Some(target_colour) = self.target_colour {
+            let cx = FDRNum::from(self.size.width / 2u8);
+            let cy = FDRNum::from(self.size.height / 2u8);
+            let side = self.size.width.min(self.size.height);
+            let arm = FDRNum::from(side / 4u8);
+            let thick = FDRNum::from(side / 12u8);
+
+            let v_bar = [
+                Point::new(cx - thick, cy - arm),
+                Point::new(cx + thick, cy - arm),
+                Point::new(cx + thick, cy + arm),
+                Point::new(cx - thick, cy + arm),
+            ];
+            let h_bar = [
+                Point::new(cx - arm, cy - thick),
+                Point::new(cx + arm, cy - thick),
+                Point::new(cx + arm, cy + thick),
+                Point::new(cx - arm, cy + thick),
+            ];
+            let cross = [
+                Point::new(cx - thick, cy - arm),
+                Point::new(cx + thick, cy - arm),
+                Point::new(cx + thick, cy - thick),
+                Point::new(cx + arm, cy - thick),
+                Point::new(cx + arm, cy + thick),
+                Point::new(cx + thick, cy + thick),
+                Point::new(cx + thick, cy + arm),
+                Point::new(cx - thick, cy + arm),
+                Point::new(cx - thick, cy + thick),
+                Point::new(cx - arm, cy + thick),
+                Point::new(cx - arm, cy - thick),
+                Point::new(cx - thick, cy - thick),
+            ];
+
+            canvas.set_fill_colour(&target_colour);
+            canvas.draw_polygon(&v_bar, true);
+            canvas.draw_polygon(&h_bar, true);
+            canvas.set_line_colour(&target_colour.best_foreground());
+            canvas.set_line_width(1.0.into());
+            canvas.draw_polygon(&cross, false);
+        } else {
+            for sample_image in self.sample_images.iter() {
+                canvas.insert_image(sample_image.rectangle.centre, &sample_image.image)
+            }
         }
     }
 
@@ -140,6 +194,10 @@ impl ColouredBlock {
         if let Some(rgb) = self.average_sample_rgb() {
             self.set_colour(&rgb)
         }
+    }
+
+    pub fn set_target_colour_from_samples(&mut self) {
+        self.set_target_colour(self.average_sample_rgb().as_ref())
     }
 
     pub fn remove_image_at(&mut self, point: &Point) -> Option<SampleImage> {
@@ -202,6 +260,7 @@ impl ColouredBlockBuilder {
         ColouredBlock {
             colour,
             size,
+            target_colour: None,
             screen_sampler: ScreenSampler::default(),
             sample_images: vec![],
             auto_match_on_insert: false,

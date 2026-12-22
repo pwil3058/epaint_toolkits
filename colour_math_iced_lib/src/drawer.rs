@@ -4,7 +4,10 @@ use std::cell::RefCell;
 
 use colour_math::fixed_denominator_rational_numbers::{FDRNum, FromProp, Prop, UFDRNum};
 use colour_math::{Colour, HCV, IntoRGB};
-use colour_math_beigui::{Canvas, Draw, DrawIsosceles, DrawShapes, Point, Size, TextPosn};
+use colour_math_beigui::{
+    Canvas, DrawIsosceles, DrawLines, DrawPolygon, DrawShapes, DrawText, PaintLinearGradient,
+    Point, Size, TextPosn,
+};
 use iced::alignment::{Horizontal, Vertical};
 use iced::widget::canvas::{self, Frame, Path, Stroke, Text};
 use iced::{Color, Pixels, Vector};
@@ -155,17 +158,9 @@ impl<'a> Canvas for IcedDrawer<'a> {
     }
 }
 
-impl<'a> Draw for IcedDrawer<'a> {
-    fn set_fill_colour(&self, colour: &impl Colour) {
-        self.state.borrow_mut().fill_colour = colour.into_rgb::<u8>().cm_into();
-    }
-
+impl<'a> DrawLines for IcedDrawer<'a> {
     fn set_line_colour(&self, colour: &impl Colour) {
         self.state.borrow_mut().line_colour = colour.into_rgb::<u8>().cm_into();
-    }
-
-    fn set_text_colour(&self, colour: &impl Colour) {
-        self.state.borrow_mut().text_colour = colour.into_rgb::<u8>().cm_into();
     }
 
     fn set_line_width(&self, width: UFDRNum) {
@@ -188,24 +183,11 @@ impl<'a> Draw for IcedDrawer<'a> {
             st.frame.stroke(&path, stroke);
         }
     }
+}
 
-    fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum) {
-        if text.is_empty() {
-            return;
-        }
-        let (point, align_x, align_y) = posn.cm_into();
-        let pos = self.transform_point(point);
-        let mut st = self.state.borrow_mut();
-        let color = st.text_colour;
-        st.frame.fill_text(Text {
-            content: text.to_string(),
-            position: pos,
-            color,
-            size: Pixels(f32::from(font_size)),
-            align_x: align_x.into(),
-            align_y,
-            ..Text::default()
-        });
+impl<'a> DrawPolygon for IcedDrawer<'a> {
+    fn set_fill_colour(&self, colour: &impl Colour) {
+        self.state.borrow_mut().fill_colour = colour.into_rgb::<u8>().cm_into();
     }
 
     fn draw_polygon(&self, polygon: &[Point], fill: bool) {
@@ -230,7 +212,34 @@ impl<'a> Draw for IcedDrawer<'a> {
             }
         }
     }
+}
 
+impl<'a> DrawText for IcedDrawer<'a> {
+    fn set_text_colour(&self, colour: &impl Colour) {
+        self.state.borrow_mut().text_colour = colour.into_rgb::<u8>().cm_into();
+    }
+
+    fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum) {
+        if text.is_empty() {
+            return;
+        }
+        let (point, align_x, align_y) = posn.cm_into();
+        let pos = self.transform_point(point);
+        let mut st = self.state.borrow_mut();
+        let color = st.text_colour;
+        st.frame.fill_text(Text {
+            content: text.to_string(),
+            position: pos,
+            color,
+            size: Pixels(f32::from(font_size)),
+            align_x: align_x.into(),
+            align_y,
+            ..Text::default()
+        });
+    }
+}
+
+impl<'a> PaintLinearGradient for IcedDrawer<'a> {
     fn paint_linear_gradient(&self, posn: Point, size: Size, colour_stops: &[(HCV, Prop)]) {
         if colour_stops.len() < 2 {
             return;

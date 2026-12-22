@@ -6,7 +6,9 @@ use gtk3_ext::cairo;
 
 use colour_math::fixed_denominator_rational_numbers::*;
 use colour_math::{Colour, HCV, IntoProps, IntoRGB, RGB, RGBConstants};
-use colour_math_beigui::{self, Canvas, Draw, DrawIsosceles, DrawShapes};
+use colour_math_beigui::{
+    self, Canvas, DrawIsosceles, DrawLines, DrawPolygon, DrawShapes, DrawText, PaintLinearGradient,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Point {
@@ -170,35 +172,9 @@ impl<'a> Canvas for Drawer<'a> {
     }
 }
 
-impl<'a> Draw for Drawer<'a> {
-    fn draw_polygon(&self, polygon: &[colour_math_beigui::Point], fill: bool) {
-        if let Some(istart) = polygon.first() {
-            let start: Point = (*istart).into();
-            self.cairo_context.move_to(start.x, start.y);
-            for point in polygon[1..].iter().map(|p| Point::from(*p)) {
-                self.cairo_context.line_to(point.x, point.y);
-            }
-            if polygon.len() > 1 {
-                self.cairo_context.close_path();
-                if fill {
-                    self.fill();
-                } else {
-                    self.stroke();
-                }
-            }
-        }
-    }
-
-    fn set_fill_colour(&self, colour: &impl Colour) {
-        self.fill_colour.set(colour.into_rgb::<f64>());
-    }
-
+impl<'a> DrawLines for Drawer<'a> {
     fn set_line_colour(&self, colour: &impl Colour) {
         self.line_colour.set(colour.into_rgb::<f64>());
-    }
-
-    fn set_text_colour(&self, colour: &impl Colour) {
-        self.text_colour.set(colour.into_rgb::<f64>());
     }
 
     fn set_line_width(&self, width: UFDRNum) {
@@ -216,6 +192,36 @@ impl<'a> Draw for Drawer<'a> {
                 self.stroke();
             }
         }
+    }
+}
+
+impl<'a> DrawPolygon for Drawer<'a> {
+    fn set_fill_colour(&self, colour: &impl Colour) {
+        self.fill_colour.set(colour.into_rgb::<f64>());
+    }
+
+    fn draw_polygon(&self, polygon: &[colour_math_beigui::Point], fill: bool) {
+        if let Some(istart) = polygon.first() {
+            let start: Point = (*istart).into();
+            self.cairo_context.move_to(start.x, start.y);
+            for point in polygon[1..].iter().map(|p| Point::from(*p)) {
+                self.cairo_context.line_to(point.x, point.y);
+            }
+            if polygon.len() > 1 {
+                self.cairo_context.close_path();
+                if fill {
+                    self.fill();
+                } else {
+                    self.stroke();
+                }
+            }
+        }
+    }
+}
+
+impl<'a> DrawText for Drawer<'a> {
+    fn set_text_colour(&self, colour: &impl Colour) {
+        self.text_colour.set(colour.into_rgb::<f64>());
     }
 
     fn draw_text(&self, text: &str, posn: colour_math_beigui::TextPosn, font_size: UFDRNum) {
@@ -251,7 +257,9 @@ impl<'a> Draw for Drawer<'a> {
             .show_text(text)
             .expect("couldn't show text");
     }
+}
 
+impl<'a> PaintLinearGradient for Drawer<'a> {
     fn paint_linear_gradient(
         &self,
         posn: colour_math_beigui::Point,

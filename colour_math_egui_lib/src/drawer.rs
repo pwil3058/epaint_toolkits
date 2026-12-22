@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 use colour_math::{Colour, FDRNum, FromProp, HCV, Prop, UFDRNum};
-use colour_math_beigui::{Canvas, Draw, DrawIsosceles, DrawShapes, Point, Size, TextPosn};
+use colour_math_beigui::{
+    Canvas, DrawIsosceles, DrawLines, DrawPolygon, DrawShapes, DrawText, PaintLinearGradient,
+    Point, Size, TextPosn,
+};
 use egui::{Align2, Color32, Painter, Pos2, Rect, Vec2};
 use std::cell::Cell;
 
@@ -163,7 +166,29 @@ impl Canvas for Drawer {
     }
 }
 
-impl Draw for Drawer {
+impl DrawLines for Drawer {
+    fn set_line_colour(&self, colour: &impl Colour) {
+        self.line_colour.set(colour.into_rgb::<u8>().into_color32());
+    }
+
+    fn set_line_width(&self, width: UFDRNum) {
+        self.line_width.set(f32::from(width) * self.scale);
+    }
+
+    fn draw_line(&self, line: &[Point]) {
+        if line.len() > 1 {
+            let points = self.transform_points(line);
+            let stroke = egui::Stroke::new(self.line_width.get(), self.line_colour.get());
+            self.painter.add(egui::Shape::line(points, stroke));
+        }
+    }
+}
+
+impl DrawPolygon for Drawer {
+    fn set_fill_colour(&self, colour: &impl Colour) {
+        self.fill_colour.set(colour.into_rgb::<u8>().into_color32());
+    }
+
     fn draw_polygon(&self, polygon: &[Point], fill: bool) {
         if polygon.len() > 1 {
             let points = self.transform_points(polygon);
@@ -179,28 +204,11 @@ impl Draw for Drawer {
             }
         }
     }
+}
 
-    fn set_fill_colour(&self, colour: &impl Colour) {
-        self.fill_colour.set(colour.into_rgb::<u8>().into_color32());
-    }
-
-    fn set_line_colour(&self, colour: &impl Colour) {
-        self.line_colour.set(colour.into_rgb::<u8>().into_color32());
-    }
+impl DrawText for Drawer {
     fn set_text_colour(&self, colour: &impl Colour) {
         self.text_colour.set(colour.into_rgb::<u8>().into_color32());
-    }
-
-    fn set_line_width(&self, width: UFDRNum) {
-        self.line_width.set(f32::from(width) * self.scale);
-    }
-
-    fn draw_line(&self, line: &[Point]) {
-        if line.len() > 1 {
-            let points = self.transform_points(line);
-            let stroke = egui::Stroke::new(self.line_width.get(), self.line_colour.get());
-            self.painter.add(egui::Shape::line(points, stroke));
-        }
     }
 
     fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum) {
@@ -218,7 +226,9 @@ impl Draw for Drawer {
             self.text_colour.get(),
         );
     }
+}
 
+impl PaintLinearGradient for Drawer {
     fn paint_linear_gradient(&self, posn: Point, size: Size, colour_stops: &[(HCV, Prop)]) {
         if colour_stops.is_empty() {
             return;

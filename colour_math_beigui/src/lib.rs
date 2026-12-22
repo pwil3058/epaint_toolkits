@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
+
 use std::ops::{Add, AddAssign, Mul, Sub};
 
 use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, Prop, UFDRNum};
-
 use colour_math::{Colour, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
@@ -64,6 +64,10 @@ pub struct Point {
 }
 
 impl Point {
+    pub fn new(x: FDRNum, y: FDRNum) -> Self {
+        Self { x, y }
+    }
+
     pub fn hypot(self) -> UFDRNum {
         let arg = self.x * self.x + self.y * self.y;
         arg.sqrt().into()
@@ -74,16 +78,13 @@ impl Add for Point {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self {
-        Self {
-            x: self.x.add(rhs.x),
-            y: self.y.add(rhs.y),
-        }
+        Self::new(self.x.add(rhs.x), self.y.add(rhs.y))
     }
 }
 
 impl AddAssign for Point {
     fn add_assign(&mut self, other: Self) {
-        *self = *self + other
+        *self = *self + other;
     }
 }
 
@@ -91,10 +92,7 @@ impl Sub for Point {
     type Output = Self;
 
     fn sub(self, rhs: Self) -> Self {
-        Self {
-            x: self.x.sub(rhs.x),
-            y: self.y.sub(rhs.y),
-        }
+        Self::new(self.x.sub(rhs.x), self.y.sub(rhs.y))
     }
 }
 
@@ -103,28 +101,22 @@ impl Mul<UFDRNum> for Point {
 
     fn mul(self, uscale: UFDRNum) -> Self {
         let scale: FDRNum = uscale.into();
-        Self {
-            x: self.x.mul(scale),
-            y: self.y.mul(scale),
-        }
+        Self::new(self.x.mul(scale), self.y.mul(scale))
     }
 }
 
 impl From<[FDRNum; 2]> for Point {
     fn from(array: [FDRNum; 2]) -> Self {
-        Self {
-            x: array[0],
-            y: array[1],
-        }
+        Self::new(array[0], array[1])
     }
 }
 
 impl From<(Angle, UFDRNum)> for Point {
     fn from((angle, radius): (Angle, UFDRNum)) -> Self {
-        Self {
-            x: FDRNum::from(radius) * angle.cos(),
-            y: FDRNum::from(radius) * angle.sin(),
-        }
+        Self::new(
+            FDRNum::from(radius) * angle.cos(),
+            FDRNum::from(radius) * angle.sin(),
+        )
     }
 }
 
@@ -150,6 +142,7 @@ impl From<[UFDRNum; 2]> for Size {
 }
 
 /// Direction in which to draw isosceles triangle
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dirn {
     Down,
     Up,
@@ -157,6 +150,7 @@ pub enum Dirn {
     Left,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextPosn {
     TopLeftCorner(Point),
     TopRightCorner(Point),
@@ -171,21 +165,27 @@ pub trait Canvas {
     fn set_background_colour(&self, colour: &impl Colour);
 }
 
-pub trait Draw: Canvas {
-    fn set_fill_colour(&self, colour: &impl Colour);
+pub trait DrawLines: Canvas {
     fn set_line_colour(&self, colour: &impl Colour);
-    fn set_text_colour(&self, colour: &impl Colour);
-
     fn set_line_width(&self, width: UFDRNum);
-
     fn draw_line(&self, line: &[Point]);
-    fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum);
-    fn draw_polygon(&self, polygon: &[Point], fill: bool);
+}
 
+pub trait DrawPolygon: Canvas {
+    fn set_fill_colour(&self, colour: &impl Colour);
+    fn draw_polygon(&self, polygon: &[Point], fill: bool);
+}
+
+pub trait DrawText: Canvas {
+    fn set_text_colour(&self, colour: &impl Colour);
+    fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum);
+}
+
+pub trait PaintLinearGradient: DrawPolygon {
     fn paint_linear_gradient(&self, posn: Point, size: Size, colour_stops: &[(HCV, Prop)]);
 }
 
-pub trait DrawIsosceles: Draw {
+pub trait DrawIsosceles: DrawPolygon {
     fn draw_isosceles(
         &self,
         centre: Point,
@@ -197,206 +197,81 @@ pub trait DrawIsosceles: Draw {
         let half_base = FDRNum::from(base / 2u8);
         let half_height = FDRNum::from(height / 2u8);
         let points = match dirn {
-            Dirn::Up => vec![
-                Point {
-                    x: centre.x - half_base,
-                    y: centre.y - half_height,
-                },
-                Point {
-                    x: centre.x,
-                    y: centre.y + half_height,
-                },
-                Point {
-                    x: centre.x + half_base,
-                    y: centre.y - half_height,
-                },
+            Dirn::Up => [
+                Point::new(centre.x - half_base, centre.y - half_height),
+                Point::new(centre.x, centre.y + half_height),
+                Point::new(centre.x + half_base, centre.y - half_height),
             ],
-            Dirn::Down => vec![
-                Point {
-                    x: centre.x - half_base,
-                    y: centre.y + half_height,
-                },
-                Point {
-                    x: centre.x,
-                    y: centre.y - half_height,
-                },
-                Point {
-                    x: centre.x + half_base,
-                    y: centre.y + half_height,
-                },
+            Dirn::Down => [
+                Point::new(centre.x - half_base, centre.y + half_height),
+                Point::new(centre.x, centre.y - half_height),
+                Point::new(centre.x + half_base, centre.y + half_height),
             ],
-            Dirn::Right => vec![
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y - half_base,
-                },
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y + half_base,
-                },
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y,
-                },
+            Dirn::Right => [
+                Point::new(centre.x - half_height, centre.y - half_base),
+                Point::new(centre.x - half_height, centre.y + half_base),
+                Point::new(centre.x + half_height, centre.y),
             ],
-            Dirn::Left => vec![
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y - half_base,
-                },
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y + half_base,
-                },
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y,
-                },
+            Dirn::Left => [
+                Point::new(centre.x + half_height, centre.y - half_base),
+                Point::new(centre.x + half_height, centre.y + half_base),
+                Point::new(centre.x - half_height, centre.y),
             ],
         };
         self.draw_polygon(&points, fill);
     }
 }
 
-pub trait DrawShapes: DrawIsosceles {
+pub trait DrawShapes: DrawIsosceles + DrawLines {
     fn draw_circle(&self, centre: Point, radius: UFDRNum, fill: bool);
 
     fn draw_diamond(&self, centre: Point, side_length: UFDRNum, fill: bool) {
         let dist = FDRNum::from(side_length / 2u8);
-        let points = vec![
-            Point {
-                x: centre.x,
-                y: centre.y + dist,
-            },
-            Point {
-                x: centre.x + dist,
-                y: centre.y,
-            },
-            Point {
-                x: centre.x,
-                y: centre.y - dist,
-            },
-            Point {
-                x: centre.x - dist,
-                y: centre.y,
-            },
+        let points = [
+            Point::new(centre.x, centre.y + dist),
+            Point::new(centre.x + dist, centre.y),
+            Point::new(centre.x, centre.y - dist),
+            Point::new(centre.x - dist, centre.y),
         ];
         self.draw_polygon(&points, fill);
     }
 
     fn draw_square(&self, centre: Point, side_length: UFDRNum, fill: bool) {
         let half_side = FDRNum::from(side_length / 2u8);
-        let points = vec![
-            Point {
-                x: centre.x - half_side,
-                y: centre.y - half_side,
-            },
-            Point {
-                x: centre.x - half_side,
-                y: centre.y + half_side,
-            },
-            Point {
-                x: centre.x + half_side,
-                y: centre.y + half_side,
-            },
-            Point {
-                x: centre.x + half_side,
-                y: centre.y - half_side,
-            },
+        let points = [
+            Point::new(centre.x - half_side, centre.y - half_side),
+            Point::new(centre.x - half_side, centre.y + half_side),
+            Point::new(centre.x + half_side, centre.y + half_side),
+            Point::new(centre.x + half_side, centre.y - half_side),
         ];
         self.draw_polygon(&points, fill);
     }
 
     fn draw_equilateral(&self, centre: Point, dirn: Dirn, side_length: UFDRNum, fill: bool) {
-        let half_base = FDRNum::from(side_length / 2u8);
-        let half_height = FDRNum::from(side_length * UFDRNum::SQRT_3 / 4u8);
-        let points = match dirn {
-            Dirn::Up => vec![
-                Point {
-                    x: centre.x - half_base,
-                    y: centre.y - half_height,
-                },
-                Point {
-                    x: centre.x,
-                    y: centre.y + half_height,
-                },
-                Point {
-                    x: centre.x + half_base,
-                    y: centre.y - half_height,
-                },
-            ],
-            Dirn::Down => vec![
-                Point {
-                    x: centre.x - half_base,
-                    y: centre.y + half_height,
-                },
-                Point {
-                    x: centre.x,
-                    y: centre.y - half_height,
-                },
-                Point {
-                    x: centre.x + half_base,
-                    y: centre.y + half_height,
-                },
-            ],
-            Dirn::Right => vec![
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y - half_base,
-                },
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y + half_base,
-                },
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y,
-                },
-            ],
-            Dirn::Left => vec![
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y - half_base,
-                },
-                Point {
-                    x: centre.x + half_height,
-                    y: centre.y + half_base,
-                },
-                Point {
-                    x: centre.x - half_height,
-                    y: centre.y,
-                },
-            ],
-        };
-        self.draw_polygon(&points, fill);
+        self.draw_isosceles(
+            centre,
+            dirn,
+            side_length,
+            side_length * UFDRNum::SQRT_3 / 2u8,
+            fill,
+        );
     }
 
     fn draw_plus_sign(&self, centre: Point, side_length: UFDRNum) {
         let half_side = FDRNum::from(side_length / 2u8);
-        let points = vec![
-            Point {
-                x: centre.x,
-                y: centre.y - half_side,
-            },
-            Point {
-                x: centre.x,
-                y: centre.y + half_side,
-            },
-        ];
-        self.draw_line(&points);
-        let points = vec![
-            Point {
-                x: centre.x - half_side,
-                y: centre.y,
-            },
-            Point {
-                x: centre.x + half_side,
-                y: centre.y,
-            },
-        ];
-        self.draw_line(&points);
+        self.draw_line(&[
+            Point::new(centre.x, centre.y - half_side),
+            Point::new(centre.x, centre.y + half_side),
+        ]);
+        self.draw_line(&[
+            Point::new(centre.x - half_side, centre.y),
+            Point::new(centre.x + half_side, centre.y),
+        ]);
     }
 }
+
+pub trait Draw: DrawShapes + DrawText + PaintLinearGradient {}
+impl<T: DrawShapes + DrawText + PaintLinearGradient> Draw for T {}
 
 pub trait InsertImage: Canvas {
     fn insert_image(&self, at_point: Point, image: &Image);
