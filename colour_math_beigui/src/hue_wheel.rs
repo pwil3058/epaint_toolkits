@@ -280,7 +280,7 @@ pub trait Graticule {
     }
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct HueWheel {
     shapes: Vec<ColouredShape>,
     target: Option<ColouredShape>,

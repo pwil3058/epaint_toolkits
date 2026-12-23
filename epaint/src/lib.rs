@@ -22,9 +22,9 @@ pub use crate::{
 
 pub mod mixtures;
 pub mod new_paint;
+pub mod new_paint_range;
 pub mod paint;
 pub mod paint_medium;
-pub mod paint_range;
 pub mod properties;
 pub mod range;
 

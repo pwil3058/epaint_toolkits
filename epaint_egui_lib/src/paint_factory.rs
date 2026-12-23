@@ -5,8 +5,8 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use colour_math_egui_lib::hue_wheel::ShowHueWheel;
 
+use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
-use epaint::paint_range::PaintRange;
 use epaint_beigui::{FactoryAction, FactoryTab, PaintFactory, PaintTableAction, PendingConfirm};
 
 use crate::ShowEpaint;

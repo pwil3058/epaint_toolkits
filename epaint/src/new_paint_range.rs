@@ -162,3 +162,11 @@ impl<M: PaintMedium> PaintRange<M> {
         Ok(hasher.finish())
     }
 }
+
+pub trait RangePaintFinder<M: PaintMedium> {
+    fn find_range_paint(
+        &self,
+        paint_key: &str,
+        series_id: Option<&PaintRangeId>,
+    ) -> Result<RangePaint<M>, crate::Error>;
+}

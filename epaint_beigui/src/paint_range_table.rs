@@ -6,8 +6,8 @@ use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum}
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::new_paint::Paint;
+use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
-use epaint::paint_range::PaintRange;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortColumn {
