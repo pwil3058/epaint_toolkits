@@ -68,10 +68,14 @@ where
         let mut proprietor_entry = TextEntry::required("Proprietor:");
         proprietor_entry.set_min_width(UFDRNum::from(340u32));
 
+        let paint_table = PaintRangeTable::builder()
+            .width(table_width)
+            .build(paint_range, editor_attr_types);
+
         Self {
             series_name_entry,
             proprietor_entry,
-            paint_table: PaintRangeTable::new(table_width, paint_range, editor_attr_types),
+            paint_table,
             hue_wheel: PaintHueWheel::new(wheel_attr_types),
             paint_editor: PaintEditor::builder(editor_attr_types).build(),
             active_tab: FactoryTab::PaintList,

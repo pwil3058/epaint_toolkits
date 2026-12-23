@@ -10,7 +10,7 @@ pub mod properties_editor;
 pub mod text_entry;
 
 pub use icons::*;
-pub use medium_editor::*;
+// pub use medium_editor::*;
 
 pub trait ShowEpaint {
     type Output;

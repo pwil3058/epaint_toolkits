@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use std::cmp::Ordering;
+use std::marker::PhantomData;
 
 use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum};
 use colour_math_beigui::ColourAttributeType;
@@ -37,20 +38,24 @@ pub struct PaintRangeTable<M: PaintMedium> {
 }
 
 impl<M: PaintMedium> PaintRangeTable<M> {
-    pub fn new(
-        width: UFDRNum,
-        paint_range: PaintRange<M>,
-        attr_types: &[ColourAttributeType],
-    ) -> Self {
-        Self {
-            width,
-            paint_range,
-            attr_types: attr_types.to_vec(),
-            selected_key: None,
-            sort_column: SortColumn::Id,
-            sort_ascending: true,
-        }
+    pub fn builder() -> PaintRangeTableBuilder<M> {
+        PaintRangeTableBuilder::default()
     }
+
+    // pub fn new(
+    // width: UFDRNum,
+    // paint_range: PaintRange<M>,
+    // attr_types: &[ColourAttributeType],
+    // ) -> Self {
+    // Self {
+    // width,
+    // paint_range,
+    // attr_types: attr_types.to_vec(),
+    // selected_key: None,
+    // sort_column: SortColumn::Id,
+    // sort_ascending: true,
+    // }
+    // }
 
     pub fn toggle_sort(&mut self, column: SortColumn) {
         if self.sort_column == column {
@@ -100,6 +105,36 @@ impl<M: PaintMedium> PaintRangeTable<M> {
             ColourAttributeType::Chroma => a.colour.chroma().cmp(&b.colour.chroma()),
             ColourAttributeType::Warmth => a.colour.warmth().cmp(&b.colour.warmth()),
             ColourAttributeType::Greyness => a.colour.greyness().cmp(&b.colour.greyness()),
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct PaintRangeTableBuilder<M: PaintMedium> {
+    width: Option<UFDRNum>,
+    phantom: PhantomData<M>,
+}
+
+impl<M: PaintMedium> PaintRangeTableBuilder<M> {
+    pub fn width(&mut self, width: UFDRNum) -> &mut Self {
+        self.width = Some(width);
+        self
+    }
+
+    pub fn build(
+        &self,
+        paint_range: PaintRange<M>,
+        attr_types: &[ColourAttributeType],
+    ) -> PaintRangeTable<M> {
+        let width = self.width.unwrap_or(640u64.into());
+
+        PaintRangeTable::<M> {
+            width,
+            paint_range,
+            attr_types: attr_types.to_vec(),
+            selected_key: None,
+            sort_column: SortColumn::Id,
+            sort_ascending: true,
         }
     }
 }

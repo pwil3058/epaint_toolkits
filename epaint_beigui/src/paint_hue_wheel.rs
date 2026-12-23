@@ -13,7 +13,7 @@ pub enum PaintWheelAction {
     RemoveRequested(String),
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct PaintHueWheel {
     pub wheel: HueWheel,
     pub attributes: Vec<ScalarAttributeType>,
