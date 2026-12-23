@@ -11,7 +11,6 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::PaintEditorUiState;
 use crate::icons::get_icon;
-use crate::medium_editor::IcedMediumEditor;
 use crate::paint_editor::{PaintEditorMessage, update_paint_editor, view_paint_editor};
 use crate::paint_hue_wheel::{
     PaintHueWheelMessage, PaintHueWheelPopup, update_paint_hue_wheel, view_paint_hue_wheel,
@@ -22,7 +21,7 @@ use crate::paint_range_table::{
 use crate::text_entry::view_text_entry;
 
 #[derive(Debug, Clone)]
-pub enum PaintFactoryMessage<M: IcedMediumEditor> {
+pub enum PaintFactoryMessage {
     NewClicked,
     LoadClicked,
     SaveClicked,
@@ -32,7 +31,7 @@ pub enum PaintFactoryMessage<M: IcedMediumEditor> {
     SelectTab(FactoryTab),
     Table(PaintTableMessage),
     Wheel(PaintHueWheelMessage),
-    Editor(PaintEditorMessage<M>),
+    Editor(PaintEditorMessage),
     CommitEditorPaint,
     ResetEditor,
     ConfirmCancel,
@@ -49,14 +48,13 @@ pub struct PaintFactoryUiState {
 pub fn view_paint_factory<'a, M>(
     factory: &'a PaintFactory<M>,
     ui_state: &'a PaintFactoryUiState,
-) -> Element<'a, PaintFactoryMessage<M>>
+) -> Element<'a, PaintFactoryMessage>
 where
-    M: PaintMedium + IcedMediumEditor + 'a,
+    M: PaintMedium + 'a,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    let toolbar_btn = |icon_name: &str, label: &'a str, msg: Option<PaintFactoryMessage<M>>| {
-        let content: Element<'a, PaintFactoryMessage<M>> = if let Some(handle) = get_icon(icon_name)
-        {
+    let toolbar_btn = |icon_name: &str, label: &'a str, msg: Option<PaintFactoryMessage>| {
+        let content: Element<'a, PaintFactoryMessage> = if let Some(handle) = get_icon(icon_name) {
             row![
                 image(handle)
                     .width(Length::Fixed(18.0))
@@ -87,7 +85,7 @@ where
         .unwrap_or_else(|| "<Unsaved Collection>".to_string());
 
     let (status_icon_name, _tip) = factory.save_status_icon();
-    let status_indicator: Element<'a, PaintFactoryMessage<M>> =
+    let status_indicator: Element<'a, PaintFactoryMessage> =
         if let Some(handle) = get_icon(status_icon_name) {
             image(handle)
                 .width(Length::Fixed(24.0))
@@ -137,7 +135,7 @@ where
     ]
     .spacing(4);
 
-    let tab_body: Element<'a, PaintFactoryMessage<M>> = match factory.active_tab {
+    let tab_body: Element<'a, PaintFactoryMessage> = match factory.active_tab {
         FactoryTab::PaintList => {
             view_paint_range_table(&factory.paint_table, &ui_state.table_popup)
                 .map(PaintFactoryMessage::Table)
@@ -266,10 +264,10 @@ where
 pub fn update_paint_factory<M>(
     factory: &mut PaintFactory<M>,
     ui_state: &mut PaintFactoryUiState,
-    msg: &PaintFactoryMessage<M>,
+    msg: &PaintFactoryMessage,
 ) -> FactoryAction
 where
-    M: PaintMedium + IcedMediumEditor,
+    M: PaintMedium,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
     match msg {

@@ -80,8 +80,8 @@ impl GuiRunner {
         let mut factory =
             PaintFactory::new(UFDRNum::from(680u32), editor_attr_types, wheel_attr_types);
 
-        factory.series_name_entry.text = String::from("Sample Range");
-        factory.proprietor_entry.text = String::from("Acme Colours");
+        factory.series_name_entry.text = String::default();
+        factory.proprietor_entry.text = String::default();
         factory.sync_range_id_from_entries();
         factory.commit_editor_paint();
         factory.paint_editor.reset();

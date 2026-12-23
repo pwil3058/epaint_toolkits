@@ -11,15 +11,16 @@ use epaint_beigui::{
 use iced::widget::{column, container, rule, space};
 use iced::{Color, Element, Length};
 
-use crate::medium_editor::IcedMediumEditor;
+use crate::medium_editor::MediumEditorMessage;
 use crate::text_entry::view_text_entry;
+use crate::{update_medium_editor, view_medium_editor};
 
 #[derive(Debug, Clone)]
-pub enum PaintEditorMessage<M: IcedMediumEditor> {
+pub enum PaintEditorMessage {
     IdChanged(String),
     NameChanged(String),
     NotesChanged(String),
-    Medium(M::Message),
+    Medium(MediumEditorMessage),
     Colour(ColourEditorMessage),
 }
 
@@ -31,9 +32,9 @@ pub struct PaintEditorUiState {
 pub fn view_paint_editor<'a, M>(
     editor: &'a PaintEditor<M>,
     ui_state: &'a PaintEditorUiState,
-) -> Element<'a, PaintEditorMessage<M>>
+) -> Element<'a, PaintEditorMessage>
 where
-    M: PaintMedium + IcedMediumEditor + 'a,
+    M: PaintMedium + 'a,
 {
     let width = f32::from(editor.width);
 
@@ -87,7 +88,7 @@ where
         view_text_entry(&editor.name_entry, PaintEditorMessage::NameChanged),
         view_text_entry(&editor.notes_entry, PaintEditorMessage::NotesChanged),
         rule::horizontal(1),
-        M::view_medium(&editor.medium_editor).map(PaintEditorMessage::Medium),
+        view_medium_editor(&editor.medium_editor).map(PaintEditorMessage::Medium),
         rule::horizontal(1),
         view_colour_editor(&editor.colour_editor, &ui_state.editor_ui)
             .map(PaintEditorMessage::Colour),
@@ -101,9 +102,9 @@ where
 pub fn update_paint_editor<M>(
     editor: &mut PaintEditor<M>,
     ui_state: &mut PaintEditorUiState,
-    msg: &PaintEditorMessage<M>,
+    msg: &PaintEditorMessage,
 ) where
-    M: PaintMedium + IcedMediumEditor,
+    M: PaintMedium,
 {
     match msg {
         PaintEditorMessage::IdChanged(text) => {
@@ -146,7 +147,7 @@ pub fn update_paint_editor<M>(
             }
         }
         PaintEditorMessage::Medium(m_msg) => {
-            let flags = M::update_medium(&mut editor.medium_editor, m_msg);
+            let flags = update_medium_editor(&mut editor.medium_editor, m_msg);
             if flags != 0 {
                 editor.current_state.merge(MaskedCondns {
                     condns: flags,

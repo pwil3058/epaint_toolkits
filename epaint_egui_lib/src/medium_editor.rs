@@ -17,15 +17,12 @@ impl<M: PaintMedium> ShowEpaint for MediumEditor<M> {
 
         let font_id = egui::TextStyle::Body.resolve(ui.style());
         let text_color = ui.visuals().text_color();
-        let max_label_w = M::PROPERTY_TYPES
-            .iter()
-            .map(|pt| {
-                ui.painter()
-                    .layout_no_wrap(pt.prompt().to_string(), font_id.clone(), text_color)
-                    .size()
-                    .x
-            })
-            .fold(0.0_f32, f32::max);
+        let sample_label = "n".repeat(self.max_prompt_chars);
+        let max_label_w = ui
+            .painter()
+            .layout_no_wrap(sample_label, font_id, text_color)
+            .size()
+            .x;
 
         let combo_w = (f32::from(self.min_width) - max_label_w - spacing_x).max(80.0);
 

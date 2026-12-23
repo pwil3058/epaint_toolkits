@@ -19,11 +19,33 @@ pub enum TakenPaint<M: PaintMedium> {
 pub struct MediumEditor<M: PaintMedium> {
     pub medium: M,
     pub min_width: UFDRNum,
+    pub max_prompt_chars: usize,
+    pub max_variant_chars: usize,
 }
 
 impl<M: PaintMedium> MediumEditor<M> {
-    pub fn new(medium: M, min_width: UFDRNum) -> Self {
-        Self { medium, min_width }
+    pub fn new(medium: M) -> Self {
+        let max_prompt_chars = M::PROPERTY_TYPES
+            .iter()
+            .map(|pt| pt.prompt().chars().count())
+            .max()
+            .unwrap_or(0);
+        let max_variant_chars = M::PROPERTY_TYPES
+            .iter()
+            .flat_map(|pt| pt.variant_strings())
+            .map(|s| s.chars().count())
+            .max()
+            .unwrap_or(0);
+
+        // ~7.5px per character + ~44px for spacing & dropdown arrow button
+        let min_width =
+            UFDRNum::from(((max_prompt_chars + max_variant_chars) as f64 * 7.5 + 44.0) as u32);
+        Self {
+            medium,
+            min_width,
+            max_variant_chars,
+            max_prompt_chars,
+        }
     }
 
     pub fn set_min_width(&mut self, min_width: UFDRNum) {
@@ -177,24 +199,23 @@ impl<M: PaintMedium> PaintEditorBuilder<M> {
         let mut width = colour_editor.width;
 
         let id_entry = TextEntry::required("ID/Catalogue Number:");
-        if id_entry.min_width > width {
-            width = id_entry.min_width;
-        }
+        width = width.max(id_entry.min_width);
+
         let name_entry = TextEntry::required("Name:");
-        if name_entry.min_width > width {
-            width = name_entry.min_width;
-        }
+        width = width.max(name_entry.min_width);
+
         let notes_entry = TextEntry::optional("Notes:");
-        if notes_entry.min_width > width {
-            width = notes_entry.min_width;
-        }
+        width = width.max(notes_entry.min_width);
+
+        let medium_editor = MediumEditor::new(M::default());
+        width = width.max(medium_editor.min_width);
 
         let mut paint_editor = PaintEditor {
             edited_paint: None,
             id_entry,
             name_entry,
             notes_entry,
-            medium_editor: MediumEditor::new(M::default(), width),
+            medium_editor,
             colour_editor,
             current_state: State::default(),
             width,

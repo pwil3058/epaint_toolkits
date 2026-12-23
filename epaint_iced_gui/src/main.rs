@@ -51,7 +51,7 @@ enum FileDialogMode {
 
 #[derive(Debug, Clone)]
 enum AppMessage {
-    Factory(PaintFactoryMessage<AllPropertiesMedium>),
+    Factory(PaintFactoryMessage),
     FilePathChanged(String),
     BrowseClicked,
     FileBrowsed(Option<PathBuf>),

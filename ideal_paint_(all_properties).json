@@ -1,0 +1,46 @@
+{
+  "range_id": {
+    "proprietor": "Theory",
+    "name": "Ideal Paint (All Properties)"
+  },
+  "paint_list": [
+    {
+      "id": "P1",
+      "name": "Red",
+      "colour": "ff0000",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    }
+  ]
+}
