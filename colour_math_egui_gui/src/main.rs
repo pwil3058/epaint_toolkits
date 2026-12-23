@@ -3,7 +3,7 @@
 use eframe::egui;
 
 use colour_math::{HCV, HueConstants, RGBConstants};
-use colour_math_beigui::{ColourAttributeType, ColouredShape, HueWheel, Shape};
+use colour_math_beigui::{ColouredShape, HueWheel, Shape};
 
 use colour_math_egui_lib::ShowColourMath;
 use colour_math_egui_lib::hue_wheel::ShowHueWheel;
@@ -18,17 +18,10 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    let attribute_types = [
-        ColourAttributeType::Hue,
-        ColourAttributeType::Value,
-        ColourAttributeType::Chroma,
-        ColourAttributeType::Warmth,
-    ];
-
     eframe::run_native(
         "ColourMath egui demo",
         options,
-        Box::new(move |cc| Ok(Box::new(GuiRunner::new(cc, &attribute_types)))),
+        Box::new(move |cc| Ok(Box::new(GuiRunner::new(cc)))),
     )
 }
 
@@ -38,7 +31,7 @@ pub struct GuiRunner {
 }
 
 impl GuiRunner {
-    pub fn new(cc: &eframe::CreationContext<'_>, sliders: &[ColourAttributeType]) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut wheel = HueWheel::new();
 
         for (colour, name, tooltip, shape) in [
@@ -66,7 +59,7 @@ impl GuiRunner {
         }
 
         Self {
-            core_shell: AppShell::new(cc, sliders),
+            core_shell: AppShell::new(cc),
             standalone_wheel: wheel,
         }
     }

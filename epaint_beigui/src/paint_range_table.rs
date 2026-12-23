@@ -42,21 +42,6 @@ impl<M: PaintMedium> PaintRangeTable<M> {
         PaintRangeTableBuilder::default()
     }
 
-    // pub fn new(
-    // width: UFDRNum,
-    // paint_range: PaintRange<M>,
-    // attr_types: &[ColourAttributeType],
-    // ) -> Self {
-    // Self {
-    // width,
-    // paint_range,
-    // attr_types: attr_types.to_vec(),
-    // selected_key: None,
-    // sort_column: SortColumn::Id,
-    // sort_ascending: true,
-    // }
-    // }
-
     pub fn toggle_sort(&mut self, column: SortColumn) {
         if self.sort_column == column {
             self.sort_ascending = !self.sort_ascending;
@@ -112,6 +97,7 @@ impl<M: PaintMedium> PaintRangeTable<M> {
 #[derive(Debug, Default)]
 pub struct PaintRangeTableBuilder<M: PaintMedium> {
     width: Option<UFDRNum>,
+    attr_types: Option<Vec<ColourAttributeType>>,
     phantom: PhantomData<M>,
 }
 
@@ -121,17 +107,24 @@ impl<M: PaintMedium> PaintRangeTableBuilder<M> {
         self
     }
 
-    pub fn build(
-        &self,
-        paint_range: PaintRange<M>,
-        attr_types: &[ColourAttributeType],
-    ) -> PaintRangeTable<M> {
+    pub fn attr_types(&mut self, attr_types: &[ColourAttributeType]) -> &mut Self {
+        self.attr_types = Some(attr_types.to_vec());
+        self
+    }
+
+    pub fn build(&self, paint_range: PaintRange<M>) -> PaintRangeTable<M> {
         let width = self.width.unwrap_or(640u64.into());
+        let attr_types = self.attr_types.clone().unwrap_or(vec![
+            ColourAttributeType::Hue,
+            ColourAttributeType::Value,
+            ColourAttributeType::Chroma,
+            ColourAttributeType::Warmth,
+        ]);
 
         PaintRangeTable::<M> {
             width,
             paint_range,
-            attr_types: attr_types.to_vec(),
+            attr_types,
             selected_key: None,
             sort_column: SortColumn::Id,
             sort_ascending: true,

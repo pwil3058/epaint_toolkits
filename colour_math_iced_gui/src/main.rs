@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType};
-use colour_math_beigui::{
-    ColourAttributeType, ColourEditor, ColouredShape, HueWheel, Image, ScreenSampler, Shape,
-};
+use colour_math_beigui::{ColourEditor, ColouredShape, HueWheel, Image, ScreenSampler, Shape};
 use colour_math_iced_lib::{
     ColourEditorMessage, ColourEditorUiState, HueWheelMessage, HueWheelUiState, HueWheelView,
     ManipulatorMessage, RGBHexMessage, ScreenSamplerMessage, update_colour_editor,
@@ -48,15 +46,7 @@ struct GuiRunner {
 
 impl GuiRunner {
     fn boot() -> (Self, Task<Message>) {
-        let attribute_types = [
-            ColourAttributeType::Hue,
-            ColourAttributeType::Value,
-            ColourAttributeType::Chroma,
-            ColourAttributeType::Warmth,
-        ];
-
         let colour_editor = ColourEditor::builder()
-            .attribute_types(&attribute_types)
             .initial_colour(&RGB::<u8>::DARK_GREY)
             .build();
 

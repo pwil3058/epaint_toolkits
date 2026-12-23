@@ -2,7 +2,7 @@
 
 use colour_math::{Colour, RGB, RGBConstants, UFDRNum};
 
-use crate::{ColourAttributeType, ColourManipulator, RGBHexEntry};
+use crate::{ColourManipulator, RGBHexEntry};
 
 #[derive(Debug, Default)]
 pub struct ColourEditor {
@@ -45,10 +45,6 @@ pub struct ColourEditorBuilder {
 impl ColourEditorBuilder {
     pub fn initial_colour(&mut self, colour: &impl Colour) -> &mut Self {
         self.default_colour = Some(colour.into_rgb());
-        self
-    }
-
-    pub fn attribute_types(&mut self, _attribute_types: &[ColourAttributeType]) -> &mut Self {
         self
     }
 

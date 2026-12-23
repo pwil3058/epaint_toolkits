@@ -57,7 +57,7 @@ where
 {
     pub fn new(
         table_width: UFDRNum,
-        editor_attr_types: &[ColourAttributeType],
+        table_attr_types: &[ColourAttributeType],
         wheel_attr_types: &[ScalarAttributeType],
     ) -> Self {
         let paint_range = PaintRange::<M>::default();
@@ -70,14 +70,15 @@ where
 
         let paint_table = PaintRangeTable::builder()
             .width(table_width)
-            .build(paint_range, editor_attr_types);
+            .attr_types(table_attr_types)
+            .build(paint_range);
 
         Self {
             series_name_entry,
             proprietor_entry,
             paint_table,
             hue_wheel: PaintHueWheel::new(wheel_attr_types),
-            paint_editor: PaintEditor::builder(editor_attr_types).build(),
+            paint_editor: PaintEditor::builder().build(),
             active_tab: FactoryTab::PaintList,
             current_path: None,
             saved_digest,

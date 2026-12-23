@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::UFDRNum;
-use colour_math_beigui::{ColourAttributeType, ColourEditor};
+use colour_math_beigui::ColourEditor;
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
@@ -94,8 +94,8 @@ impl<M: PaintMedium> PaintEditor<M> {
 }
 
 impl<M: PaintMedium> PaintEditor<M> {
-    pub fn builder(attribute_types: &[ColourAttributeType]) -> PaintEditorBuilder<M> {
-        PaintEditorBuilder::new(attribute_types)
+    pub fn builder() -> PaintEditorBuilder<M> {
+        PaintEditorBuilder::default()
     }
 
     pub fn set_width(&mut self, width: UFDRNum) {
@@ -165,8 +165,8 @@ impl<M: PaintMedium> PaintEditor<M> {
     }
 }
 
+#[derive(Debug, Default)]
 pub struct PaintEditorBuilder<M: PaintMedium> {
-    attribute_types: Vec<ColourAttributeType>,
     colour_display_size: Option<(UFDRNum, UFDRNum)>,
     _medium: std::marker::PhantomData<M>,
 }
@@ -177,24 +177,13 @@ impl<M: PaintMedium> PaintEditorBuilder<M> {
         self
     }
 
-    pub fn new(attribute_types: &[ColourAttributeType]) -> Self {
-        Self {
-            attribute_types: attribute_types.into(),
-            colour_display_size: None,
-            _medium: std::marker::PhantomData,
-        }
-    }
-
     pub fn build(&self) -> PaintEditor<M> {
         let colour_editor = if let Some((width, height)) = self.colour_display_size {
             ColourEditor::builder()
                 .collour_display_size(width, height)
-                .attribute_types(&self.attribute_types)
                 .build()
         } else {
-            ColourEditor::builder()
-                .attribute_types(&self.attribute_types)
-                .build()
+            ColourEditor::builder().build()
         };
         let mut width = colour_editor.width;
 
