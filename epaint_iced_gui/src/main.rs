@@ -70,7 +70,7 @@ struct GuiRunner {
 
 impl GuiRunner {
     fn boot() -> Self {
-        let editor_attr_types = [
+        let table_attr_types = [
             ColourAttributeType::Hue,
             ColourAttributeType::Value,
             ColourAttributeType::Chroma,
@@ -82,8 +82,11 @@ impl GuiRunner {
             ScalarAttributeType::Warmth,
         ];
 
-        let mut factory =
-            PaintFactory::new(UFDRNum::from(680u32), &editor_attr_types, &wheel_attr_types);
+        let mut factory = PaintFactory::builder()
+            .table_width(UFDRNum::from(680u32))
+            .table_attr_types(&table_attr_types)
+            .wheel_attr_types(&wheel_attr_types)
+            .build();
 
         factory.series_name_entry.text = String::from("Sample Range");
         factory.proprietor_entry.text = String::from("Acme Colours");

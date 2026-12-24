@@ -72,13 +72,16 @@ pub struct GuiRunner {
 impl GuiRunner {
     pub fn new(
         cc: &eframe::CreationContext<'_>,
-        editor_attr_types: &[ColourAttributeType],
+        table_attr_types: &[ColourAttributeType],
         wheel_attr_types: &[ScalarAttributeType],
     ) -> Self {
         IconSet::install(&cc.egui_ctx);
 
-        let mut factory =
-            PaintFactory::new(UFDRNum::from(680u32), editor_attr_types, wheel_attr_types);
+        let mut factory = PaintFactory::builder()
+            .table_width(UFDRNum::from(680u32))
+            .table_attr_types(table_attr_types)
+            .wheel_attr_types(wheel_attr_types)
+            .build();
 
         factory.series_name_entry.text = String::default();
         factory.proprietor_entry.text = String::default();

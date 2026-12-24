@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use std::fs::File;
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 use serde::{Serialize, de::DeserializeOwned};
@@ -55,37 +56,40 @@ impl<M: PaintMedium> PaintFactory<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    pub fn new(
-        table_width: UFDRNum,
-        table_attr_types: &[ColourAttributeType],
-        wheel_attr_types: &[ScalarAttributeType],
-    ) -> Self {
-        let paint_range = PaintRange::<M>::default();
-        let saved_digest = paint_range.digest().unwrap_or_default();
-
-        let mut series_name_entry = TextEntry::required("Series Name:");
-        series_name_entry.set_min_width(UFDRNum::from(340u32));
-        let mut proprietor_entry = TextEntry::required("Proprietor:");
-        proprietor_entry.set_min_width(UFDRNum::from(340u32));
-
-        let paint_table = PaintRangeTable::builder()
-            .width(table_width)
-            .attr_types(table_attr_types)
-            .build(paint_range);
-
-        Self {
-            series_name_entry,
-            proprietor_entry,
-            paint_table,
-            hue_wheel: PaintHueWheel::new(wheel_attr_types),
-            paint_editor: PaintEditor::builder().build(),
-            active_tab: FactoryTab::PaintList,
-            current_path: None,
-            saved_digest,
-            pending_confirm: None,
-            status_message: String::from("Ready"),
-        }
+    pub fn builder() -> PaintFactoryBuilder<M> {
+        PaintFactoryBuilder::default()
     }
+    // pub fn new(
+    // table_width: UFDRNum,
+    // table_attr_types: &[ColourAttributeType],
+    // wheel_attr_types: &[ScalarAttributeType],
+    // ) -> Self {
+    // let paint_range = PaintRange::<M>::default();
+    // let saved_digest = paint_range.digest().unwrap_or_default();
+    //
+    // let mut series_name_entry = TextEntry::required("Series Name:");
+    // series_name_entry.set_min_width(UFDRNum::from(340u32));
+    // let mut proprietor_entry = TextEntry::required("Proprietor:");
+    // proprietor_entry.set_min_width(UFDRNum::from(340u32));
+    //
+    // let paint_table = PaintRangeTable::builder()
+    // .width(table_width)
+    // .attr_types(table_attr_types)
+    // .build(paint_range);
+    //
+    // Self {
+    // series_name_entry,
+    // proprietor_entry,
+    // paint_table,
+    // hue_wheel: PaintHueWheel::new(wheel_attr_types),
+    // paint_editor: PaintEditor::builder().build(),
+    // active_tab: FactoryTab::PaintList,
+    // current_path: None,
+    // saved_digest,
+    // pending_confirm: None,
+    // status_message: String::from("Ready"),
+    // }
+    // }
 
     pub fn range_id(&self) -> &PaintRangeId {
         self.paint_table.paint_range.range_id()
@@ -254,5 +258,68 @@ where
         self.current_path = Some(path.to_path_buf());
         self.status_message = format!("Loaded '{}'", path.display());
         Ok(())
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct PaintFactoryBuilder<M: PaintMedium> {
+    table_width: Option<UFDRNum>,
+    table_attr_types: Option<Vec<ColourAttributeType>>,
+    wheel_attr_types: Option<Vec<ScalarAttributeType>>,
+    phantom_data: PhantomData<M>,
+}
+
+impl<M: PaintMedium> PaintFactoryBuilder<M> {
+    pub fn table_width(&mut self, table_width: UFDRNum) -> &mut Self {
+        self.table_width = Some(table_width);
+        self
+    }
+
+    pub fn table_attr_types(&mut self, table_attr_types: &[ColourAttributeType]) -> &mut Self {
+        self.table_attr_types = Some(table_attr_types.to_vec());
+        self
+    }
+
+    pub fn wheel_attr_types(&mut self, wheel_attr_types: &[ScalarAttributeType]) -> &mut Self {
+        self.wheel_attr_types = Some(wheel_attr_types.to_vec());
+        self
+    }
+
+    pub fn build(&self) -> PaintFactory<M> {
+        let paint_range = PaintRange::<M>::default();
+        let saved_digest = paint_range.digest().unwrap_or_default();
+
+        let mut series_name_entry = TextEntry::required("Series Name:");
+        series_name_entry.set_min_width(UFDRNum::from(340u32));
+        let mut proprietor_entry = TextEntry::required("Proprietor:");
+        proprietor_entry.set_min_width(UFDRNum::from(340u32));
+
+        let mut paint_table_builder = PaintRangeTable::builder();
+        if let Some(table_width) = self.table_width {
+            paint_table_builder.width(table_width);
+        }
+        if let Some(ref attr_types) = self.table_attr_types {
+            paint_table_builder.attr_types(&attr_types);
+        }
+        let paint_table = paint_table_builder.build(paint_range);
+
+        let mut hue_wheel_builder = PaintHueWheel::builder();
+        if let Some(ref attributes) = self.wheel_attr_types {
+            hue_wheel_builder.attributes(&attributes);
+        }
+        let hue_wheel = hue_wheel_builder.build();
+
+        PaintFactory::<M> {
+            series_name_entry,
+            proprietor_entry,
+            paint_table,
+            hue_wheel,
+            paint_editor: PaintEditor::builder().build(),
+            active_tab: FactoryTab::PaintList,
+            current_path: None,
+            saved_digest,
+            pending_confirm: None,
+            status_message: String::from("Ready"),
+        }
     }
 }
