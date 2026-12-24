@@ -6,7 +6,6 @@ use colour_math_beigui::{
 use eframe::egui;
 
 use crate::ShowColourMath;
-use crate::coloured_block::ShowColouredBlock;
 use crate::drawer::Drawer;
 
 impl ShowColourMath for ColourManipulator {

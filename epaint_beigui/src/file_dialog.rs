@@ -109,21 +109,21 @@ fn configure_async_dialog(
     dialog
 }
 
-/// Synchronous file picker for `egui`, returning a path relative to cwd when possible
+/// Synchronous file picker, returning a path relative to cwd when possible
 pub fn pick_paint_file(current_path: Option<&Path>) -> Option<PathBuf> {
     configure_sync_dialog("Load Paint Range", current_path, None)
         .pick_file()
         .map(relative_path_buf_or_mine)
 }
 
-/// Synchronous Save-As picker for `egui`, returning a path relative to cwd when possible
+/// Synchronous Save-As picker, returning a path relative to cwd when possible
 pub fn save_paint_file(current_path: Option<&Path>, default_name: Option<&str>) -> Option<PathBuf> {
     configure_sync_dialog("Save Paint Range As", current_path, default_name)
         .save_file()
         .map(relative_path_buf_or_mine)
 }
 
-/// Asynchronous file picker for `iced` (`Task::perform`), returning a path relative to cwd when possible
+/// Asynchronous file picker, returning a path relative to cwd when possible
 pub async fn pick_paint_file_async(current_path: Option<PathBuf>) -> Option<PathBuf> {
     configure_async_dialog("Load Paint Range", current_path.as_deref(), None)
         .pick_file()
@@ -131,7 +131,7 @@ pub async fn pick_paint_file_async(current_path: Option<PathBuf>) -> Option<Path
         .map(|h| relative_path_buf_or_mine(h.path()))
 }
 
-/// Asynchronous Save-As picker for `iced` (`Task::perform`), returning a path relative to cwd when possible
+/// Asynchronous Save-As picker, returning a path relative to cwd when possible
 pub async fn save_paint_file_async(
     current_path: Option<PathBuf>,
     default_name: Option<String>,

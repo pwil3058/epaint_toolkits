@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use crate::{ColourMathInto, drawer::Drawer};
-use colour_math_beigui::{ColourAttributeDisplay, ColourAttributesDisplay, DrawAll};
 use eframe::egui;
+
+use colour_math_beigui::{ColourAttributeDisplay, ColourAttributesDisplay, DrawAll};
+
+use crate::{ColourMathInto, ShowColourMath, drawer::Drawer};
 
 pub trait ShowAttributeDisplay: DrawAll {
     fn show(&self, ui: &mut egui::Ui, size: egui::Vec2) -> egui::Response {
@@ -17,11 +19,9 @@ pub trait ShowAttributeDisplay: DrawAll {
 
 impl ShowAttributeDisplay for ColourAttributeDisplay {}
 
-pub trait ShowAttributesDisplay {
-    fn show(&mut self, ui: &mut egui::Ui);
-}
+impl ShowColourMath for ColourAttributesDisplay {
+    type Output = ();
 
-impl ShowAttributesDisplay for ColourAttributesDisplay {
     fn show(&mut self, ui: &mut egui::Ui) {
         let row_size: egui::Vec2 = self.individual_display_size.cm_into();
         ui.vertical(|ui| {

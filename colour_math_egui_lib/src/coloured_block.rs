@@ -11,7 +11,8 @@ use colour_math::fixed_denominator_rational_numbers::{FDRNum, UFDRNum};
 use colour_math_beigui::*;
 
 use crate::{
-    ColourMathFrom, ColourMathInto, FromColourMath, colour::*, screen_sampler::ShowScreenSampler,
+    ColourMathFrom, ColourMathInto, FromColourMath, ShowColourMath, colour::*,
+    screen_sampler::ShowScreenSampler,
 };
 
 impl ColourMathFrom<&Image> for ColorImage {
@@ -129,11 +130,9 @@ impl InsertImage for Block {
     }
 }
 
-pub trait ShowColouredBlock {
-    fn show(&mut self, ui: &mut egui::Ui) -> Response;
-}
+impl ShowColourMath for ColouredBlock {
+    type Output = Response;
 
-impl ShowColouredBlock for ColouredBlock {
     fn show(&mut self, ui: &mut egui::Ui) -> Response {
         let size: egui::Vec2 = self.size.cm_into();
 

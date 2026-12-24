@@ -166,6 +166,14 @@ impl ColourManipulator {
         self.apply_outcome(outcome)
     }
 
+    pub fn decr_greyness(&mut self) -> bool {
+        self.incr_chroma()
+    }
+
+    pub fn incr_greyness(&mut self) -> bool {
+        self.decr_chroma()
+    }
+
     pub fn decr_value(&mut self) -> bool {
         let outcome = self
             .mutable_colour

@@ -15,7 +15,7 @@ impl ShowColourMath for ColourEditor {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
 
-            if let Some(rgb) = self.rgb_hex_entry.show(ui, Some(self.colour)) {
+            if let Some(rgb) = self.rgb_hex_entry.show(ui) {
                 self.set_colour(&rgb);
                 changed = true;
             }
