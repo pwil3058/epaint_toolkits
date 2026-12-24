@@ -3,7 +3,7 @@
 use eframe::egui;
 use serde::{Serialize, de::DeserializeOwned};
 
-use colour_math_egui_lib::hue_wheel::ShowHueWheel;
+use colour_math_egui_lib::ShowColourMath;
 
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
@@ -174,11 +174,14 @@ where
                     PaintTableAction::None => {}
                 },
                 FactoryTab::HueWheel => {
-                    let side = ui
+                    let side_dimension = ui
                         .available_width()
                         .min(ui.available_height() - 32.0)
                         .max(200.0);
-                    self.hue_wheel.wheel.show(ui, side);
+                    self.hue_wheel
+                        .wheel
+                        .set_side_dimension(side_dimension.into());
+                    self.hue_wheel.wheel.show(ui);
                 }
             }
         });

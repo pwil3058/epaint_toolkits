@@ -25,9 +25,13 @@ pub fn view_paint_hue_wheel<'a>(
     popup: &'a PaintHueWheelPopup,
     side: f32,
 ) -> Element<'a, PaintHueWheelMessage> {
-    let base = HueWheelView::new(&paint_wheel.wheel, &paint_wheel.attributes, &popup.wheel_ui)
-        .view(side)
-        .map(PaintHueWheelMessage::Wheel);
+    let base = HueWheelView::new(
+        &paint_wheel.wheel,
+        &paint_wheel.wheel.scalar_attributes,
+        &popup.wheel_ui,
+    )
+    .view(side)
+    .map(PaintHueWheelMessage::Wheel);
 
     if let Some(ref key) = popup.target_key {
         let menu = container(

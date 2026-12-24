@@ -70,6 +70,70 @@ impl<M: PaintMedium> ShowEpaint for PaintRangeTable<M> {
     }
 }
 
+pub(crate) fn show_table_with_menu<M: PaintMedium, A: PartialEq + Clone>(
+    ui: &mut egui::Ui,
+    table: &mut PaintRangeTable<M>,
+    none_action: A,
+    mut on_double_click: impl FnMut(&Paint<M>) -> A,
+    mut on_context_menu: impl FnMut(&mut egui::Ui, &Paint<M>) -> A,
+) -> A {
+    let mut action = none_action.clone();
+    let grid_id = ui
+        .scope_id()
+        .with(table as *const PaintRangeTable<M>)
+        .with("paint_range_table_custom");
+    let attr_types = table.attr_types.clone();
+
+    egui::ScrollArea::both()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            egui::Grid::new(grid_id).spacing([4.0, 3.0]).show(ui, |ui| {
+                table.header_button(ui, "Id", SortColumn::Id);
+                table.header_button(ui, "Name", SortColumn::Name);
+
+                for attr_type in &attr_types {
+                    table.header_button(
+                        ui,
+                        attr_header(*attr_type),
+                        SortColumn::Attribute(*attr_type),
+                    );
+                }
+
+                for (idx, header) in M::list_headers().enumerate() {
+                    table.header_button(ui, header, SortColumn::Property(idx));
+                }
+
+                table.header_button(ui, "Notes", SortColumn::Notes);
+                ui.end_row();
+
+                let mut new_selected: Option<String> = None;
+                let paints = table.sorted_paints();
+                for paint in paints {
+                    let is_selected = table.selected_key.as_deref() == Some(paint.key());
+                    let row_act = render_custom_row(
+                        ui,
+                        paint,
+                        is_selected,
+                        &attr_types,
+                        &mut new_selected,
+                        &none_action,
+                        &mut on_double_click,
+                        &mut on_context_menu,
+                    );
+                    if row_act != none_action {
+                        action = row_act;
+                    }
+                    ui.end_row();
+                }
+                if let Some(key) = new_selected {
+                    table.selected_key = Some(key);
+                }
+            });
+        });
+
+    action
+}
+
 trait HeaderExt {
     fn header_button(&mut self, ui: &mut egui::Ui, label: &str, col: SortColumn);
 }
@@ -248,4 +312,146 @@ fn attr_header(attr_type: ColourAttributeType) -> &'static str {
 
 fn format_prop_2dp(prop: Prop) -> String {
     format!("{:.2}", f64::from_prop(prop))
+}
+#[allow(clippy::too_many_arguments)]
+fn render_custom_row<M: PaintMedium, A: PartialEq + Clone>(
+    ui: &mut egui::Ui,
+    paint: &Paint<M>,
+    is_selected: bool,
+    attr_types: &[ColourAttributeType],
+    selected_key: &mut Option<String>,
+    none_action: &A,
+    on_double_click: &mut impl FnMut(&Paint<M>) -> A,
+    on_context_menu: &mut impl FnMut(&mut egui::Ui, &Paint<M>) -> A,
+) -> A {
+    let mut action = none_action.clone();
+    let paint_bg = paint.colour.into_color32();
+    let paint_fg = paint
+        .colour
+        .best_foreground()
+        .into_rgb::<u8>()
+        .into_color32();
+
+    let mut handle = |resp: &egui::Response| {
+        if resp.clicked() {
+            *selected_key = Some(paint.key().to_string());
+        }
+        if resp.double_clicked() {
+            action = on_double_click(paint);
+        }
+        resp.context_menu(|ui| {
+            let menu_act = on_context_menu(ui, paint);
+            if menu_act != *none_action {
+                action = menu_act;
+            }
+        });
+    };
+
+    handle(&coloured_text_cell(
+        ui,
+        &paint.id,
+        paint_bg,
+        paint_fg,
+        is_selected,
+    ));
+    handle(&coloured_text_cell(
+        ui,
+        &paint.name,
+        paint_bg,
+        paint_fg,
+        is_selected,
+    ));
+
+    for &attr_type in attr_types {
+        match attr_type {
+            ColourAttributeType::Hue => {
+                let swatch_size = egui::vec2(38.0, 20.0);
+                let (rect, resp) = ui.allocate_exact_size(swatch_size, egui::Sense::click());
+                if let Some(hue_rgb) = paint.colour.hue_rgb::<u8>() {
+                    ui.painter().rect_filled(rect, 2.0, hue_rgb.into_color32());
+                } else {
+                    ui.painter()
+                        .rect_filled(rect, 2.0, ui.visuals().extreme_bg_color);
+                    ui.painter().line_segment(
+                        [rect.left_bottom(), rect.right_top()],
+                        egui::Stroke::new(1.0, ui.visuals().weak_text_color()),
+                    );
+                }
+                if is_selected {
+                    ui.painter().rect_stroke(
+                        rect,
+                        2.0,
+                        egui::Stroke::new(1.5, ui.visuals().selection.stroke.color),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                handle(&resp);
+            }
+            ColourAttributeType::Value => {
+                let val_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Value);
+                let val_fg = val_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp(*paint.colour.value());
+                handle(&coloured_text_cell(
+                    ui,
+                    &text,
+                    val_rgb.into_color32(),
+                    val_fg,
+                    is_selected,
+                ));
+            }
+            ColourAttributeType::Chroma => {
+                let text = format_prop_2dp(*paint.colour.chroma());
+                handle(&coloured_text_cell(
+                    ui,
+                    &text,
+                    paint_bg,
+                    paint_fg,
+                    is_selected,
+                ));
+            }
+            ColourAttributeType::Warmth => {
+                let wrm_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Warmth);
+                let wrm_fg = wrm_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp(*paint.colour.warmth());
+                handle(&coloured_text_cell(
+                    ui,
+                    &text,
+                    wrm_rgb.into_color32(),
+                    wrm_fg,
+                    is_selected,
+                ));
+            }
+            ColourAttributeType::Greyness => {
+                let gry_rgb: RGB<u8> = paint
+                    .colour
+                    .scalar_attribute_rgb(ScalarAttributeType::Greyness);
+                let gry_fg = gry_rgb.best_foreground().into_rgb::<u8>().into_color32();
+                let text = format_prop_2dp(*paint.colour.greyness());
+                handle(&coloured_text_cell(
+                    ui,
+                    &text,
+                    gry_rgb.into_color32(),
+                    gry_fg,
+                    is_selected,
+                ));
+            }
+        }
+    }
+
+    for abbrev in paint.medium.abbrev_values() {
+        handle(&coloured_text_cell(
+            ui,
+            abbrev,
+            paint_bg,
+            paint_fg,
+            is_selected,
+        ));
+    }
+
+    handle(&ui.selectable_label(is_selected, &paint.notes));
+    action
 }

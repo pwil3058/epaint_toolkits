@@ -4,10 +4,21 @@ pub mod icons;
 pub mod medium_editor;
 pub mod paint_editor;
 pub mod paint_factory;
+pub mod paint_hue_wheel;
 pub mod paint_range_table;
 pub mod properties;
 pub mod properties_editor;
+// pub mod range_manager;
 pub mod text_entry;
+
+// pub use medium_editor::*;
+// pub use paint_editor::*;
+// pub use paint_factory::*;
+// pub use paint_range_table::*;
+// pub use properties::*;
+// pub use properties_editor::*;
+// pub use range_manager::*;
+// pub use text_entry::*;
 
 pub use icons::*;
 // pub use medium_editor::*;
