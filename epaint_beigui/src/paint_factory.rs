@@ -59,37 +59,6 @@ where
     pub fn builder() -> PaintFactoryBuilder<M> {
         PaintFactoryBuilder::default()
     }
-    // pub fn new(
-    // table_width: UFDRNum,
-    // table_attr_types: &[ColourAttributeType],
-    // wheel_attr_types: &[ScalarAttributeType],
-    // ) -> Self {
-    // let paint_range = PaintRange::<M>::default();
-    // let saved_digest = paint_range.digest().unwrap_or_default();
-    //
-    // let mut series_name_entry = TextEntry::required("Series Name:");
-    // series_name_entry.set_min_width(UFDRNum::from(340u32));
-    // let mut proprietor_entry = TextEntry::required("Proprietor:");
-    // proprietor_entry.set_min_width(UFDRNum::from(340u32));
-    //
-    // let paint_table = PaintRangeTable::builder()
-    // .width(table_width)
-    // .attr_types(table_attr_types)
-    // .build(paint_range);
-    //
-    // Self {
-    // series_name_entry,
-    // proprietor_entry,
-    // paint_table,
-    // hue_wheel: PaintHueWheel::new(wheel_attr_types),
-    // paint_editor: PaintEditor::builder().build(),
-    // active_tab: FactoryTab::PaintList,
-    // current_path: None,
-    // saved_digest,
-    // pending_confirm: None,
-    // status_message: String::from("Ready"),
-    // }
-    // }
 
     pub fn range_id(&self) -> &PaintRangeId {
         self.paint_table.paint_range.range_id()
@@ -305,7 +274,7 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
 
         let mut hue_wheel_builder = PaintHueWheel::builder();
         if let Some(ref attributes) = self.wheel_attr_types {
-            hue_wheel_builder.attributes(&attributes);
+            hue_wheel_builder.scalar_attributes(&attributes);
         }
         let hue_wheel = hue_wheel_builder.build();
 

@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::ScalarAttributeType;
+use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math_beigui::{HueWheel, MakeColouredShape};
+
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
@@ -16,7 +18,6 @@ pub enum PaintWheelAction {
 #[derive(Debug, Default)]
 pub struct PaintHueWheel {
     pub wheel: HueWheel,
-    pub attributes: Vec<ScalarAttributeType>,
     pub selected_key: Option<String>,
 }
 
@@ -24,18 +25,6 @@ impl PaintHueWheel {
     pub fn builder() -> PaintHueWheelBuilder {
         PaintHueWheelBuilder::default()
     }
-
-    // pub fn new(attributes: &[ScalarAttributeType]) -> Self {
-    // let mut wheel = HueWheel::new();
-    // if let Some(&first) = attributes.first() {
-    // wheel.set_scalar_attribute(first);
-    // }
-    // Self {
-    // wheel,
-    // attributes: attributes.to_vec(),
-    // selected_key: None,
-    // }
-    // }
 
     pub fn add_paint<M: PaintMedium>(&mut self, paint: &Paint<M>) {
         let _ = self.wheel.add_item(paint.coloured_shape());
@@ -56,30 +45,49 @@ impl PaintHueWheel {
 
 #[derive(Debug, Default)]
 pub struct PaintHueWheelBuilder {
-    pub attributes: Option<Vec<ScalarAttributeType>>,
+    side_dimension: Option<UFDRNum>,
+    scalar_attributes: Option<Vec<ScalarAttributeType>>,
+    default_scalar_attribute: Option<ScalarAttributeType>,
 }
 
 impl PaintHueWheelBuilder {
-    pub fn attributes(&mut self, attributes: &[ScalarAttributeType]) -> &mut Self {
-        self.attributes = Some(attributes.to_vec());
+    pub fn scalar_attributes(&mut self, scalar_attributes: &[ScalarAttributeType]) -> &mut Self {
+        self.scalar_attributes = Some(scalar_attributes.to_vec());
+        self
+    }
+
+    pub fn side_dimension(&mut self, side_dimension: UFDRNum) -> &mut Self {
+        self.side_dimension = Some(side_dimension);
+        self
+    }
+
+    pub fn default_scalar_attribute(
+        &mut self,
+        default_scalar_attrribute: ScalarAttributeType,
+    ) -> &mut Self {
+        self.default_scalar_attribute = Some(default_scalar_attrribute);
         self
     }
 
     pub fn build(&self) -> PaintHueWheel {
-        let mut wheel = HueWheel::new();
+        let mut wheel_builder = HueWheel::builder();
 
-        let attributes = self.attributes.clone().unwrap_or(vec![
-            ScalarAttributeType::Value,
-            ScalarAttributeType::Chroma,
-        ]);
-
-        if let Some(&first) = attributes.first() {
-            wheel.set_scalar_attribute(first);
+        if let Some(ref scalar_attributes) = self.scalar_attributes {
+            wheel_builder.scalar_attributes(&scalar_attributes);
         }
+
+        if let Some(side_dimension) = self.side_dimension {
+            wheel_builder.side_dimension(side_dimension);
+        }
+
+        if let Some(default_scalar_attribute) = self.default_scalar_attribute {
+            wheel_builder.default_scalar_attribute(default_scalar_attribute);
+        }
+
+        let wheel = wheel_builder.build();
 
         PaintHueWheel {
             wheel,
-            attributes,
             selected_key: None,
         }
     }

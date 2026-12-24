@@ -143,7 +143,7 @@ where
 
         let mut wheel_builder = PaintHueWheel::builder();
         if let Some(ref attr_types) = self.wheel_attr_types {
-            wheel_builder.attributes(attr_types);
+            wheel_builder.scalar_attributes(attr_types);
         }
         let mut hue_wheel = wheel_builder.build();
 

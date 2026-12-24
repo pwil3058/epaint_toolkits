@@ -291,6 +291,12 @@ pub struct HueWheel {
     pub side_dimension: UFDRNum,
 }
 
+impl Default for HueWheel {
+    fn default() -> Self {
+        HueWheel::builder().build()
+    }
+}
+
 impl Graticule for HueWheel {}
 
 impl HueWheel {

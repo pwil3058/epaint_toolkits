@@ -10,6 +10,7 @@ pub mod paint_editor;
 pub mod paint_factory;
 pub mod paint_hue_wheel;
 pub mod paint_range_table;
+pub mod palette;
 pub mod properties_editor;
 pub mod range_manager;
 pub mod text_entry;
@@ -20,7 +21,9 @@ pub use crate::paint_editor::*;
 pub use crate::paint_factory::*;
 pub use crate::paint_hue_wheel::*;
 pub use crate::paint_range_table::*;
+pub use crate::palette::*;
 pub use crate::properties_editor::*;
+pub use crate::range_manager::*;
 pub use crate::text_entry::*;
 
 pub type SaveFlag = u64;
