@@ -18,7 +18,7 @@ pub use colour_button::*;
 pub use coloured_block::*;
 pub use drawer::*;
 pub use hex_entry::*;
-pub use hue_wheel::*;
+// pub use hue_wheel::*;
 pub use screen_sampler::*;
 
 pub trait ShowColourMath {

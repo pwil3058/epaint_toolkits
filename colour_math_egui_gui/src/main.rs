@@ -6,7 +6,6 @@ use colour_math::{HCV, HueConstants, RGBConstants};
 use colour_math_beigui::{ColouredShape, HueWheel, Shape};
 
 use colour_math_egui_lib::ShowColourMath;
-use colour_math_egui_lib::hue_wheel::ShowHueWheel;
 
 mod app_shell;
 use app_shell::AppShell;
@@ -32,7 +31,7 @@ pub struct GuiRunner {
 
 impl GuiRunner {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let mut wheel = HueWheel::new();
+        let mut wheel = HueWheel::builder().build();
 
         for (colour, name, tooltip, shape) in [
             (&HCV::RED, "hcv_red", "Primary: Red", Shape::Circle),
@@ -95,11 +94,13 @@ impl eframe::App for GuiRunner {
                     ui.add_space(12.0);
 
                     // Dynamically calculate the ideal size for the wheel panel square
-                    let ideal_size = ui
+                    let ideal_side_dimension = ui
                         .available_width()
                         .min(ui.available_height() - 60.0)
                         .max(220.0);
-                    self.standalone_wheel.show(ui, ideal_size);
+                    self.standalone_wheel
+                        .set_side_dimension(ideal_side_dimension.into());
+                    self.standalone_wheel.show(ui);
                 });
             });
         });

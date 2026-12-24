@@ -442,14 +442,20 @@ pub enum ScalarAttributeType {
     Warmth,
 }
 
+impl ScalarAttributeType {
+    pub fn label(&self) -> &'static str {
+        match *self {
+            ScalarAttributeType::Chroma => "Chroma",
+            ScalarAttributeType::Greyness => "Greyness",
+            ScalarAttributeType::Value => "Value",
+            ScalarAttributeType::Warmth => "Warmth",
+        }
+    }
+}
+
 impl std::fmt::Display for ScalarAttributeType {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        match *self {
-            ScalarAttributeType::Chroma => write!(f, "Chroma"),
-            ScalarAttributeType::Greyness => write!(f, "Greyness"),
-            ScalarAttributeType::Value => write!(f, "Value"),
-            ScalarAttributeType::Warmth => write!(f, "Warmth"),
-        }
+        write!(f, "{}", self.label())
     }
 }
 

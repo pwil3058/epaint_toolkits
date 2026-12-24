@@ -53,7 +53,7 @@ impl GuiRunner {
         let mut editor_ui = ColourEditorUiState::default();
         editor_ui.hex.sync_from_entry(&colour_editor.rgb_hex_entry);
 
-        let mut wheel = HueWheel::new();
+        let mut wheel = HueWheel::builder().build();
         for (colour, name, tooltip, shape) in [
             (&HCV::RED, "hcv_red", "Primary: Red", Shape::Circle),
             (&HCV::GREEN, "hcv_green", "Primary: Green", Shape::Circle),

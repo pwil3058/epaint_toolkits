@@ -280,20 +280,22 @@ pub trait Graticule {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct HueWheel {
     shapes: Vec<ColouredShape>,
     target: Option<ColouredShape>,
     zoom: Zoom,
+    pub scalar_attributes: Vec<ScalarAttributeType>,
     pub scalar_attribute: ScalarAttributeType,
     pub pan_offset: Point,
+    pub side_dimension: UFDRNum,
 }
 
 impl Graticule for HueWheel {}
 
 impl HueWheel {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn builder() -> HueWheelBuilder {
+        HueWheelBuilder::default()
     }
 
     pub fn decr_zoom(&mut self) {
@@ -310,6 +312,10 @@ impl HueWheel {
 
     pub fn set_pan_offset(&mut self, pan_offset: Point) {
         self.pan_offset = pan_offset
+    }
+
+    pub fn set_side_dimension(&mut self, side_dimension: UFDRNum) {
+        self.side_dimension = side_dimension
     }
 
     pub fn move_pan_offset(&mut self, delta: Point) {
@@ -393,6 +399,66 @@ impl HueWheel {
             self.target = Some(target);
         } else {
             self.target = None;
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct HueWheelBuilder {
+    side_dimension: UFDRNum,
+    scalar_attributes: Option<Vec<ScalarAttributeType>>,
+    default_scalar_attribute: Option<ScalarAttributeType>,
+}
+
+impl Default for HueWheelBuilder {
+    fn default() -> Self {
+        Self {
+            side_dimension: 640u64.into(),
+            scalar_attributes: None,
+            default_scalar_attribute: None,
+        }
+    }
+}
+
+impl HueWheelBuilder {
+    pub fn side_dimension(&mut self, side_dimension: UFDRNum) -> &mut Self {
+        self.side_dimension = side_dimension;
+        self
+    }
+
+    pub fn scalar_attributes(&mut self, scalar_attributes: &[ScalarAttributeType]) -> &mut Self {
+        self.scalar_attributes = Some(scalar_attributes.to_vec());
+        self
+    }
+
+    pub fn default_scalar_attribute(
+        &mut self,
+        default_scalar_attribute: ScalarAttributeType,
+    ) -> &mut Self {
+        self.default_scalar_attribute = Some(default_scalar_attribute);
+        self
+    }
+
+    pub fn build(&self) -> HueWheel {
+        let scalar_attributes = self.scalar_attributes.clone().unwrap_or(vec![
+            ScalarAttributeType::Value,
+            ScalarAttributeType::Chroma,
+        ]);
+
+        let scalar_attribute = self.default_scalar_attribute.unwrap_or(
+            *scalar_attributes
+                .first()
+                .unwrap_or(&ScalarAttributeType::Value),
+        );
+
+        HueWheel {
+            scalar_attributes,
+            scalar_attribute,
+            shapes: vec![],
+            zoom: Zoom::default(),
+            target: None,
+            pan_offset: Point::default(),
+            side_dimension: self.side_dimension,
         }
     }
 }
