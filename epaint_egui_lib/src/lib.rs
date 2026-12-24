@@ -6,6 +6,7 @@ pub mod paint_editor;
 pub mod paint_factory;
 pub mod paint_hue_wheel;
 pub mod paint_range_table;
+pub mod palette;
 pub mod properties;
 pub mod properties_editor;
 pub mod range_manager;

@@ -166,7 +166,7 @@ impl GtkHueWheelBuilder {
         let gtk_hue_wheel = Rc::new(GtkHueWheel {
             vbox: gtk::Box::new(gtk::Orientation::Vertical, 0),
             drawing_area,
-            hue_wheel: RefCell::new(HueWheel::new()),
+            hue_wheel: RefCell::new(HueWheel::default()),
             chosen_item: RefCell::new(None),
             attribute_selector,
             popup_menu,
@@ -229,23 +229,24 @@ impl GtkHueWheelBuilder {
             .drawing_area
             .connect_scroll_event(move |da, scroll_event| {
                 if let Some(device) = scroll_event.device()
-                    && device.source() == gdk::InputSource::Mouse {
-                        match scroll_event.direction() {
-                            gdk::ScrollDirection::Up => {
-                                gtk_hue_wheel_c.hue_wheel.borrow_mut().decr_zoom();
-                                da.queue_draw();
-                                return glib::Propagation::Stop;
-                                // return Inhibit(true);
-                            }
-                            gdk::ScrollDirection::Down => {
-                                gtk_hue_wheel_c.hue_wheel.borrow_mut().incr_zoom();
-                                da.queue_draw();
-                                return glib::Propagation::Stop;
-                                // return Inhibit(true);
-                            }
-                            _ => (),
+                    && device.source() == gdk::InputSource::Mouse
+                {
+                    match scroll_event.direction() {
+                        gdk::ScrollDirection::Up => {
+                            gtk_hue_wheel_c.hue_wheel.borrow_mut().decr_zoom();
+                            da.queue_draw();
+                            return glib::Propagation::Stop;
+                            // return Inhibit(true);
                         }
-                    };
+                        gdk::ScrollDirection::Down => {
+                            gtk_hue_wheel_c.hue_wheel.borrow_mut().incr_zoom();
+                            da.queue_draw();
+                            return glib::Propagation::Stop;
+                            // return Inhibit(true);
+                        }
+                        _ => (),
+                    }
+                };
                 glib::Propagation::Proceed
                 // Inhibit(false)
             });

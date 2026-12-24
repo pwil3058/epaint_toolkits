@@ -8,8 +8,15 @@ use colour_math::{ScalarAttributeType, fixed_denominator_rational_numbers::UFDRN
 use colour_math_beigui::ColourAttributeType;
 use epaint::paint_medium::AllPropertiesMedium;
 use epaint_beigui::icons::XPMS;
-use epaint_beigui::{FactoryAction, PaintFactory};
+use epaint_beigui::{FactoryAction, PaintFactory, Palette};
 use epaint_egui_lib::{IconSet, ShowEpaint, xpm_to_icon_data};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum AppTab {
+    #[default]
+    Factory,
+    Palette,
+}
 
 fn main() -> eframe::Result {
     let recollections_path =
@@ -61,12 +68,15 @@ fn main() -> eframe::Result {
 enum FileDialogMode {
     Load,
     SaveAs,
+    LoadRange,
 }
 
 pub struct GuiRunner {
     pub factory: PaintFactory<AllPropertiesMedium>,
+    pub palette: Palette<AllPropertiesMedium>,
     file_dialog: Option<FileDialogMode>,
     file_path_input: String,
+    active_tab: AppTab,
 }
 
 impl GuiRunner {
@@ -92,10 +102,18 @@ impl GuiRunner {
         factory.saved_digest = factory.paint_table.paint_range.digest().unwrap_or_default();
         factory.status_message = String::from("Ready");
 
+        let palette = Palette::builder()
+            .table_width(UFDRNum::from(520u32))
+            .table_attr_types(table_attr_types)
+            .wheel_attr_types(wheel_attr_types)
+            .build();
+
         Self {
             factory,
+            palette,
             file_dialog: None,
             file_path_input: String::new(),
+            active_tab: AppTab::default(),
         }
     }
 
@@ -107,6 +125,7 @@ impl GuiRunner {
         let title = match mode {
             FileDialogMode::Load => "Load Paint Collection",
             FileDialogMode::SaveAs => "Save Paint Collection As",
+            FileDialogMode::LoadRange => "Load a Paint Range",
         };
 
         let mut open = true;
@@ -129,7 +148,9 @@ impl GuiRunner {
                         };
 
                         let picked = match mode {
-                            FileDialogMode::Load => epaint_beigui::pick_paint_file(cur.as_deref()),
+                            FileDialogMode::Load | FileDialogMode::LoadRange => {
+                                epaint_beigui::pick_paint_file(cur.as_deref())
+                            }
                             FileDialogMode::SaveAs => {
                                 let default_name = cur
                                     .as_ref()
@@ -156,6 +177,7 @@ impl GuiRunner {
                     let action_label = match mode {
                         FileDialogMode::Load => "Load",
                         FileDialogMode::SaveAs => "Save",
+                        FileDialogMode::LoadRange => "Load Range",
                     };
                     if ui
                         .add_enabled(
@@ -171,6 +193,14 @@ impl GuiRunner {
                         let result = match mode {
                             FileDialogMode::Load => self.factory.load_from_file(&path),
                             FileDialogMode::SaveAs => self.factory.write_to_file(&path),
+                            FileDialogMode::LoadRange => {
+                                let res = self.palette.range_manager.add_range_from_file(&path);
+                                if let Err(ref err) = res {
+                                    self.palette.range_manager.status_message =
+                                        format!("Load failed: {err}");
+                                }
+                                res
+                            }
                         };
                         match result {
                             Ok(()) => epaint_beigui::remember_paint_path(&path),
@@ -192,36 +222,58 @@ impl GuiRunner {
 
 impl eframe::App for GuiRunner {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        match self.factory.show(ui) {
-            FactoryAction::LoadRequested => {
-                self.file_path_input =
-                    epaint_beigui::initial_load_path(self.factory.current_path.as_deref())
-                        .map(|p| p.display().to_string())
-                        .unwrap_or_default();
-                self.file_dialog = Some(FileDialogMode::Load);
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.active_tab, AppTab::Factory, "Paint Factory");
+            ui.selectable_value(&mut self.active_tab, AppTab::Palette, "Palette");
+        });
+        ui.separator();
+
+        match self.active_tab {
+            AppTab::Factory => {
+                self.show_file_dialog(ui.ctx());
+                match self.factory.show(ui) {
+                    FactoryAction::LoadRequested => {
+                        self.file_path_input =
+                            epaint_beigui::initial_load_path(self.factory.current_path.as_deref())
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default();
+                        self.file_dialog = Some(FileDialogMode::Load);
+                    }
+                    FactoryAction::SaveAsRequested => {
+                        let slug = self
+                            .factory
+                            .range_id()
+                            .name
+                            .trim()
+                            .to_lowercase()
+                            .replace(' ', "_");
+                        let default_name = if slug.is_empty() {
+                            String::from("paint_range.json")
+                        } else {
+                            format!("{slug}.json")
+                        };
+                        self.file_path_input = epaint_beigui::initial_save_path(
+                            self.factory.current_path.as_deref(),
+                            &default_name,
+                        )
+                        .display()
+                        .to_string();
+                        self.file_dialog = Some(FileDialogMode::SaveAs);
+                    }
+                    FactoryAction::None => {}
+                }
             }
-            FactoryAction::SaveAsRequested => {
-                let slug = self
-                    .factory
-                    .range_id()
-                    .name
-                    .trim()
-                    .to_lowercase()
-                    .replace(' ', "_");
-                let default_name = if slug.is_empty() {
-                    String::from("paint_range.json")
-                } else {
-                    format!("{slug}.json")
-                };
-                self.file_path_input = epaint_beigui::initial_save_path(
-                    self.factory.current_path.as_deref(),
-                    &default_name,
-                )
-                .display()
-                .to_string();
-                self.file_dialog = Some(FileDialogMode::SaveAs);
-            }
-            FactoryAction::None => {}
+            AppTab::Palette => match self.palette.show(ui) {
+                epaint_beigui::RangeManagerAction::LoadRangeRequested => {
+                    self.file_path_input = epaint_beigui::initial_load_path(
+                        self.palette.range_manager.last_loaded_file().as_deref(),
+                    )
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                    self.file_dialog = Some(FileDialogMode::LoadRange);
+                }
+                _ => {}
+            },
         }
 
         self.show_file_dialog(ui.ctx());
