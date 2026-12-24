@@ -65,10 +65,10 @@ impl PaintHueWheelBuilder {
         self
     }
 
-    pub fn build(self) -> PaintHueWheel {
+    pub fn build(&self) -> PaintHueWheel {
         let mut wheel = HueWheel::new();
 
-        let attributes = self.attributes.unwrap_or(vec![
+        let attributes = self.attributes.clone().unwrap_or(vec![
             ScalarAttributeType::Value,
             ScalarAttributeType::Chroma,
         ]);
