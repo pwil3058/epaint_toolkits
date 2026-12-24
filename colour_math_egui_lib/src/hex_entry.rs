@@ -6,17 +6,12 @@ use eframe::egui;
 use crate::ColourMathInto;
 
 pub trait ShowHexEntry {
-    fn show(&self, ui: &mut egui::Ui, initial_value: Option<u8>) -> Option<u8>;
+    fn show(&self, ui: &mut egui::Ui) -> Option<u8>;
 }
 
 impl ShowHexEntry for HexEntry<u8> {
-    fn show(&self, ui: &mut egui::Ui, initial_value: Option<u8>) -> Option<u8> {
-        let initial_value = if let Some(initial_value) = initial_value {
-            self.set_value(initial_value);
-            initial_value
-        } else {
-            self.value()
-        };
+    fn show(&self, ui: &mut egui::Ui) -> Option<u8> {
+        let initial_value = self.value();
 
         let base_id = ui.scope_id().with(std::ptr::from_ref(self));
         let buffer_key = base_id.with("hex_buffer");
