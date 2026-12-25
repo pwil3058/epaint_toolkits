@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::properties::{Properties, PropertiesMixer, Property, PropertyType, PropertyTypes};
 
-pub trait PaintMedium: Default + Serialize + Clone + PartialEq + Eq + fmt::Debug {
+pub trait PaintMedium:
+    Default + Serialize + Clone + PartialEq + Eq + PartialOrd + Ord + fmt::Debug
+{
     const NAME: &'static str;
     const PROPERTY_TYPES: &'static [PropertyType];
 

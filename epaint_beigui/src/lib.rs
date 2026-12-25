@@ -6,6 +6,7 @@ use epaint::PropertyType;
 
 pub mod file_dialog;
 pub mod icons;
+pub mod mix_components;
 pub mod paint_editor;
 pub mod paint_factory;
 pub mod paint_hue_wheel;
@@ -17,6 +18,7 @@ pub mod text_entry;
 
 pub use crate::file_dialog::*;
 pub use crate::icons::*;
+pub use crate::mix_components::*;
 pub use crate::paint_editor::*;
 pub use crate::paint_factory::*;
 pub use crate::paint_hue_wheel::*;
