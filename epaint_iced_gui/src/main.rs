@@ -7,13 +7,13 @@ use colour_math_beigui::ColourAttributeType;
 use colour_math_iced_lib::{ColourEditorMessage, ManipulatorMessage};
 use epaint::paint_medium::AllPropertiesMedium;
 use epaint_beigui::icons::XPMS;
-use epaint_beigui::{FactoryAction, PaintFactory};
+use epaint_beigui::{FactoryAction, PaintFactory, Palette, RangeManagerAction};
 use epaint_iced_lib::{
-    PaintEditorMessage, PaintFactoryMessage, PaintFactoryUiState, update_paint_factory,
-    view_paint_factory, xpm_to_window_icon,
+    PaintEditorMessage, PaintFactoryMessage, PaintFactoryUiState, PaletteMessage, PaletteUiState,
+    update_paint_factory, update_palette, view_paint_factory, view_palette, xpm_to_window_icon,
 };
 use iced::keyboard;
-use iced::widget::{button, column, container, row, stack, text, text_input};
+use iced::widget::{button, column, container, row, rule, stack, text, text_input};
 use iced::{Alignment, Color, Element, Length, Padding, Size, Subscription, Task, Theme, window};
 
 pub fn main() -> iced::Result {
@@ -32,7 +32,7 @@ pub fn main() -> iced::Result {
         .and_then(|(_, xpm)| xpm_to_window_icon(xpm));
 
     iced::application(GuiRunner::boot, GuiRunner::update, GuiRunner::view)
-        .title("Epaint Factory (Iced)")
+        .title("Epaint Workbench (Iced)")
         .theme(Theme::Dark)
         .subscription(GuiRunner::subscription)
         .window(window::Settings {
@@ -43,15 +43,25 @@ pub fn main() -> iced::Result {
         .run()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum AppTab {
+    #[default]
+    Factory,
+    Palette,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FileDialogMode {
     Load,
     SaveAs,
+    LoadRange,
 }
 
 #[derive(Debug, Clone)]
 enum AppMessage {
+    SelectTab(AppTab),
     Factory(PaintFactoryMessage),
+    Palette(PaletteMessage),
     FilePathChanged(String),
     BrowseClicked,
     FileBrowsed(Option<PathBuf>),
@@ -62,8 +72,11 @@ enum AppMessage {
 }
 
 struct GuiRunner {
+    active_tab: AppTab,
     factory: PaintFactory<AllPropertiesMedium>,
     ui_state: PaintFactoryUiState,
+    palette: Palette<AllPropertiesMedium>,
+    palette_ui: PaletteUiState,
     file_dialog: Option<FileDialogMode>,
     file_path_input: String,
 }
@@ -98,9 +111,18 @@ impl GuiRunner {
         factory.saved_digest = factory.paint_table.paint_range.digest().unwrap_or_default();
         factory.status_message = String::from("Ready");
 
+        let palette = Palette::builder()
+            .table_width(UFDRNum::from(520u32))
+            .table_attr_types(&table_attr_types)
+            .wheel_attr_types(&wheel_attr_types)
+            .build();
+
         Self {
+            active_tab: AppTab::default(),
             factory,
             ui_state: PaintFactoryUiState::default(),
+            palette,
+            palette_ui: PaletteUiState::default(),
             file_dialog: None,
             file_path_input: String::new(),
         }
@@ -130,6 +152,10 @@ impl GuiRunner {
 
     fn update(&mut self, message: AppMessage) -> Task<AppMessage> {
         match message {
+            AppMessage::SelectTab(tab) => {
+                self.active_tab = tab;
+                Task::none()
+            }
             AppMessage::Factory(f_msg) => {
                 match update_paint_factory(&mut self.factory, &mut self.ui_state, &f_msg) {
                     FactoryAction::LoadRequested => {
@@ -164,19 +190,37 @@ impl GuiRunner {
                 }
                 Task::none()
             }
+            AppMessage::Palette(p_msg) => {
+                if let RangeManagerAction::LoadRangeRequested =
+                    update_palette(&mut self.palette, &mut self.palette_ui, &p_msg)
+                {
+                    self.file_path_input = epaint_beigui::initial_load_path(
+                        self.palette.range_manager.last_loaded_file().as_deref(),
+                    )
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default();
+                    self.file_dialog = Some(FileDialogMode::LoadRange);
+                }
+                Task::none()
+            }
             AppMessage::FilePathChanged(s) => {
                 self.file_path_input = s;
                 Task::none()
             }
             AppMessage::BrowseClicked => {
                 let current_path = if self.file_path_input.trim().is_empty() {
-                    self.factory.current_path.clone()
+                    match self.file_dialog {
+                        Some(FileDialogMode::LoadRange) => {
+                            self.palette.range_manager.last_loaded_file()
+                        }
+                        _ => self.factory.current_path.clone(),
+                    }
                 } else {
                     Some(PathBuf::from(self.file_path_input.trim()))
                 };
 
                 match self.file_dialog {
-                    Some(FileDialogMode::Load) => Task::perform(
+                    Some(FileDialogMode::Load | FileDialogMode::LoadRange) => Task::perform(
                         epaint_beigui::pick_paint_file_async(current_path),
                         AppMessage::FileBrowsed,
                     ),
@@ -208,14 +252,25 @@ impl GuiRunner {
                     let raw_input = self.file_path_input.trim();
                     let path = path_utilities::absolute_path_buf(raw_input)
                         .unwrap_or_else(|_| PathBuf::from(raw_input));
-                    let result = match mode {
-                        FileDialogMode::Load => self.factory.load_from_file(&path),
-                        FileDialogMode::SaveAs => self.factory.write_to_file(&path),
-                    };
-                    match result {
-                        Ok(()) => epaint_beigui::remember_paint_path(&path),
-                        Err(err) => {
-                            self.factory.status_message = format!("File operation failed: {err}");
+                    match mode {
+                        FileDialogMode::Load => match self.factory.load_from_file(&path) {
+                            Ok(()) => epaint_beigui::remember_paint_path(&path),
+                            Err(err) => {
+                                self.factory.status_message = format!("Load failed: {err}");
+                            }
+                        },
+                        FileDialogMode::SaveAs => match self.factory.write_to_file(&path) {
+                            Ok(()) => epaint_beigui::remember_paint_path(&path),
+                            Err(err) => {
+                                self.factory.status_message = format!("Save failed: {err}");
+                            }
+                        },
+                        FileDialogMode::LoadRange => {
+                            if let Err(err) = self.palette.range_manager.add_range_from_file(&path)
+                            {
+                                self.palette.range_manager.status_message =
+                                    format!("Load failed: {err}");
+                            }
                         }
                     }
                 }
@@ -226,11 +281,43 @@ impl GuiRunner {
         }
     }
     fn view(&self) -> Element<'_, AppMessage> {
-        let base = view_paint_factory(&self.factory, &self.ui_state).map(AppMessage::Factory);
+        let app_tab_btn = |label: &'static str, tab: AppTab| {
+            let active = self.active_tab == tab;
+            button(text(label).size(12))
+                .padding(Padding::new(4.0).left(12.0).right(12.0))
+                .style(move |theme: &iced::Theme, status| {
+                    if active {
+                        button::primary(theme, status)
+                    } else {
+                        button::secondary(theme, status)
+                    }
+                })
+                .on_press(AppMessage::SelectTab(tab))
+        };
+        let top_tabs = container(
+            row![
+                app_tab_btn("Paint Factory", AppTab::Factory),
+                app_tab_btn("Palette", AppTab::Palette),
+            ]
+            .spacing(6),
+        )
+        .padding(Padding::new(4.0).left(6.0).right(6.0));
+        let page_content: Element<'_, AppMessage> = match self.active_tab {
+            AppTab::Factory => {
+                view_paint_factory(&self.factory, &self.ui_state).map(AppMessage::Factory)
+            }
+            AppTab::Palette => {
+                view_palette(&self.palette, &self.palette_ui).map(AppMessage::Palette)
+            }
+        };
+        let base = column![top_tabs, rule::horizontal(1), page_content]
+            .width(Length::Fill)
+            .height(Length::Fill);
         if let Some(mode) = self.file_dialog {
             let (title, action_label) = match mode {
                 FileDialogMode::Load => ("Load Paint Collection", "Load"),
                 FileDialogMode::SaveAs => ("Save Paint Collection As", "Save"),
+                FileDialogMode::LoadRange => ("Load Paint Range", "Load"),
             };
             let mut confirm_btn = button(text(action_label).size(12))
                 .padding(Padding::new(3.0).left(10.0).right(10.0));
@@ -287,7 +374,7 @@ impl GuiRunner {
                 });
             stack![base, backdrop].into()
         } else {
-            base
+            base.into()
         }
     }
 }

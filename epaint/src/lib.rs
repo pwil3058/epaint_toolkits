@@ -21,6 +21,7 @@ pub use crate::{
 };
 
 pub mod mixtures;
+pub mod new_mixtures;
 pub mod new_paint;
 pub mod new_paint_range;
 pub mod paint;

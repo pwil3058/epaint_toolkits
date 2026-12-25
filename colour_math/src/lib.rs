@@ -31,6 +31,7 @@ pub mod hue;
 pub mod manipulate;
 pub mod mixing;
 pub mod mutable_colour;
+pub mod new_mixing;
 pub mod ordered_triplet;
 pub mod rgb;
 pub mod useful_consts;

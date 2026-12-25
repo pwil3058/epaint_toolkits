@@ -709,18 +709,8 @@ pub struct ColourAttributesDisplay {
 }
 
 impl ColourAttributesDisplay {
-    pub fn new(
-        colour_attribute_types: &[ColourAttributeType],
-        individual_display_size: Size,
-    ) -> Self {
-        let colour_attribute_displays = colour_attribute_types
-            .iter()
-            .map(|cat| ColourAttributeDisplay::new(*cat))
-            .collect::<Vec<_>>();
-        Self {
-            colour_attribute_displays,
-            individual_display_size,
-        }
+    pub fn builder() -> ColourAttributeDisplaysBuilder {
+        ColourAttributeDisplaysBuilder::default()
     }
 
     pub fn width(&self) -> UFDRNum {
@@ -752,6 +742,56 @@ impl ColourAttributesDisplay {
     pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
         for cad in self.colour_attribute_displays.iter_mut() {
             cad.set_target_colour(colour);
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct ColourAttributeDisplaysBuilder {
+    width: Option<UFDRNum>,
+    individual_display_height: Option<UFDRNum>,
+    colour_attribute_types: Option<Vec<ColourAttributeType>>,
+}
+
+impl ColourAttributeDisplaysBuilder {
+    pub fn width(&mut self, width: Option<UFDRNum>) -> &mut Self {
+        self.width = width;
+        self
+    }
+
+    pub fn individual_display_height(
+        &mut self,
+        individual_display_height: Option<UFDRNum>,
+    ) -> &mut Self {
+        self.individual_display_height = individual_display_height;
+        self
+    }
+
+    pub fn colour_attribute_types(
+        &mut self,
+        colour_attribute_types: Option<&[ColourAttributeType]>,
+    ) -> &mut Self {
+        self.colour_attribute_types = colour_attribute_types.map(|a| a.to_vec());
+        self
+    }
+
+    pub fn build(&self) -> ColourAttributesDisplay {
+        let width = self.width.unwrap_or(240u64.into());
+        let height = self.individual_display_height.unwrap_or(32u64.into());
+        let individual_display_size = Size { width, height };
+        let colour_attribute_types = self.colour_attribute_types.clone().unwrap_or(vec![
+            ColourAttributeType::Hue,
+            ColourAttributeType::Value,
+            ColourAttributeType::Chroma,
+        ]);
+        let colour_attribute_displays = colour_attribute_types
+            .iter()
+            .map(|cat| ColourAttributeDisplay::new(*cat))
+            .collect::<Vec<_>>();
+
+        ColourAttributesDisplay {
+            colour_attribute_displays,
+            individual_display_size,
         }
     }
 }

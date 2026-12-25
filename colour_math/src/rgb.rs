@@ -336,6 +336,12 @@ impl<T: LightLevel> PartialOrd for RGB<T> {
     }
 }
 
+impl<T: LightLevel + std::cmp::Eq> Ord for RGB<T> {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.partial_cmp(other).unwrap()
+    }
+}
+
 impl<L: LightLevel> From<[L; 3]> for RGB<L> {
     fn from(array: [L; 3]) -> Self {
         debug_assert!(array.iter().all(|a| *a >= L::ZERO && *a <= L::ONE));

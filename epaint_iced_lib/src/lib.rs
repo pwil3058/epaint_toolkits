@@ -6,6 +6,8 @@ pub mod paint_editor;
 pub mod paint_factory;
 pub mod paint_hue_wheel;
 pub mod paint_range_table;
+pub mod palette;
+pub mod range_manager;
 pub mod text_entry;
 
 pub use icons::*;
@@ -14,4 +16,6 @@ pub use paint_editor::*;
 pub use paint_factory::*;
 pub use paint_hue_wheel::*;
 pub use paint_range_table::*;
+pub use palette::*;
+pub use range_manager::*;
 pub use text_entry::*;
