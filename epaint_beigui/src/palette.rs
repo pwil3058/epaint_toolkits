@@ -247,19 +247,20 @@ where
             mgr_builder.wheel_attr_types(attrs);
         }
 
+        let mut name_entry = TextEntry::required("Name/Description:");
+        let mut notes_entry = TextEntry::optional("Notes:");
+        let mut width = UFDRNum::from(340u32)
+            .max(name_entry.min_width)
+            .max(notes_entry.min_width);
+
         let mut block_builder = ColouredBlock::builder();
         let (bw, bh) = self
             .colour_display_size
-            .unwrap_or((UFDRNum::from(240u32), UFDRNum::from(140u32)));
+            .unwrap_or((width, UFDRNum::from(140u32)));
+        width = width.max(bw);
         block_builder.size(bw, bh);
         let colour_display = block_builder.build();
 
-        let mut name_entry = TextEntry::required("Name/Description:");
-        let mut notes_entry = TextEntry::optional("Notes:");
-        let width = UFDRNum::from(340u32)
-            .max(colour_display.size.width)
-            .max(name_entry.min_width)
-            .max(notes_entry.min_width);
         name_entry.set_min_width(width);
         notes_entry.set_min_width(width);
 
