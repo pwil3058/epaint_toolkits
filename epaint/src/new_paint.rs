@@ -83,12 +83,32 @@ impl<M: PaintMedium> Ord for Paint<M> {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Colour, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Serialize, Deserialize, Debug, Colour, Clone)]
 pub struct RangePaint<M: PaintMedium> {
     pub key: String,
     #[colour]
     pub paint: Paint<M>,
     pub series_id: PaintRangeId,
+}
+
+impl<M: PaintMedium> PartialEq for RangePaint<M> {
+    fn eq(&self, other: &Self) -> bool {
+        self.key.eq(&other.key)
+    }
+}
+
+impl<M: PaintMedium> Eq for RangePaint<M> {}
+
+impl<M: PaintMedium> Ord for RangePaint<M> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key.cmp(&other.key)
+    }
+}
+
+impl<M: PaintMedium> PartialOrd for RangePaint<M> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(&other))
+    }
 }
 
 impl<M: PaintMedium> From<(&Paint<M>, &PaintRangeId)> for RangePaint<M> {
