@@ -6,17 +6,16 @@ use eframe::egui;
 use crate::ColourMathInto;
 
 pub trait ShowHexEntry {
-    fn show(&self, ui: &mut egui::Ui) -> Option<u8>;
+    fn show(&self, ui: &mut egui::Ui) -> bool;
 }
 
 impl ShowHexEntry for HexEntry<u8> {
-    fn show(&self, ui: &mut egui::Ui) -> Option<u8> {
-        let initial_value = self.value();
-
+    fn show(&self, ui: &mut egui::Ui) -> bool {
         let base_id = ui.scope_id().with(std::ptr::from_ref(self));
         let buffer_key = base_id.with("hex_buffer");
 
-        ui.horizontal(move |ui| {
+        let mut changed = false;
+        ui.horizontal(|ui| {
             let mut buffer = ui
                 .ctx()
                 .data_mut(|d| d.get_temp_mut_or_default::<String>(buffer_key).clone());
@@ -42,6 +41,7 @@ impl ShowHexEntry for HexEntry<u8> {
             } else if response.changed() {
                 ui.ctx()
                     .data_mut(|d| d.insert_temp(buffer_key, buffer.clone()));
+                changed = true;
             }
 
             if response.has_focus() {
@@ -50,6 +50,7 @@ impl ShowHexEntry for HexEntry<u8> {
                         buffer = format!("0x{:02X}", value);
                         ui.ctx()
                             .data_mut(|d| d.insert_temp(buffer_key, buffer.clone()));
+                        changed = true;
                     } else {
                         print!("\x07");
                     }
@@ -59,6 +60,7 @@ impl ShowHexEntry for HexEntry<u8> {
                         buffer = format!("0x{:02X}", value);
                         ui.ctx()
                             .data_mut(|d| d.insert_temp(buffer_key, buffer.clone()));
+                        changed = true;
                     } else {
                         print!("\x07");
                     }
@@ -69,17 +71,13 @@ impl ShowHexEntry for HexEntry<u8> {
                 let trimmed = buffer.trim_start_matches("0x").trim_start_matches("0X");
                 if let Ok(Some(value)) = self.set_value_from_text(trimmed) {
                     buffer = format!("0x{:02X}", value);
+                    changed = true;
                 }
                 ui.ctx()
                     .data_mut(|d| d.insert_temp(buffer_key, buffer.clone()));
             }
         });
 
-        let new_value = self.value();
-        if new_value == initial_value {
-            None
-        } else {
-            Some(new_value)
-        }
+        changed
     }
 }

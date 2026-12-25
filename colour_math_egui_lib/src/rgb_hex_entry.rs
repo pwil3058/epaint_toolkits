@@ -14,7 +14,7 @@ impl ShowRGBHexEntry for RGBHexEntry {
         let mut changed = false;
         ui.horizontal(|ui| {
             for entry in self.entries.iter() {
-                changed |= entry.show(ui).is_some()
+                changed |= entry.show(ui)
             }
         });
         if changed { Some(self.rgb()) } else { None }

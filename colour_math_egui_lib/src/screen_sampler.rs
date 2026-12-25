@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::fixed_denominator_rational_numbers::FDRNum;
-use colour_math_beigui::{Image, Point, ScreenSampler};
 use eframe::egui;
+
+use colour_math::fixed_denominator_rational_numbers::FDRNum;
+
+use colour_math_beigui::{Image, Point, ScreenSampler};
 
 pub trait ShowScreenSampler {
     fn show(&mut self, ctx: &egui::Context) -> Option<Image>;
