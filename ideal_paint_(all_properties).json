@@ -5,9 +5,275 @@
   },
   "paint_list": [
     {
+      "id": "B",
+      "name": "Black",
+      "colour": "000000",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
       "id": "P1",
       "name": "Red",
       "colour": "ff0000",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Green",
+      "colour": "00ff00",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Blue",
+      "colour": "0000ff",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "Cyan",
+      "colour": "00ffff",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "Magenta",
+      "colour": "ff00ff",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "Yellow",
+      "colour": "ffff00",
+      "notes": "",
+      "medium": [
+        {
+          "Transparency": "Transparent"
+        },
+        {
+          "Lightfastness": "VeryGood"
+        },
+        {
+          "Permanence": "Permanent"
+        },
+        {
+          "Staining": "ModerateStaining"
+        },
+        {
+          "Granulation": "NonGranulating"
+        },
+        {
+          "Opacity": "Opaque"
+        },
+        {
+          "Finish": "Gloss"
+        },
+        {
+          "Metallicness": "NonMetallic"
+        },
+        {
+          "Fluorescence": "NonFluorescent"
+        },
+        {
+          "Luminescence": "NonLuminescent"
+        }
+      ]
+    },
+    {
+      "id": "W",
+      "name": "White",
+      "colour": "ffffff",
       "notes": "",
       "medium": [
         {
