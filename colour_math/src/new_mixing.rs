@@ -116,7 +116,7 @@ impl AltWeightedAverageMixer {
 mod mixing_tests {
     use super::*;
     use crate::fixed_denominator_rational_numbers::debug::*;
-    use crate::{FromProps, HueConstants};
+    use crate::{FromProps, HueConstants, RGB};
     use approximately_equal::*;
 
     #[test]
@@ -125,12 +125,12 @@ mod mixing_tests {
         assert_eq!(subtractve_mixer.mixed_colour(), None);
         assert_eq!(subtractve_mixer.mixed_rgb::<u16>(), None);
         subtractve_mixer.add(&RGB::<u8>::RED, 5);
-        assert_eq!(subtractve_mixer.mixed_colour(), Some(HCV::RED));
+        assert_eq!(subtractve_mixer.mixed_colour(), Some(RGB::<u8>::RED));
         assert_eq!(subtractve_mixer.mixed_rgb::<u16>(), Some(RGB::<u16>::RED));
         subtractve_mixer.add(&RGB::<u8>::GREEN, 10);
         let expected =
             RGB::<u16>::from_proportions([Prop::from([1, 3]), Prop::from([2, 3]), Prop::ZERO]);
-        assert_eq!(subtractve_mixer.mixed_colour(), Some(expected.into()));
+        assert_eq!(subtractve_mixer.mixed_colour(), Some(expected.into_rgb()));
         assert_eq!(subtractve_mixer.mixed_rgb::<u16>(), Some(expected));
     }
 

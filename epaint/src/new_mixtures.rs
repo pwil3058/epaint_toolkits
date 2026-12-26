@@ -296,7 +296,7 @@ impl<M: PaintMedium> MixtureBuilder<M> {
 
 #[cfg(test)]
 mod test {
-    use colour_math::{HCV, HueConstants, RGB};
+    use colour_math::{HueConstants, RGB};
 
     use crate::new_mixtures::{MixingSession, MixtureBuilder};
     use crate::new_paint::Paint;
@@ -352,7 +352,7 @@ mod test {
             .name("orange")
             .build()
             .unwrap();
-        assert_eq!(mixture.colour, HCV::RED_YELLOW);
+        assert_eq!(mixture.colour, RGB::<u8>::RED_YELLOW);
         session.add_mixture(mixture);
 
         let mixture = MixtureBuilder::new("Mix:002")
