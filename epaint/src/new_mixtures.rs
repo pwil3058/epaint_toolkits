@@ -48,6 +48,10 @@ impl<M: PaintMedium> Mixture<M> {
 }
 
 impl<M: PaintMedium> Mixture<M> {
+    pub fn builder(id: &str) -> MixtureBuilder<M> {
+        MixtureBuilder::new(id)
+    }
+
     pub fn targeted_rgb<L: LightLevel>(&self) -> Option<RGB<L>> {
         self.targeted_colour
             .as_ref()

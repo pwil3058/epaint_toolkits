@@ -44,6 +44,12 @@ pub struct MixComponents<M: PaintMedium> {
 }
 
 impl<M: PaintMedium> MixComponents<M> {
+    pub fn total_parts(&self) -> u64 {
+        self.mix_components
+            .iter()
+            .fold(0, |total, mc| total + mc.parts)
+    }
+
     pub fn rgb_contributions(&self) -> impl Iterator<Item = (RGB<u8>, u64)> {
         self.mix_components.iter().map(|c| c.rgb_parts())
     }
@@ -83,23 +89,28 @@ impl<M: PaintMedium> MixComponents<M> {
         mixer.mixed_colour()
     }
 
-    pub fn parts_gcd(&self) -> u64 {
-        self.mix_components
-            .iter()
-            .fold(0, |gcd, s| gcd.gcd(s.parts))
-    }
-
     pub fn zero_all_parts(&mut self) {
         for mix_component in self.mix_components.iter_mut() {
             mix_component.set_parts(0)
         }
     }
 
-    pub fn div_all_parts_by(&mut self, divisor: u64) {
+    pub fn parts_gcd(&self) -> u64 {
+        self.mix_components
+            .iter()
+            .fold(0, |gcd, s| gcd.gcd(s.parts))
+    }
+
+    fn div_all_parts_by(&mut self, divisor: u64) {
         if divisor > 0 {
             for mix_component in self.mix_components.iter_mut() {
                 mix_component.divide_parts_by(divisor);
             }
         }
+    }
+
+    pub fn normalize_parts(&mut self) {
+        let gcd = self.parts_gcd();
+        self.div_all_parts_by(gcd);
     }
 }
