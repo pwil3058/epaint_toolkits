@@ -6,8 +6,9 @@ use eframe::egui;
 
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
-use epaint_beigui::{ManagerRole, PaintRangeManager, RangeManagerAction};
+use epaint_beigui::{ManagerRole, PaintRangeManager, PaintWheelAction, RangeManagerAction};
 
+use crate::paint_hue_wheel::show_paint_hue_wheel_with_menu;
 use crate::paint_range_table::show_table_with_menu;
 use crate::{IconSet, ShowEpaint};
 
@@ -84,7 +85,22 @@ where
         if let Some(page) = self.active_page_mut() {
             let paint_range = page.paint_range.clone();
             ui.horizontal_top(|ui| {
-                page.hue_wheel.show(ui);
+                let wheel_items: &[(&str, bool)] = match role {
+                    ManagerRole::Paints => &[("Add to Palette", true)],
+                    ManagerRole::Standards => &[("Set as Target", !has_target)],
+                };
+                if let PaintWheelAction::EditRequested(key) =
+                    show_paint_hue_wheel_with_menu(ui, &mut page.hue_wheel, wheel_items)
+                    && let Some(rp) = paint_range.get_range_paint(&key)
+                {
+                    action = match role {
+                        ManagerRole::Paints => RangeManagerAction::AddToPalette(rp),
+                        ManagerRole::Standards if !has_target => {
+                            RangeManagerAction::SetAsTarget(rp)
+                        }
+                        _ => RangeManagerAction::None,
+                    };
+                }
                 ui.separator();
                 let table_act = show_table_with_menu(
                     ui,

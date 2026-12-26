@@ -68,6 +68,10 @@ impl<M: PaintMedium> ShowEpaint for MixtureMaker<M> {
                         .set_target_colour(Option::<&RGB<u8>>::None);
                     action = MixtureMakerAction::TargetChanged(None);
                 }
+
+                if ui.button("Take Sample").clicked() {
+                    self.mixed_colour_display.screen_sampler.start_selection();
+                }
             });
 
             ui.add_space(4.0);
