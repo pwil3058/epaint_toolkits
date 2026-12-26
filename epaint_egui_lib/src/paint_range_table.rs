@@ -297,13 +297,7 @@ fn update_action(resp: &egui::Response, key: &str, action: &mut PaintTableAction
 }
 
 fn attr_header(attr_type: ColourAttributeType) -> &'static str {
-    match attr_type {
-        ColourAttributeType::Hue => "Hue",
-        ColourAttributeType::Value => "Val",
-        ColourAttributeType::Chroma => "Chr",
-        ColourAttributeType::Warmth => "Wrm",
-        ColourAttributeType::Greyness => "Gry",
-    }
+    attr_type.list_header()
 }
 
 fn format_prop_2dp(prop: Prop) -> String {

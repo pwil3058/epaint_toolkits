@@ -18,9 +18,14 @@ use crate::{
 
 pub trait ColourAttributeDisplayIfce {
     const LABEL: &'static str;
+    const LIST_HEADER: &'static str;
 
     fn label() -> &'static str {
         Self::LABEL
+    }
+
+    fn list_header() -> &'static str {
+        Self::LIST_HEADER
     }
 
     fn new() -> Self;
@@ -120,7 +125,8 @@ pub struct HueCAD {
 }
 
 impl HueCAD {
-    const LABEL: &'static str = "Hue";
+    // const LABEL: &'static str = "Hue";
+    // const LIST_HEADER: &'static str = "Hue";
 
     const DEFAULT_COLOUR_STOPS: [(HCV, Prop); 13] = [
         (HCV::CYAN, Prop::ONE),
@@ -186,6 +192,7 @@ impl HueCAD {
 
 impl ColourAttributeDisplayIfce for HueCAD {
     const LABEL: &'static str = "Hue";
+    const LIST_HEADER: &'static str = "Hue";
 
     fn new() -> Self {
         Self {
@@ -292,6 +299,7 @@ impl ChromaCAD {
 
 impl ColourAttributeDisplayIfce for ChromaCAD {
     const LABEL: &'static str = "Chroma";
+    const LIST_HEADER: &'static str = "Chr";
 
     fn new() -> Self {
         let grey = HCV::new_grey(Value::ONE / 2);
@@ -381,6 +389,7 @@ pub struct ValueCAD {
 
 impl ColourAttributeDisplayIfce for ValueCAD {
     const LABEL: &'static str = "Value";
+    const LIST_HEADER: &'static str = "Val";
 
     fn new() -> Self {
         Self {
@@ -465,6 +474,7 @@ impl GreynessCAD {
 
 impl ColourAttributeDisplayIfce for GreynessCAD {
     const LABEL: &'static str = "Greyness";
+    const LIST_HEADER: &'static str = "Gry";
 
     fn new() -> Self {
         let grey = HCV::new_grey(Value::ONE / 2);
@@ -554,6 +564,7 @@ pub struct WarmthCAD {
 
 impl ColourAttributeDisplayIfce for WarmthCAD {
     const LABEL: &'static str = "Warmth";
+    const LIST_HEADER: &'static str = "Wrm";
 
     fn new() -> Self {
         Self {
@@ -633,6 +644,28 @@ pub enum ColourAttributeType {
     Greyness,
 }
 
+impl ColourAttributeType {
+    pub fn label(&self) -> &'static str {
+        match self {
+            ColourAttributeType::Chroma => ChromaCAD::LABEL,
+            ColourAttributeType::Greyness => GreynessCAD::LABEL,
+            ColourAttributeType::Hue => HueCAD::LABEL,
+            ColourAttributeType::Value => ValueCAD::LABEL,
+            ColourAttributeType::Warmth => WarmthCAD::LABEL,
+        }
+    }
+
+    pub fn list_header(&self) -> &'static str {
+        match self {
+            ColourAttributeType::Chroma => ChromaCAD::LIST_HEADER,
+            ColourAttributeType::Greyness => GreynessCAD::LIST_HEADER,
+            ColourAttributeType::Hue => HueCAD::LIST_HEADER,
+            ColourAttributeType::Value => ValueCAD::LIST_HEADER,
+            ColourAttributeType::Warmth => WarmthCAD::LIST_HEADER,
+        }
+    }
+}
+
 impl From<ScalarAttributeType> for ColourAttributeType {
     fn from(scalar_attribute: ScalarAttributeType) -> Self {
         match scalar_attribute {
@@ -666,6 +699,16 @@ impl ColourAttributeDisplay {
             ColourAttributeDisplay::Value(_) => ValueCAD::LABEL,
             ColourAttributeDisplay::Warmth(_) => WarmthCAD::LABEL,
             ColourAttributeDisplay::Greyness(_) => GreynessCAD::LABEL,
+        }
+    }
+
+    pub fn list_header(&self) -> &'static str {
+        match self {
+            ColourAttributeDisplay::Hue(_) => HueCAD::LIST_HEADER,
+            ColourAttributeDisplay::Chroma(_) => ChromaCAD::LIST_HEADER,
+            ColourAttributeDisplay::Value(_) => ValueCAD::LIST_HEADER,
+            ColourAttributeDisplay::Warmth(_) => WarmthCAD::LIST_HEADER,
+            ColourAttributeDisplay::Greyness(_) => GreynessCAD::LIST_HEADER,
         }
     }
 

@@ -451,6 +451,15 @@ impl ScalarAttributeType {
             ScalarAttributeType::Warmth => "Warmth",
         }
     }
+
+    pub fn list_header_label(&self) -> &'static str {
+        match self {
+            ScalarAttributeType::Chroma => "Chr",
+            ScalarAttributeType::Greyness => "Gry",
+            ScalarAttributeType::Value => "Val",
+            ScalarAttributeType::Warmth => "War",
+        }
+    }
 }
 
 impl std::fmt::Display for ScalarAttributeType {
