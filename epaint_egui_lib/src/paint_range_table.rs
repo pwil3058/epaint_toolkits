@@ -293,10 +293,6 @@ fn update_action(resp: &egui::Response, key: &str, action: &mut PaintTableAction
             *action = PaintTableAction::EditRequested(key.to_string());
             ui.close();
         }
-        if ui.button("Remove").clicked() {
-            *action = PaintTableAction::RemoveRequested(key.to_string());
-            ui.close();
-        }
     });
 }
 

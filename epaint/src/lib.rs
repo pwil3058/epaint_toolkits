@@ -37,7 +37,7 @@ pub trait LabelText {
     fn label_text(&self) -> String;
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, PartialOrd, Ord, PartialEq, Eq, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialOrd, Ord, PartialEq, Eq, Clone, Hash)]
 pub struct PaintRangeId {
     pub proprietor: String,
     pub name: String,

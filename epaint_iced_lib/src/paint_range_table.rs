@@ -22,10 +22,21 @@ pub enum PaintTableMessage {
     DismissMenu,
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum TableMenuMode {
+    #[default]
+    Factory,
+    ManagerPaints,
+    ManagerStandards {
+        has_target: bool,
+    },
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct PaintTablePopup {
     pub target_key: Option<String>,
     pub position: Point,
+    pub menu_mode: TableMenuMode,
     last_click: Option<(String, std::time::Instant)>,
 }
 
@@ -98,22 +109,43 @@ pub fn view_paint_range_table<'a, M: PaintMedium + 'a>(
         .height(Length::Fill);
 
     if let Some(ref key) = popup.target_key {
-        let menu = container(
-            column![
-                text(key.as_str()).size(12),
-                button(text("Edit").size(12))
-                    .width(Length::Fixed(90.0))
-                    .padding(Padding::new(3.0).left(8.0).right(8.0))
-                    .on_press(PaintTableMessage::MenuEdit(key.clone())),
-                button(text("Remove").size(12))
-                    .width(Length::Fixed(90.0))
-                    .padding(Padding::new(3.0).left(8.0).right(8.0))
-                    .on_press(PaintTableMessage::MenuRemove(key.clone())),
-            ]
-            .spacing(3),
-        )
-        .padding(6)
-        .style(|theme: &iced::Theme| {
+        let mut menu_col = column![text(key.as_str()).size(12)].spacing(3);
+        match popup.menu_mode {
+            TableMenuMode::Factory => {
+                menu_col = menu_col
+                    .push(
+                        button(text("Edit").size(12))
+                            .width(Length::Fixed(110.0))
+                            .padding(Padding::new(3.0).left(8.0).right(8.0))
+                            .on_press(PaintTableMessage::MenuEdit(key.clone())),
+                    )
+                    .push(
+                        button(text("Remove").size(12))
+                            .width(Length::Fixed(110.0))
+                            .padding(Padding::new(3.0).left(8.0).right(8.0))
+                            .on_press(PaintTableMessage::MenuRemove(key.clone())),
+                    );
+            }
+            TableMenuMode::ManagerPaints => {
+                menu_col = menu_col.push(
+                    button(text("Add to Palette").size(12))
+                        .width(Length::Fixed(130.0))
+                        .padding(Padding::new(3.0).left(8.0).right(8.0))
+                        .on_press(PaintTableMessage::MenuEdit(key.clone())),
+                );
+            }
+            TableMenuMode::ManagerStandards { has_target } => {
+                let mut set_btn = button(text("Set as Target").size(12))
+                    .width(Length::Fixed(130.0))
+                    .padding(Padding::new(3.0).left(8.0).right(8.0));
+                if !has_target {
+                    set_btn = set_btn.on_press(PaintTableMessage::MenuEdit(key.clone()));
+                }
+                menu_col = menu_col.push(set_btn);
+            }
+        }
+
+        let menu = container(menu_col).padding(6).style(|theme: &iced::Theme| {
             let palette = theme.extended_palette();
             container::Style {
                 background: Some(palette.background.strong.color.into()),
@@ -195,6 +227,7 @@ pub fn update_paint_range_table<M: PaintMedium>(
         }
     }
 }
+
 fn header_btn<'a, M: PaintMedium>(
     table: &PaintRangeTable<M>,
     label: &str,
@@ -304,7 +337,6 @@ fn render_paint_row<'a, M: PaintMedium>(
             }
         }
     }
-
     for abbrev in paint.medium.abbrev_values() {
         cells = cells.push(coloured_cell(
             abbrev,
@@ -314,7 +346,6 @@ fn render_paint_row<'a, M: PaintMedium>(
             is_selected,
         ));
     }
-
     let notes_cell: Element<'a, PaintTableMessage> = container(text(paint.notes.as_str()).size(12))
         .width(Length::Fixed(notes_w))
         .padding(Padding::new(2.0).left(5.0).right(5.0))
@@ -324,42 +355,6 @@ fn render_paint_row<'a, M: PaintMedium>(
         })
         .into();
     cells = cells.push(notes_cell);
-    // let notes_cell: Element<'a, PaintTableMessage> = container(text(paint.notes.as_str()).size(12))
-    // .width(Length::Fixed(COL_NOTES_W))
-    // .height(Length::Fixed(20.0))
-    // .padding(Padding::new(2.0).left(5.0).right(5.0))
-    // .style(move |_| container::Style {
-    // border: selected_border(is_selected),
-    // ..container::Style::default()
-    // })
-    // .into();
-    // cells = cells.push(notes_cell);
-    // let notes_cell = container(
-    // text(paint.notes.as_str())
-    // .size(12)
-    // .wrapping(text::Wrapping::None),
-    // )
-    // .width(Length::Fixed(COL_NOTES_W))
-    // .height(Length::Fixed(20.0))
-    // .clip(true)
-    // .padding(Padding::new(2.0).left(5.0).right(5.0))
-    // .style(move |_: &iced::Theme| container::Style {
-    // border: selected_border(is_selected),
-    // ..container::Style::default()
-    // });
-    // .style(move |_| container::Style {
-    // border: selected_border(is_selected),
-    // ..container::Style::default()
-    // });
-    // let notes_cell = container(text(paint.notes.as_str()).size(12))
-    // .width(Length::Fixed(COL_NOTES_W))
-    // .padding(Padding::new(2.0).left(5.0).right(5.0))
-    // .style(move |_| container::Style {
-    // border: selected_border(is_selected),
-    // ..container::Style::default()
-    // });
-    // cells = cells.push(notes_cell);
-
     let key_left = key.clone();
     let key_right = key;
     mouse_area(cells)

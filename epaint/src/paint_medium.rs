@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use std::cmp::Ordering;
-use std::fmt;
+use std::fmt::Debug;
+use std::hash::Hash;
 use std::marker::PhantomData;
 
 use serde::{Deserialize, Serialize};
@@ -9,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::properties::{Properties, PropertiesMixer, Property, PropertyType, PropertyTypes};
 
 pub trait PaintMedium:
-    Default + Serialize + Clone + PartialEq + Eq + PartialOrd + Ord + fmt::Debug
+    Default + Serialize + Clone + PartialEq + Eq + PartialOrd + Ord + Hash + Debug
 {
     const NAME: &'static str;
     const PROPERTY_TYPES: &'static [PropertyType];
@@ -69,7 +70,7 @@ impl<M: PaintMedium> MediumMixer<M> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Hash)]
 pub struct AllPropertiesMedium(pub Properties);
 
 impl Default for AllPropertiesMedium {

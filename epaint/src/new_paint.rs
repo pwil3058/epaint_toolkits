@@ -12,7 +12,7 @@ use crate::paint_medium::PaintMedium;
 use crate::{LabelText, PaintRangeId, TooltipText};
 
 #[serde_as]
-#[derive(Debug, Serialize, Deserialize, Colour, Clone)]
+#[derive(Debug, Serialize, Deserialize, Colour, Clone, Hash)]
 pub struct Paint<M: PaintMedium> {
     pub id: String,
     pub name: String,
@@ -83,7 +83,7 @@ impl<M: PaintMedium> Ord for Paint<M> {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Colour, Clone)]
+#[derive(Serialize, Deserialize, Debug, Colour, Clone, Hash)]
 pub struct RangePaint<M: PaintMedium> {
     pub key: String,
     #[colour]

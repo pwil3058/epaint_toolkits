@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+use std::hash::Hash;
 use std::ops::Deref;
 use std::{fmt, str::FromStr};
 
@@ -21,6 +22,7 @@ pub trait PropertyIfce:
     + Into<Property>
     + TryFrom<Property>
     + fmt::Display
+    + Hash
 {
     const NAME: &'static str;
     const PROMPT: &'static str;
@@ -32,7 +34,9 @@ pub trait PropertyIfce:
     fn value(&self) -> &'static str;
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Transparency {
     Clear,
     #[default]
@@ -42,7 +46,9 @@ pub enum Transparency {
     Opaque,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 #[list_header = "Lf."]
 pub enum Lightfastness {
     #[abbreviation = "I"]
@@ -56,7 +62,9 @@ pub enum Lightfastness {
     Fugitive,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Staining {
     HighStaining,
     #[default]
@@ -65,7 +73,9 @@ pub enum Staining {
     NonStaining,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Finish {
     Gloss,
     SemiGloss,
@@ -73,7 +83,9 @@ pub enum Finish {
     Flat,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Opacity {
     Opaque,
     SemiOpaque,
@@ -82,7 +94,9 @@ pub enum Opacity {
     Clear,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Permanence {
     #[abbreviation = "AA"]
     ExtremelyPermanent,
@@ -95,7 +109,9 @@ pub enum Permanence {
     Fugitive,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Fluorescence {
     Fluorescent,
     SemiFluorescent,
@@ -104,7 +120,9 @@ pub enum Fluorescence {
     NonFluorescent,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Metallicness {
     Metal,
     Metallic,
@@ -113,7 +131,9 @@ pub enum Metallicness {
     NonMetallic,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Granulation {
     Granulating,
     SomeGranulation,
@@ -121,7 +141,9 @@ pub enum Granulation {
     NonGranulating,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property)]
+#[derive(
+    Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Property, Hash,
+)]
 pub enum Luminescence {
     Luminescent,
     SemiLuminescent,
@@ -129,7 +151,7 @@ pub enum Luminescence {
     NonLuminescent,
 }
 
-#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone, Copy, PartialOrd, Ord)]
+#[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone, Copy, PartialOrd, Ord, Hash)]
 pub enum PropertyType {
     Transparency,
     Lightfastness,
@@ -270,7 +292,7 @@ impl std::str::FromStr for PropertyType {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default, Hash)]
 pub struct PropertyTypes(pub Vec<PropertyType>);
 
 impl PropertyTypes {
@@ -295,7 +317,7 @@ impl Deref for PropertyTypes {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Property {
     Transparency(Transparency),
     Lightfastness(Lightfastness),
@@ -478,7 +500,7 @@ impl FromStr for Property {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
 pub struct Properties(pub Vec<Property>);
 
 impl Deref for Properties {

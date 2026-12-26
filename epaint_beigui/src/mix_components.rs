@@ -7,7 +7,7 @@ pub use colour_math::RGB;
 
 pub use epaint::{PaintMedium, new_paint::RangePaint};
 
-#[derive(Debug)]
+#[derive(Debug, Hash)]
 pub struct MixComponent<M: PaintMedium> {
     pub range_paint: RangePaint<M>,
     pub parts: u64,
@@ -38,7 +38,7 @@ impl<M: PaintMedium> MixComponent<M> {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Hash)]
 pub struct MixComponents<M: PaintMedium> {
     pub mix_components: Vec<MixComponent<M>>,
 }

@@ -109,8 +109,8 @@ impl<M: PaintMedium> MakeColouredShape for Mixture<M> {
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 pub struct MixingSession<M: PaintMedium> {
-    notes: String,
-    mixtures: Vec<Mixture<M>>,
+    pub notes: String,
+    pub mixtures: Vec<Mixture<M>>,
 }
 
 impl<M: PaintMedium> MixingSession<M> {
