@@ -1,21 +1,24 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+use eframe::egui;
+
 use colour_math::RGB;
 use colour_math_egui_lib::ShowColourMath;
-use eframe::egui;
-use epaint::PaintMedium;
+
+use epaint::{PaintMedium, new_paint::RangePaint};
 use epaint_beigui::MixtureMaker;
 
-use crate::ShowEpaint;
+use crate::{ShowEpaint, mix_components::MixComponentsAction};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MixtureMakerAction {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixtureMakerAction<M: PaintMedium> {
     None,
     TargetChanged(Option<RGB<u8>>),
+    PaintRemoved(RangePaint<M>),
 }
 
 impl<M: PaintMedium> ShowEpaint for MixtureMaker<M> {
-    type Output = MixtureMakerAction;
+    type Output = MixtureMakerAction<M>;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
         let mut action = MixtureMakerAction::None;
@@ -80,8 +83,15 @@ impl<M: PaintMedium> ShowEpaint for MixtureMaker<M> {
                 }
             });
 
-            if self.mix_components.show(ui) {
-                self.update_colour();
+            match self.mix_components.show(ui) {
+                MixComponentsAction::Changed => {
+                    self.update_colour();
+                }
+                MixComponentsAction::Removed(rp) => {
+                    self.update_colour();
+                    action = MixtureMakerAction::PaintRemoved(rp);
+                }
+                MixComponentsAction::None => {}
             }
         });
 

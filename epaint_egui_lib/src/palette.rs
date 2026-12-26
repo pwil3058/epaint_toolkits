@@ -36,39 +36,42 @@ where
 
         ui.separator();
 
-        if let MixtureMakerAction::TargetChanged(target) = self.mixture_maker.show(ui) {
-            self.range_manager.set_target_colour(target.as_ref());
-        }
+        ui.horizontal_top(|ui| {
+            self.hue_wheel.show(ui);
+            ui.separator();
+            match self.mixture_maker.show(ui) {
+                MixtureMakerAction::TargetChanged(target) => {
+                    self.set_target_colour(target.as_ref());
+                }
+                MixtureMakerAction::PaintRemoved(rp) => {
+                    self.hue_wheel.wheel.remove_item(rp.key());
+                }
+                MixtureMakerAction::None => {}
+            }
+        });
 
         if self.manager_open {
-            let open = self.manager_open;
-            ui.ctx().show_viewport_immediate(
-                egui::ViewportId::from_hash_of("paint_range_manager"),
-                egui::ViewportBuilder::default()
-                    .with_title("Paint Range Manager")
-                    .with_inner_size([960.0, 520.0]),
-                |ui, _class| {
+            let viewport_id = egui::ViewportId::from_hash_of("paint_range_manager_viewport");
+            let builder = egui::ViewportBuilder::default()
+                .with_title("Paint Range Manager")
+                .with_inner_size([960.0, 520.0]);
+
+            ui.ctx()
+                .show_viewport_immediate(viewport_id, builder, |ui, _class| {
+                    if ui.input(|i| i.viewport().close_requested()) {
+                        self.manager_open = false;
+                    }
                     let mgr_act = self.range_manager.show(ui);
                     match mgr_act {
                         RangeManagerAction::AddToPalette(rp) => {
-                            self.mixture_maker.add_paint(&rp);
+                            self.add_paint(&rp);
                         }
                         RangeManagerAction::SetAsTarget(rp) => {
-                            let rgb = rp.colour();
-                            self.mixture_maker.target_rgb = Some(rgb);
-                            self.mixture_maker
-                                .mixed_colour_display
-                                .set_target_colour(Some(&rgb));
-                            self.mixture_maker
-                                .attributes_display
-                                .set_target_colour(Some(&rgb));
-                            self.range_manager.set_target_colour(Some(&rgb));
+                            self.set_target_colour(Some(&rp.colour()));
                         }
                         other => action = other,
                     }
-                },
-            );
-            self.manager_open = open;
+                });
         }
 
         action

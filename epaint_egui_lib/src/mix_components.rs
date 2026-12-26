@@ -3,6 +3,7 @@
 use colour_math::{ColourAttributes, IntoRGB};
 use colour_math_egui_lib::colour::IntoColor32;
 use eframe::egui;
+use epaint::new_paint::RangePaint;
 use epaint::{PaintMedium, TooltipText};
 use epaint_beigui::{MixComponent, MixComponents};
 
@@ -13,6 +14,13 @@ pub enum MixComponentAction {
     None,
     Changed,
     RemoveRequested,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixComponentsAction<M: PaintMedium> {
+    None,
+    Changed,
+    Removed(RangePaint<M>),
 }
 
 impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
@@ -98,7 +106,7 @@ impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
 }
 
 impl<M: PaintMedium> ShowEpaint for MixComponents<M> {
-    type Output = bool;
+    type Output = MixComponentsAction<M>;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
         if self.mix_components.is_empty() {
@@ -106,7 +114,7 @@ impl<M: PaintMedium> ShowEpaint for MixComponents<M> {
                 egui::RichText::new("No paints on palette yet. Use Paint Ranges to add paints.")
                     .weak(),
             );
-            return false;
+            return MixComponentsAction::None;
         }
 
         let mut changed = false;
@@ -130,11 +138,13 @@ impl<M: PaintMedium> ShowEpaint for MixComponents<M> {
 
         if let Some(idx) = remove_idx {
             let removed = self.mix_components.remove(idx);
-            if removed.parts > 0 {
-                changed = true;
-            }
+            return MixComponentsAction::Removed(removed.range_paint);
         }
 
-        changed
+        if changed {
+            MixComponentsAction::Changed
+        } else {
+            MixComponentsAction::None
+        }
     }
 }
