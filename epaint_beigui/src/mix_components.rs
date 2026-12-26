@@ -44,6 +44,12 @@ pub struct MixComponents<M: PaintMedium> {
 }
 
 impl<M: PaintMedium> MixComponents<M> {
+    pub fn non_zero_component_count(&self) -> usize {
+        self.mix_components
+            .iter()
+            .fold(0, |count, mc| if mc.parts > 0 { count + 1 } else { count })
+    }
+
     pub fn total_parts(&self) -> u64 {
         self.mix_components
             .iter()

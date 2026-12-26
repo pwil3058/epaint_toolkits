@@ -27,7 +27,8 @@ impl<M: PaintMedium> MixtureMaker<M> {
     }
 
     pub fn is_ready_to_save(&self) -> bool {
-        self.mix_components.total_parts() > 0 && !self.name_entry.text.trim().is_empty()
+        self.mix_components.non_zero_component_count() > 1
+            && !self.name_entry.text.trim().is_empty()
     }
 
     pub fn add_paint(&mut self, range_paint: &RangePaint<M>) {
