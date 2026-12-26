@@ -2,6 +2,8 @@
 
 pub mod icons;
 pub mod medium_editor;
+pub mod mix_components;
+pub mod mixture_maker;
 pub mod paint_editor;
 pub mod paint_factory;
 pub mod paint_hue_wheel;
