@@ -11,6 +11,7 @@ pub mod colour_manipulator;
 pub mod coloured_block;
 pub mod hex_entry;
 pub mod hue_wheel;
+pub mod new_colour_manipulator;
 pub mod rgb_hex_entry;
 pub mod screen_sampler;
 pub mod widgets;
