@@ -1,15 +1,13 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use serde::{Serialize, de::DeserializeOwned};
-
 use eframe::egui;
-
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
-use epaint_beigui::{ManagerRole, PaintRangeManager, PaintWheelAction, RangeManagerAction};
+use epaint_beigui::{
+    PaintRangeManager, PaintTableAction, PaintWheelAction, RangeItemOp, RangeManagerAction,
+};
+use serde::{Serialize, de::DeserializeOwned};
 
-use crate::paint_hue_wheel::show_paint_hue_wheel_with_menu;
-use crate::paint_range_table::show_table_with_menu;
 use crate::{IconSet, ShowEpaint};
 
 impl<M: PaintMedium> ShowEpaint for PaintRangeManager<M>
@@ -22,13 +20,9 @@ where
         let mut action = RangeManagerAction::None;
 
         ui.horizontal(|ui| {
-            let icon_name = match self.role {
-                ManagerRole::Paints => "series_paint_load",
-                ManagerRole::Standards => "paint_standard_load",
-            };
             let icons = IconSet::from_ctx(ui.ctx());
             if icons
-                .button(ui, "Load a paint range file", icon_name, 20.0)
+                .button(ui, "Load a paint range file", "series_paint_load", 20.0)
                 .clicked()
             {
                 action = RangeManagerAction::LoadRangeRequested;
@@ -79,81 +73,31 @@ where
 
         ui.separator();
 
-        let role = self.role;
-        let has_target = self.has_target;
+        let mut triggered_op: Option<(RangeItemOp, String)> = None;
+        let mut activated_key: Option<String> = None;
 
         if let Some(page) = self.active_page_mut() {
-            let paint_range = page.paint_range.clone();
             ui.horizontal_top(|ui| {
-                let wheel_items: &[(&str, bool)] = match role {
-                    ManagerRole::Paints => &[("Add to Palette", true)],
-                    ManagerRole::Standards => &[("Set as Target", !has_target)],
-                };
-                if let PaintWheelAction::EditRequested(key) =
-                    show_paint_hue_wheel_with_menu(ui, &mut page.hue_wheel, wheel_items)
-                    && let Some(rp) = paint_range.get_range_paint(&key)
-                {
-                    action = match role {
-                        ManagerRole::Paints => RangeManagerAction::AddToPalette(rp),
-                        ManagerRole::Standards if !has_target => {
-                            RangeManagerAction::SetAsTarget(rp)
-                        }
-                        _ => RangeManagerAction::None,
-                    };
+                match page.hue_wheel.show(ui) {
+                    PaintWheelAction::Selected(key) => page.table.selected_key = Some(key),
+                    PaintWheelAction::Activated(key) => activated_key = Some(key),
+                    PaintWheelAction::Action(op, key) => triggered_op = Some((op, key)),
+                    PaintWheelAction::None => {}
                 }
                 ui.separator();
-                let table_act = show_table_with_menu(
-                    ui,
-                    &mut page.table,
-                    RangeManagerAction::None,
-                    |paint| match paint_range.get_range_paint(paint.key()) {
-                        Some(rp) => match role {
-                            ManagerRole::Paints => RangeManagerAction::AddToPalette(rp),
-                            ManagerRole::Standards if !has_target => {
-                                RangeManagerAction::SetAsTarget(rp)
-                            }
-                            _ => RangeManagerAction::InspectPaint(rp),
-                        },
-                        None => RangeManagerAction::None,
-                    },
-                    |ui, paint| {
-                        let mut menu_act = RangeManagerAction::None;
-                        ui.label(egui::RichText::new(paint.key()).strong());
-                        ui.separator();
-                        if ui.button("Paint Information").clicked() {
-                            if let Some(rp) = paint_range.get_range_paint(paint.key()) {
-                                menu_act = RangeManagerAction::InspectPaint(rp);
-                            }
-                            ui.close();
-                        }
-                        match role {
-                            ManagerRole::Paints => {
-                                if ui.button("Add to Palette").clicked() {
-                                    if let Some(rp) = paint_range.get_range_paint(paint.key()) {
-                                        menu_act = RangeManagerAction::AddToPalette(rp);
-                                    }
-                                    ui.close();
-                                }
-                            }
-                            ManagerRole::Standards => {
-                                if ui
-                                    .add_enabled(!has_target, egui::Button::new("Set as Target"))
-                                    .clicked()
-                                {
-                                    if let Some(rp) = paint_range.get_range_paint(paint.key()) {
-                                        menu_act = RangeManagerAction::SetAsTarget(rp);
-                                    }
-                                    ui.close();
-                                }
-                            }
-                        }
-                        menu_act
-                    },
-                );
-                if table_act != RangeManagerAction::None {
-                    action = table_act;
+                match page.table.show(ui) {
+                    PaintTableAction::Selected(key) => page.hue_wheel.selected_key = Some(key),
+                    PaintTableAction::Activated(key) => activated_key = Some(key),
+                    PaintTableAction::Action(op, key) => triggered_op = Some((op, key)),
+                    PaintTableAction::None => {}
                 }
             });
+        }
+
+        if let Some((op, key)) = triggered_op {
+            action = self.handle_item_op(op, &key);
+        } else if let Some(key) = activated_key {
+            action = self.primary_action_for(&key);
         }
 
         action

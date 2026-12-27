@@ -12,7 +12,7 @@ use epaint::new_paint::RangePaint;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 
-use crate::{ManagerRole, MixtureHueWheel, MixtureMaker, PaintRangeManager};
+use crate::{MixtureHueWheel, MixtureMaker, PaintRangeManager};
 
 #[derive(Debug)]
 pub struct Palette<M: PaintMedium> {
@@ -36,11 +36,16 @@ where
         self.hue_wheel.wheel.add_item(range_paint.coloured_shape());
     }
 
-    pub fn remove_paint(&mut self, range_paint: &RangePaint<M>) {
-        if self.mixture_maker.mix_components.remove_paint(range_paint) {
+    pub fn remove_paint(&mut self, key: &str) {
+        if self
+            .mixture_maker
+            .mix_components
+            .remove_paint(key)
+            .is_some()
+        {
             self.mixture_maker.update_colour();
         }
-        self.hue_wheel.wheel.remove_item(range_paint.key());
+        self.hue_wheel.wheel.remove_item(key);
     }
 
     pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
@@ -59,7 +64,6 @@ where
 
 #[derive(Debug, Default)]
 pub struct PaletteBuilder<M: PaintMedium> {
-    manager_role: Option<ManagerRole>,
     table_width: Option<UFDRNum>,
     table_attr_types: Option<Vec<ColourAttributeType>>,
     wheel_attr_types: Option<Vec<ScalarAttributeType>>,
@@ -71,11 +75,6 @@ impl<M: PaintMedium> PaletteBuilder<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    pub fn manager_role(&mut self, manager_role: ManagerRole) -> &mut Self {
-        self.manager_role = Some(manager_role);
-        self
-    }
-
     pub fn table_width(&mut self, width: UFDRNum) -> &mut Self {
         self.table_width = Some(width);
         self
@@ -98,9 +97,6 @@ where
 
     pub fn build(&self) -> Palette<M> {
         let mut mgr_builder = PaintRangeManager::builder();
-        if let Some(manager_role) = self.manager_role {
-            mgr_builder.manager_role(manager_role);
-        }
         if let Some(w) = self.table_width {
             mgr_builder.table_width(w);
         }

@@ -15,13 +15,19 @@ use epaint::new_paint::Paint;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 
-use crate::{PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint, TextEntry};
+use crate::{ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint, TextEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FactoryTab {
     #[default]
     PaintList,
     HueWheel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FactoryPaintOp {
+    Edit,
+    Remove,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,8 +48,8 @@ pub enum PendingConfirm {
 pub struct PaintFactory<M: PaintMedium> {
     pub series_name_entry: TextEntry,
     pub proprietor_entry: TextEntry,
-    pub paint_table: PaintRangeTable<M>,
-    pub hue_wheel: PaintHueWheel,
+    pub paint_table: PaintRangeTable<M, FactoryPaintOp>,
+    pub hue_wheel: PaintHueWheel<FactoryPaintOp>,
     pub paint_editor: PaintEditor<M>,
     pub active_tab: FactoryTab,
     pub current_path: Option<PathBuf>,
@@ -263,7 +269,12 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
         let mut proprietor_entry = TextEntry::required("Proprietor:");
         proprietor_entry.set_min_width(UFDRNum::from(340u32));
 
-        let mut paint_table_builder = PaintRangeTable::builder();
+        let mut paint_table_builder = PaintRangeTable::<M, FactoryPaintOp>::builder();
+        paint_table_builder.context_menu(
+            ContextMenu::new()
+                .item("Edit", FactoryPaintOp::Edit)
+                .item("Remove", FactoryPaintOp::Remove),
+        );
         if let Some(table_width) = self.table_width {
             paint_table_builder.width(table_width);
         }
@@ -272,7 +283,12 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
         }
         let paint_table = paint_table_builder.build(paint_range);
 
-        let mut hue_wheel_builder = PaintHueWheel::builder();
+        let mut hue_wheel_builder = PaintHueWheel::<FactoryPaintOp>::builder();
+        hue_wheel_builder.context_menu(
+            ContextMenu::new()
+                .item("Edit", FactoryPaintOp::Edit)
+                .item("Remove", FactoryPaintOp::Remove),
+        );
         if let Some(ref attributes) = self.wheel_attr_types {
             hue_wheel_builder.scalar_attributes(&attributes);
         }

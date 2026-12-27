@@ -10,6 +10,8 @@ use epaint::new_paint::Paint;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 
+use crate::menu::*;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortColumn {
     Id,
@@ -20,25 +22,26 @@ pub enum SortColumn {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PaintTableAction {
+pub enum PaintTableAction<A> {
     None,
     Selected(String),
-    EditRequested(String),
-    RemoveRequested(String),
+    Activated(String),
+    Action(A, String),
 }
 
 #[derive(Debug)]
-pub struct PaintRangeTable<M: PaintMedium> {
-    pub width: UFDRNum,
+pub struct PaintRangeTable<M: PaintMedium, A: Clone> {
+    pub min_width: UFDRNum,
     pub paint_range: PaintRange<M>,
     pub attr_types: Vec<ColourAttributeType>,
     pub selected_key: Option<String>,
     pub sort_column: SortColumn,
     pub sort_ascending: bool,
+    pub context_menu: ContextMenu<A>,
 }
 
-impl<M: PaintMedium> PaintRangeTable<M> {
-    pub fn builder() -> PaintRangeTableBuilder<M> {
+impl<M: PaintMedium, A: Clone> PaintRangeTable<M, A> {
+    pub fn builder() -> PaintRangeTableBuilder<M, A> {
         PaintRangeTableBuilder::default()
     }
 
@@ -94,40 +97,62 @@ impl<M: PaintMedium> PaintRangeTable<M> {
     }
 }
 
-#[derive(Debug, Default)]
-pub struct PaintRangeTableBuilder<M: PaintMedium> {
-    width: Option<UFDRNum>,
-    attr_types: Option<Vec<ColourAttributeType>>,
-    phantom: PhantomData<M>,
+#[derive(Debug)]
+pub struct PaintRangeTableBuilder<M: PaintMedium, A = ()> {
+    min_width: UFDRNum,
+    attr_types: Vec<ColourAttributeType>,
+    context_menu: ContextMenu<A>,
+    _medium: PhantomData<M>,
 }
 
-impl<M: PaintMedium> PaintRangeTableBuilder<M> {
+impl<M: PaintMedium, A> Default for PaintRangeTableBuilder<M, A> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<M: PaintMedium, A> PaintRangeTableBuilder<M, A> {
+    pub fn new() -> Self {
+        Self {
+            min_width: UFDRNum::from(680u32),
+            attr_types: vec![
+                ColourAttributeType::Hue,
+                ColourAttributeType::Value,
+                ColourAttributeType::Chroma,
+                ColourAttributeType::Warmth,
+            ],
+            context_menu: ContextMenu::default(),
+            _medium: PhantomData,
+        }
+    }
+
     pub fn width(&mut self, width: UFDRNum) -> &mut Self {
-        self.width = Some(width);
+        self.min_width = width;
         self
     }
 
     pub fn attr_types(&mut self, attr_types: &[ColourAttributeType]) -> &mut Self {
-        self.attr_types = Some(attr_types.to_vec());
+        self.attr_types = attr_types.to_vec();
         self
     }
 
-    pub fn build(&self, paint_range: PaintRange<M>) -> PaintRangeTable<M> {
-        let width = self.width.unwrap_or(640u64.into());
-        let attr_types = self.attr_types.clone().unwrap_or(vec![
-            ColourAttributeType::Hue,
-            ColourAttributeType::Value,
-            ColourAttributeType::Chroma,
-            ColourAttributeType::Warmth,
-        ]);
+    pub fn context_menu(&mut self, context_menu: ContextMenu<A>) -> &mut Self {
+        self.context_menu = context_menu;
+        self
+    }
 
-        PaintRangeTable::<M> {
-            width,
+    pub fn build(&self, paint_range: PaintRange<M>) -> PaintRangeTable<M, A>
+    where
+        A: Clone,
+    {
+        PaintRangeTable {
             paint_range,
-            attr_types,
-            selected_key: None,
+            min_width: self.min_width,
+            attr_types: self.attr_types.clone(),
             sort_column: SortColumn::Id,
             sort_ascending: true,
+            selected_key: None,
+            context_menu: self.context_menu.clone(),
         }
     }
 }

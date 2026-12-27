@@ -64,25 +64,21 @@ impl<M: PaintMedium> MixComponents<M> {
         self.mix_components.iter().map(|c| c.paint_parts())
     }
 
-    fn binary_search_paint(&self, range_paint: &RangePaint<M>) -> Result<usize, usize> {
+    fn binary_search_key(&self, key: &str) -> Result<usize, usize> {
         self.mix_components
-            .binary_search_by_key(&range_paint, |c| &c.range_paint)
+            .binary_search_by_key(&key, |c| c.range_paint.key())
     }
 
     pub fn add_paint(&mut self, range_paint: &RangePaint<M>) {
-        if let Err(index) = self.binary_search_paint(range_paint) {
+        if let Err(index) = self.binary_search_key(range_paint.key()) {
             let mix_component = MixComponent::<M>::new(range_paint.clone());
             self.mix_components.insert(index, mix_component);
         }
     }
 
-    pub fn remove_paint(&mut self, range_paint: &RangePaint<M>) -> bool {
-        if let Ok(index) = self.binary_search_paint(range_paint) {
-            let mix_component = self.mix_components.remove(index);
-            mix_component.parts > 0
-        } else {
-            false
-        }
+    pub fn remove_paint(&mut self, key: &str) -> Option<RangePaint<M>> {
+        let index = self.binary_search_key(key).ok()?;
+        Some(self.mix_components.remove(index).range_paint)
     }
 
     pub fn current_colour(&self) -> Option<RGB<u8>> {

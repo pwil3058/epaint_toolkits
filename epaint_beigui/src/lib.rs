@@ -6,6 +6,7 @@ use epaint::PropertyType;
 
 pub mod file_dialog;
 pub mod icons;
+pub mod menu;
 pub mod mix_components;
 pub mod mixing_session_editor;
 pub mod mixture_hue_wheel;
@@ -19,20 +20,21 @@ pub mod properties_editor;
 pub mod range_manager;
 pub mod text_entry;
 
-pub use crate::file_dialog::*;
-pub use crate::icons::*;
-pub use crate::mix_components::*;
-pub use crate::mixing_session_editor::*;
-pub use crate::mixture_maker::*;
-pub use crate::paint_editor::*;
-pub use crate::paint_factory::*;
-pub use crate::paint_hue_wheel::*;
-pub use crate::paint_range_table::*;
-pub use crate::palette::*;
-pub use crate::properties_editor::*;
-pub use crate::range_manager::*;
-pub use crate::text_entry::*;
+pub use file_dialog::*;
+pub use icons::*;
+pub use menu::*;
+pub use mix_components::*;
+pub use mixing_session_editor::*;
 pub use mixture_hue_wheel::*;
+pub use mixture_maker::*;
+pub use paint_editor::*;
+pub use paint_factory::*;
+pub use paint_hue_wheel::*;
+pub use paint_range_table::*;
+pub use palette::*;
+pub use properties_editor::*;
+pub use range_manager::*;
+pub use text_entry::*;
 
 pub type SaveFlag = u64;
 

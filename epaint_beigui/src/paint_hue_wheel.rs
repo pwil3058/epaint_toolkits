@@ -7,23 +7,26 @@ use colour_math_beigui::{HueWheel, MakeColouredShape};
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
+use crate::ContextMenu;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PaintWheelAction {
+pub enum PaintWheelAction<A: Clone> {
     None,
     Selected(String),
-    EditRequested(String),
-    RemoveRequested(String),
+    Activated(String),
+    Action(A, String),
 }
 
-#[derive(Debug, Default)]
-pub struct PaintHueWheel {
+#[derive(Debug)]
+pub struct PaintHueWheel<A = ()> {
     pub wheel: HueWheel,
     pub selected_key: Option<String>,
+    pub context_menu: ContextMenu<A>,
 }
 
-impl PaintHueWheel {
-    pub fn builder() -> PaintHueWheelBuilder {
-        PaintHueWheelBuilder::default()
+impl<A: Clone> PaintHueWheel<A> {
+    pub fn builder() -> PaintHueWheelBuilder<A> {
+        PaintHueWheelBuilder::<A>::default()
     }
 
     pub fn add_paint<M: PaintMedium>(&mut self, paint: &Paint<M>) {
@@ -43,14 +46,26 @@ impl PaintHueWheel {
     }
 }
 
-#[derive(Debug, Default)]
-pub struct PaintHueWheelBuilder {
+#[derive(Debug)]
+pub struct PaintHueWheelBuilder<A> {
     side_dimension: Option<UFDRNum>,
     scalar_attributes: Option<Vec<ScalarAttributeType>>,
     default_scalar_attribute: Option<ScalarAttributeType>,
+    context_menu: ContextMenu<A>,
 }
 
-impl PaintHueWheelBuilder {
+impl<A> Default for PaintHueWheelBuilder<A> {
+    fn default() -> Self {
+        Self {
+            side_dimension: None,
+            scalar_attributes: None,
+            default_scalar_attribute: None,
+            context_menu: ContextMenu::default(),
+        }
+    }
+}
+
+impl<A: Clone> PaintHueWheelBuilder<A> {
     pub fn scalar_attributes(&mut self, scalar_attributes: &[ScalarAttributeType]) -> &mut Self {
         self.scalar_attributes = Some(scalar_attributes.to_vec());
         self
@@ -69,7 +84,12 @@ impl PaintHueWheelBuilder {
         self
     }
 
-    pub fn build(&self) -> PaintHueWheel {
+    pub fn context_menu(&mut self, context_menu: ContextMenu<A>) -> &mut Self {
+        self.context_menu = context_menu;
+        self
+    }
+
+    pub fn build(&self) -> PaintHueWheel<A> {
         let mut wheel_builder = HueWheel::builder();
 
         if let Some(ref scalar_attributes) = self.scalar_attributes {
@@ -89,6 +109,7 @@ impl PaintHueWheelBuilder {
         PaintHueWheel {
             wheel,
             selected_key: None,
+            context_menu: self.context_menu.clone(),
         }
     }
 }

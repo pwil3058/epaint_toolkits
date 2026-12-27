@@ -163,14 +163,15 @@ where
             match self.active_tab {
                 FactoryTab::PaintList => match self.paint_table.show(ui) {
                     PaintTableAction::Selected(key) => {
-                        self.status_message = format!("Selected '{key}'");
+                        self.hue_wheel.selected_key = Some(key);
                     }
-                    PaintTableAction::EditRequested(key) => {
-                        self.request_edit_paint(&key);
+                    PaintTableAction::Activated(key) => {
+                        self.perform_edit_paint(&key);
                     }
-                    PaintTableAction::RemoveRequested(key) => {
-                        self.request_remove_paint(&key);
-                    }
+                    PaintTableAction::Action(op, key) => match op {
+                        epaint_beigui::FactoryPaintOp::Edit => self.perform_edit_paint(&key),
+                        epaint_beigui::FactoryPaintOp::Remove => self.perform_remove_paint(&key),
+                    },
                     PaintTableAction::None => {}
                 },
                 FactoryTab::HueWheel => {
@@ -181,7 +182,21 @@ where
                     self.hue_wheel
                         .wheel
                         .set_side_dimension(side_dimension.into());
-                    self.hue_wheel.wheel.show(ui);
+                    match self.hue_wheel.show(ui) {
+                        epaint_beigui::PaintWheelAction::Selected(key) => {
+                            self.paint_table.selected_key = Some(key);
+                        }
+                        epaint_beigui::PaintWheelAction::Activated(key) => {
+                            self.request_edit_paint(&key);
+                        }
+                        epaint_beigui::PaintWheelAction::Action(op, key) => match op {
+                            epaint_beigui::FactoryPaintOp::Edit => self.request_edit_paint(&key),
+                            epaint_beigui::FactoryPaintOp::Remove => {
+                                self.request_remove_paint(&key);
+                            }
+                        },
+                        epaint_beigui::PaintWheelAction::None => {}
+                    }
                 }
             }
         });

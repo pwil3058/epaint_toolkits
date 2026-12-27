@@ -17,31 +17,14 @@ use epaint::new_paint::RangePaint;
 use epaint::new_paint_range::{PaintRange, RangePaintFinder};
 use epaint::paint_medium::PaintMedium;
 
-use crate::{PaintHueWheel, PaintRangeTable};
+use crate::{ContextMenu, PaintHueWheel, PaintRangeTable};
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum ManagerRole {
-    /// Source paints that can be added to the Palette/Mixer
-    #[default]
-    Paints,
-    /// Reference colour standards that can be set as the Mixer target
-    Standards,
-}
+const FILES_RECOLLECTION_KEY: &str = "epaint.manager.paints.files";
+const LAST_FILE_RECOLLECTION_KEY: &str = "epaint.manager.paints.last_file";
 
-impl ManagerRole {
-    fn files_recollection_key(self) -> &'static str {
-        match self {
-            ManagerRole::Paints => "epaint.manager.paints.files",
-            ManagerRole::Standards => "epaint.manager.standards.files",
-        }
-    }
-
-    fn last_file_recollection_key(self) -> &'static str {
-        match self {
-            ManagerRole::Paints => "epaint.manager.paints.last_file",
-            ManagerRole::Standards => "epaint.manager.standards.last_file",
-        }
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RangeItemOp {
+    AddToPalette,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,8 +40,8 @@ pub enum RangeManagerAction<M: PaintMedium> {
 pub struct LoadedRangePage<M: PaintMedium> {
     pub paint_range: PaintRange<M>,
     pub file_path: PathBuf,
-    pub table: PaintRangeTable<M>,
-    pub hue_wheel: PaintHueWheel,
+    pub table: PaintRangeTable<M, RangeItemOp>,
+    pub hue_wheel: PaintHueWheel<RangeItemOp>,
 }
 
 impl<M: PaintMedium> LoadedRangePage<M>
@@ -132,7 +115,9 @@ where
     }
 
     pub fn build(&self) -> LoadedRangePage<M> {
-        let mut table_builder = PaintRangeTable::builder();
+        let mut table_builder = PaintRangeTable::<M, RangeItemOp>::builder();
+        table_builder
+            .context_menu(ContextMenu::new().item("Add to Palette", RangeItemOp::AddToPalette));
         if let Some(width) = self.table_width {
             table_builder.width(width);
         }
@@ -207,7 +192,6 @@ where
 
 #[derive(Debug)]
 pub struct PaintRangeManager<M: PaintMedium> {
-    pub role: ManagerRole,
     pub pages: Vec<RangePageSlot<M>>,
     pub active_tab: usize,
     pub target_colour: Option<HCV>,
@@ -240,7 +224,7 @@ where
 
     /// Restores saved file paths as lazy `Unloaded` tabs (loading the first tab immediately).
     fn restore_saved_paths(&mut self) {
-        let Some(raw) = recollections::recall(self.role.files_recollection_key()) else {
+        let Some(raw) = recollections::recall(FILES_RECOLLECTION_KEY) else {
             return;
         };
         for line in raw.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -269,11 +253,11 @@ where
             .map(|p| p.file_path().to_string_lossy().into_owned())
             .collect::<Vec<_>>()
             .join("\n");
-        recollections::remember(self.role.files_recollection_key(), &joined);
+        recollections::remember(FILES_RECOLLECTION_KEY, &joined);
     }
 
     pub fn last_loaded_file(&self) -> Option<PathBuf> {
-        recollections::recall(self.role.last_file_recollection_key()).map(PathBuf::from)
+        recollections::recall(LAST_FILE_RECOLLECTION_KEY).map(PathBuf::from)
     }
 
     /// Selects tab `index` and lazily loads its `PaintRange` from disk if not yet loaded.
@@ -329,10 +313,7 @@ where
             .unwrap_or_else(|idx| idx);
         self.pages.insert(insert_idx, RangePageSlot::Loaded(page));
         self.active_tab = insert_idx;
-        recollections::remember(
-            self.role.last_file_recollection_key(),
-            &abs_path.to_string_lossy(),
-        );
+        recollections::remember(LAST_FILE_RECOLLECTION_KEY, &abs_path.to_string_lossy());
         self.persist_saved_paths();
         self.status_message = format!("Loaded '{title}'");
         Ok(())
@@ -349,6 +330,7 @@ where
             self.persist_saved_paths();
         }
     }
+
     pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
         self.target_colour = colour.map(|c| c.into_hcv());
         self.has_target = self.target_colour.is_some();
@@ -362,28 +344,32 @@ where
     pub fn active_page(&self) -> Option<&LoadedRangePage<M>> {
         self.pages.get(self.active_tab)?.as_loaded()
     }
+
     pub fn active_page_mut(&mut self) -> Option<&mut LoadedRangePage<M>> {
         self.pages.get_mut(self.active_tab)?.as_loaded_mut()
     }
+
     pub fn active_range_paint(&self, paint_key: &str) -> Option<RangePaint<M>> {
         self.active_page()?.paint_range.get_range_paint(paint_key)
     }
+
+    pub fn handle_item_op(&self, op: RangeItemOp, key: &str) -> RangeManagerAction<M> {
+        match op {
+            RangeItemOp::AddToPalette => match self.active_range_paint(key) {
+                Some(rp) => RangeManagerAction::AddToPalette(rp),
+                None => RangeManagerAction::None,
+            },
+        }
+    }
+
     pub fn primary_action_for(&self, paint_key: &str) -> RangeManagerAction<M> {
-        let Some(rp) = self.active_range_paint(paint_key) else {
-            return RangeManagerAction::None;
-        };
-        match self.role {
-            ManagerRole::Paints => RangeManagerAction::AddToPalette(rp),
-            ManagerRole::Standards => {
-                if self.has_target {
-                    RangeManagerAction::None
-                } else {
-                    RangeManagerAction::SetAsTarget(rp)
-                }
-            }
+        match self.active_range_paint(paint_key) {
+            Some(rp) => RangeManagerAction::AddToPalette(rp),
+            None => RangeManagerAction::None,
         }
     }
 }
+
 impl<M: PaintMedium> RangePaintFinder<M> for PaintRangeManager<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
@@ -428,7 +414,6 @@ where
 }
 #[derive(Debug, Default)]
 pub struct PaintRangeManagerBuilder<M: PaintMedium> {
-    role: ManagerRole,
     table_width: Option<UFDRNum>,
     table_attr_types: Option<Vec<ColourAttributeType>>,
     wheel_attr_types: Option<Vec<ScalarAttributeType>>,
@@ -439,11 +424,6 @@ impl<M: PaintMedium> PaintRangeManagerBuilder<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    pub fn manager_role(&mut self, role: ManagerRole) -> &mut Self {
-        self.role = role;
-        self
-    }
-
     pub fn table_width(&mut self, table_width: UFDRNum) -> &mut Self {
         self.table_width = Some(table_width);
         self
@@ -459,7 +439,6 @@ where
 
     pub fn build(&self) -> PaintRangeManager<M> {
         let mut manager = PaintRangeManager {
-            role: self.role,
             pages: Vec::new(),
             active_tab: 0,
             target_colour: None,

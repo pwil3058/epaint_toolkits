@@ -44,7 +44,7 @@ where
                     self.set_target_colour(target.as_ref());
                 }
                 MixtureMakerAction::PaintRemoved(rp) => {
-                    self.hue_wheel.wheel.remove_item(rp.key());
+                    self.remove_paint(rp.key());
                 }
                 MixtureMakerAction::None => {}
             }
@@ -61,13 +61,9 @@ where
                     if ui.input(|i| i.viewport().close_requested()) {
                         self.manager_open = false;
                     }
-                    let mgr_act = self.range_manager.show(ui);
-                    match mgr_act {
+                    match self.range_manager.show(ui) {
                         RangeManagerAction::AddToPalette(rp) => {
                             self.add_paint(&rp);
-                        }
-                        RangeManagerAction::SetAsTarget(rp) => {
-                            self.set_target_colour(Some(&rp.colour()));
                         }
                         other => action = other,
                     }
