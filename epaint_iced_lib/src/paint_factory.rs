@@ -3,22 +3,21 @@
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
-    FactoryAction, FactoryTab, PaintFactory, PaintTableAction, PaintWheelAction, PendingConfirm,
+    FactoryAction, FactoryPaintOp, FactoryTab, PaintFactory, PaintTableAction, PaintWheelAction,
+    PendingConfirm,
 };
 use iced::widget::{button, column, container, image, row, rule, space, stack, text};
 use iced::{Alignment, Color, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::PaintEditorUiState;
 use crate::icons::get_icon;
 use crate::paint_editor::{PaintEditorMessage, update_paint_editor, view_paint_editor};
-use crate::paint_hue_wheel::{
-    PaintHueWheelMessage, PaintHueWheelPopup, update_paint_hue_wheel, view_paint_hue_wheel,
-};
+use crate::paint_hue_wheel::{PaintHueWheelMessage, update_paint_hue_wheel, view_paint_hue_wheel};
 use crate::paint_range_table::{
     PaintTableMessage, PaintTablePopup, update_paint_range_table, view_paint_range_table,
 };
 use crate::text_entry::view_text_entry;
+use crate::{PaintEditorUiState, PaintHueWheelUiState};
 
 #[derive(Debug, Clone)]
 pub enum PaintFactoryMessage {
@@ -29,8 +28,8 @@ pub enum PaintFactoryMessage {
     SeriesNameChanged(String),
     ProprietorChanged(String),
     SelectTab(FactoryTab),
-    Table(PaintTableMessage),
-    Wheel(PaintHueWheelMessage),
+    Table(PaintTableMessage<FactoryPaintOp>),
+    Wheel(PaintHueWheelMessage<FactoryPaintOp>),
     Editor(PaintEditorMessage),
     CommitEditorPaint,
     ResetEditor,
@@ -41,7 +40,7 @@ pub enum PaintFactoryMessage {
 #[derive(Debug, Default, Clone)]
 pub struct PaintFactoryUiState {
     pub table_popup: PaintTablePopup,
-    pub wheel_popup: PaintHueWheelPopup,
+    pub wheel_popup: PaintHueWheelUiState,
     pub editor_ui: PaintEditorUiState,
 }
 
@@ -306,7 +305,7 @@ where
         }
         PaintFactoryMessage::SelectTab(tab) => {
             ui_state.table_popup.target_key = None;
-            ui_state.wheel_popup.target_key = None;
+            ui_state.wheel_popup.menu_target_key = None;
             factory.active_tab = *tab;
             FactoryAction::None
         }
@@ -320,12 +319,13 @@ where
                     factory.hue_wheel.selected_key = Some(key.clone());
                     factory.status_message = format!("Selected '{key}'");
                 }
-                PaintTableAction::EditRequested(key) => {
+                PaintTableAction::Activated(key) => {
                     factory.request_edit_paint(&key);
                 }
-                PaintTableAction::RemoveRequested(key) => {
-                    factory.request_remove_paint(&key);
-                }
+                PaintTableAction::Action(op, key) => match op {
+                    FactoryPaintOp::Edit => factory.request_edit_paint(&key),
+                    FactoryPaintOp::Remove => factory.request_remove_paint(&key),
+                },
                 PaintTableAction::None => {}
             }
             FactoryAction::None
@@ -336,12 +336,13 @@ where
                     factory.paint_table.selected_key = Some(key.clone());
                     factory.status_message = format!("Selected '{key}'");
                 }
-                PaintWheelAction::EditRequested(key) => {
+                PaintWheelAction::Activated(key) => {
                     factory.request_edit_paint(&key);
                 }
-                PaintWheelAction::RemoveRequested(key) => {
-                    factory.request_remove_paint(&key);
-                }
+                PaintWheelAction::Action(op, key) => match op {
+                    FactoryPaintOp::Edit => factory.request_edit_paint(&key),
+                    FactoryPaintOp::Remove => factory.request_remove_paint(&key),
+                },
                 PaintWheelAction::None => {}
             }
             FactoryAction::None

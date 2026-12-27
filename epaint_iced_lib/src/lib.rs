@@ -3,6 +3,7 @@
 pub mod icons;
 pub mod medium_editor;
 pub mod mix_components;
+pub mod mixture_hue_wheel;
 pub mod mixture_maker;
 pub mod paint_editor;
 pub mod paint_factory;
@@ -15,6 +16,7 @@ pub mod text_entry;
 pub use icons::*;
 pub use medium_editor::*;
 pub use mix_components::*;
+pub use mixture_hue_wheel::*;
 pub use mixture_maker::*;
 pub use paint_editor::*;
 pub use paint_factory::*;

@@ -3,7 +3,7 @@
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
-    ManagerRole, PaintRangeManager, PaintTableAction, PaintWheelAction, RangeManagerAction,
+    PaintRangeManager, PaintTableAction, PaintWheelAction, RangeItemOp, RangeManagerAction,
 };
 use iced::widget::{button, column, container, image, row, rule, space, text};
 use iced::{Alignment, Element, Length, Padding};
@@ -11,7 +11,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::icons::get_icon;
 use crate::paint_hue_wheel::{
-    PaintHueWheelMessage, PaintHueWheelPopup, update_paint_hue_wheel, view_paint_hue_wheel,
+    PaintHueWheelMessage, PaintHueWheelUiState, update_paint_hue_wheel, view_paint_hue_wheel,
 };
 use crate::paint_range_table::{
     PaintTableMessage, PaintTablePopup, update_paint_range_table, view_paint_range_table,
@@ -22,14 +22,14 @@ pub enum RangeManagerMessage {
     LoadClicked,
     SelectTab(usize),
     CloseTab(usize),
-    Table(PaintTableMessage),
-    Wheel(PaintHueWheelMessage),
+    Table(PaintTableMessage<RangeItemOp>),
+    Wheel(PaintHueWheelMessage<RangeItemOp>),
 }
 
 #[derive(Debug, Default, Clone)]
 pub struct RangeManagerUiState {
     pub table_popup: PaintTablePopup,
-    pub wheel_popup: PaintHueWheelPopup,
+    pub wheel_popup: PaintHueWheelUiState,
 }
 
 pub fn view_range_manager<'a, M>(
@@ -40,10 +40,7 @@ where
     M: PaintMedium + 'a,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    let icon_name = match manager.role {
-        ManagerRole::Paints => "series_paint_load",
-        ManagerRole::Standards => "paint_standard_load",
-    };
+    let icon_name = "series_paint_load";
 
     let load_content: Element<'a, RangeManagerMessage> = if let Some(handle) = get_icon(icon_name) {
         row![
@@ -155,13 +152,13 @@ where
         RangeManagerMessage::LoadClicked => RangeManagerAction::LoadRangeRequested,
         RangeManagerMessage::SelectTab(idx) => {
             ui_state.table_popup.target_key = None;
-            ui_state.wheel_popup.target_key = None;
+            ui_state.wheel_popup.menu_target_key = None;
             manager.select_tab(*idx);
             RangeManagerAction::None
         }
         RangeManagerMessage::CloseTab(idx) => {
             ui_state.table_popup.target_key = None;
-            ui_state.wheel_popup.target_key = None;
+            ui_state.wheel_popup.menu_target_key = None;
             manager.remove_page(*idx);
             RangeManagerAction::None
         }
@@ -178,11 +175,8 @@ where
                     }
                     RangeManagerAction::None
                 }
-                PaintTableAction::EditRequested(key) => manager.primary_action_for(&key),
-                PaintTableAction::RemoveRequested(key) => match manager.active_range_paint(&key) {
-                    Some(rp) => RangeManagerAction::InspectPaint(rp),
-                    None => RangeManagerAction::None,
-                },
+                PaintTableAction::Activated(key) => manager.primary_action_for(&key),
+                PaintTableAction::Action(op, key) => manager.handle_item_op(op, &key),
                 PaintTableAction::None => RangeManagerAction::None,
             }
         }
@@ -199,11 +193,8 @@ where
                     }
                     RangeManagerAction::None
                 }
-                PaintWheelAction::EditRequested(key) => manager.primary_action_for(&key),
-                PaintWheelAction::RemoveRequested(key) => match manager.active_range_paint(&key) {
-                    Some(rp) => RangeManagerAction::InspectPaint(rp),
-                    None => RangeManagerAction::None,
-                },
+                PaintWheelAction::Activated(key) => manager.primary_action_for(&key),
+                PaintWheelAction::Action(op, key) => manager.handle_item_op(op, &key),
                 PaintWheelAction::None => RangeManagerAction::None,
             }
         }

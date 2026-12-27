@@ -5,12 +5,14 @@ use colour_math_iced_lib::{
     ColouredBlockMessage, ColouredBlockUiState, update_coloured_block, view_colour_attributes,
     view_coloured_block,
 };
-use epaint::PaintMedium;
+use epaint::{PaintMedium, new_paint::RangePaint};
 use epaint_beigui::MixtureMaker;
 use iced::widget::{button, column, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
 
-use crate::mix_components::{MixComponentsMessage, update_mix_components, view_mix_components};
+use crate::mix_components::{
+    MixComponentsAction, MixComponentsMessage, update_mix_components, view_mix_components,
+};
 use crate::text_entry::view_text_entry;
 
 #[derive(Debug, Clone)]
@@ -20,6 +22,7 @@ pub enum MixtureMakerMessage {
     Block(ColouredBlockMessage),
     SetTargetFromSamples,
     ClearTarget,
+    TakeSample,
     ZeroParts,
     Components(MixComponentsMessage),
 }
@@ -29,10 +32,11 @@ pub struct MixtureMakerUiState {
     pub block_ui: ColouredBlockUiState,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MixtureMakerAction {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixtureMakerAction<M: PaintMedium> {
     None,
     TargetChanged(Option<RGB<u8>>),
+    PaintRemoved(RangePaint<M>),
 }
 
 pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
@@ -54,6 +58,10 @@ pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
     if maker.target_rgb.is_some() {
         clear_target_btn = clear_target_btn.on_press(MixtureMakerMessage::ClearTarget);
     }
+
+    let take_sample_btn = button(text("Take Sample").size(12))
+        .padding(Padding::new(3.0).left(8.0).right(8.0))
+        .on_press(MixtureMakerMessage::TakeSample);
 
     let mut parts_header = row![text("Palette Paints:").size(12)]
         .spacing(6)
@@ -78,7 +86,7 @@ pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
         view_colour_attributes(&maker.attributes_display),
         view_coloured_block(&maker.mixed_colour_display, &ui_state.block_ui)
             .map(MixtureMakerMessage::Block),
-        row![set_target_btn, clear_target_btn]
+        row![set_target_btn, clear_target_btn, take_sample_btn]
             .spacing(6)
             .align_y(Alignment::Center),
         rule::horizontal(1),
@@ -94,7 +102,7 @@ pub fn update_mixture_maker<M: PaintMedium>(
     maker: &mut MixtureMaker<M>,
     ui_state: &mut MixtureMakerUiState,
     msg: &MixtureMakerMessage,
-) -> MixtureMakerAction {
+) -> MixtureMakerAction<M> {
     match msg {
         MixtureMakerMessage::NameChanged(s) => {
             maker.name_entry.text = s.clone();
@@ -132,16 +140,27 @@ pub fn update_mixture_maker<M: PaintMedium>(
                 .set_target_colour(Option::<&RGB<u8>>::None);
             MixtureMakerAction::TargetChanged(None)
         }
+        MixtureMakerMessage::TakeSample => {
+            maker.mixed_colour_display.screen_sampler.start_selection();
+            MixtureMakerAction::None
+        }
         MixtureMakerMessage::ZeroParts => {
             maker.mix_components.zero_all_parts();
             maker.update_colour();
             MixtureMakerAction::None
         }
         MixtureMakerMessage::Components(c_msg) => {
-            if update_mix_components(&mut maker.mix_components, c_msg) {
-                maker.update_colour();
+            match update_mix_components(&mut maker.mix_components, c_msg) {
+                MixComponentsAction::Changed => {
+                    maker.update_colour();
+                    MixtureMakerAction::None
+                }
+                MixComponentsAction::Removed(rp) => {
+                    maker.update_colour();
+                    MixtureMakerAction::PaintRemoved(rp)
+                }
+                MixComponentsAction::None => MixtureMakerAction::None,
             }
-            MixtureMakerAction::None
         }
     }
 }

@@ -196,6 +196,12 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
                     Some(canvas::Action::capture())
                 }
             }
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => {
+                let shape = self.wheel.item_at_point(pt)?;
+                Some(canvas::Action::publish(
+                    HueWheelMessage::ShapeSecondaryClicked(shape.id().to_string(), pos),
+                ))
+            }
             Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)) => {
                 state.dragging_from = None;
                 Some(canvas::Action::capture())
@@ -219,13 +225,6 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
                         None
                     }
                 }
-            }
-            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)) => {
-                let shape = self.wheel.item_at_point(pt)?;
-                let screen_pos = cursor.position()?;
-                Some(canvas::Action::publish(
-                    HueWheelMessage::ShapeSecondaryClicked(shape.id().to_string(), screen_pos),
-                ))
             }
             _ => None,
         }

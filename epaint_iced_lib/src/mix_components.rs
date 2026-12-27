@@ -2,7 +2,7 @@
 
 use colour_math::{ColourAttributes, IntoRGB};
 use colour_math_iced_lib::ColourMathInto;
-use epaint::{PaintMedium, TooltipText};
+use epaint::{PaintMedium, TooltipText, new_paint::RangePaint};
 use epaint_beigui::{MixComponent, MixComponents};
 use iced::mouse;
 use iced::widget::{button, column, container, mouse_area, row, text, tooltip};
@@ -18,6 +18,13 @@ pub enum MixComponentMessage {
 #[derive(Debug, Clone, Copy)]
 pub enum MixComponentsMessage {
     Component(usize, MixComponentMessage),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixComponentsAction<M: PaintMedium> {
+    None,
+    Changed,
+    Removed(RangePaint<M>),
 }
 
 pub fn view_mix_component<'a, M: PaintMedium + 'a>(
@@ -108,14 +115,14 @@ pub fn view_mix_components<'a, M: PaintMedium + 'a>(
 pub fn update_mix_components<M: PaintMedium>(
     components: &mut MixComponents<M>,
     msg: &MixComponentsMessage,
-) -> bool {
+) -> MixComponentsAction<M> {
     match msg {
         MixComponentsMessage::Component(idx, MixComponentMessage::Increment) => {
             if let Some(comp) = components.mix_components.get_mut(*idx) {
                 comp.parts += 1;
-                true
+                MixComponentsAction::Changed
             } else {
-                false
+                MixComponentsAction::None
             }
         }
         MixComponentsMessage::Component(idx, MixComponentMessage::Decrement) => {
@@ -123,17 +130,17 @@ pub fn update_mix_components<M: PaintMedium>(
                 && comp.parts > 0
             {
                 comp.parts -= 1;
-                true
+                MixComponentsAction::Changed
             } else {
-                false
+                MixComponentsAction::None
             }
         }
         MixComponentsMessage::Component(idx, MixComponentMessage::Remove) => {
             if *idx < components.mix_components.len() {
                 let removed = components.mix_components.remove(*idx);
-                removed.parts > 0
+                MixComponentsAction::Removed(removed.range_paint)
             } else {
-                false
+                MixComponentsAction::None
             }
         }
     }
