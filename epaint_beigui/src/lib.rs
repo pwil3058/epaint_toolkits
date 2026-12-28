@@ -4,6 +4,7 @@ use std::ops::{BitOr, BitOrAssign};
 
 use epaint::PropertyType;
 
+pub mod button_bar;
 pub mod file_dialog;
 pub mod icons;
 pub mod menu;
@@ -20,6 +21,7 @@ pub mod properties_editor;
 pub mod range_manager;
 pub mod text_entry;
 
+pub use button_bar::*;
 pub use file_dialog::*;
 pub use icons::*;
 pub use menu::*;

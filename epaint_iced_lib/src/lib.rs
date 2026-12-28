@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
+pub mod button_bar;
 pub mod icons;
 pub mod medium_editor;
 pub mod mix_components;
@@ -13,6 +14,7 @@ pub mod palette;
 pub mod range_manager;
 pub mod text_entry;
 
+pub use button_bar::*;
 pub use icons::*;
 pub use medium_editor::*;
 pub use mix_components::*;
