@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::ColourEditor;
+use colour_math_beigui::new_colour_editor::ColourEditor;
 use iced::widget::{button, checkbox, column, row, space, text};
 use iced::{Alignment, Element, Length, Padding};
 
@@ -31,7 +31,8 @@ pub fn view_colour_editor<'a>(
     ui_state: &'a ColourEditorUiState,
 ) -> Element<'a, ColourEditorMessage> {
     let width = f32::from(editor.width);
-    let clamped = editor.manipulator.clamped();
+    let clamped = editor.manipulator.hue_modifier.clamped;
+    // let clamped = editor.manipulator.clamped();
     let has_samples = editor.manipulator.colour_display.has_samples();
     let auto_match_on_insert = editor.manipulator.colour_display.auto_match_on_insert;
 
