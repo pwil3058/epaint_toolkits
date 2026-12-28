@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::UFDRNum;
-use colour_math_beigui::ColourEditor;
+use colour_math_beigui::new_colour_editor::ColourEditor;
 use epaint::new_paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
