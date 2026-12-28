@@ -48,6 +48,15 @@ impl DeltaSize {
 pub const DECR_LABEL: &'static str = "\u{25C0}";
 pub const INCR_LABEL: &'static str = "\u{25B6}";
 
+pub trait AttributeModifierIfce<A: ColourAttributeDisplayIfce> {
+    fn cad(&self) -> &impl ColourAttributeDisplayIfce;
+    fn button_spacing(&self) -> UFDRNum;
+    fn button_size(&self) -> Size;
+    fn bar_size(&self) -> Size;
+    fn decr(&mut self) -> Option<RGB<u8>>;
+    fn incr(&mut self) -> Option<RGB<u8>>;
+}
+
 #[derive(Debug, Default)]
 pub struct AttributeModifier<A: ColourAttributeDisplayIfce> {
     pub cad: A,
@@ -56,6 +65,8 @@ pub struct AttributeModifier<A: ColourAttributeDisplayIfce> {
     pub clamped: bool,
     pub saved_sextant: Sextant,
     pub bar_size: Size,
+    button_width: UFDRNum,
+    spacing: UFDRNum,
 }
 
 impl<A: ColourAttributeDisplayIfce> AttributeModifier<A> {
@@ -84,8 +95,27 @@ impl<A: ColourAttributeDisplayIfce> AttributeModifier<A> {
     }
 }
 
-impl AttributeModifier<HueCAD> {
-    pub fn rotate_clockwise(&mut self) -> Option<RGB<u8>> {
+impl<A: ColourAttributeDisplayIfce> AttributeModifierIfce<A> for AttributeModifier<HueCAD> {
+    fn cad(&self) -> &impl ColourAttributeDisplayIfce {
+        &self.cad
+    }
+
+    fn bar_size(&self) -> Size {
+        self.bar_size
+    }
+
+    fn button_size(&self) -> Size {
+        Size {
+            width: self.button_width,
+            height: self.bar_size.height,
+        }
+    }
+
+    fn button_spacing(&self) -> UFDRNum {
+        self.spacing
+    }
+
+    fn decr(&mut self) -> Option<RGB<u8>> {
         match self
             .mutable_colour
             .rotate(-self.delta_size.for_hue(), self.clamped)
@@ -97,7 +127,7 @@ impl AttributeModifier<HueCAD> {
         }
     }
 
-    pub fn rotate_anti_clockwise(&mut self) -> Option<RGB<u8>> {
+    fn incr(&mut self) -> Option<RGB<u8>> {
         match self
             .mutable_colour
             .rotate(self.delta_size.for_hue(), self.clamped)
@@ -110,8 +140,27 @@ impl AttributeModifier<HueCAD> {
     }
 }
 
-impl AttributeModifier<ValueCAD> {
-    pub fn decr_value(&mut self) -> Option<RGB<u8>> {
+impl<A: ColourAttributeDisplayIfce> AttributeModifierIfce<A> for AttributeModifier<ValueCAD> {
+    fn cad(&self) -> &impl ColourAttributeDisplayIfce {
+        &self.cad
+    }
+
+    fn bar_size(&self) -> Size {
+        self.bar_size
+    }
+
+    fn button_size(&self) -> Size {
+        Size {
+            width: self.button_width,
+            height: self.bar_size.height,
+        }
+    }
+
+    fn button_spacing(&self) -> UFDRNum {
+        self.spacing
+    }
+
+    fn decr(&mut self) -> Option<RGB<u8>> {
         match self
             .mutable_colour
             .decr_value(self.delta_size.for_value(), self.clamped)
@@ -123,7 +172,7 @@ impl AttributeModifier<ValueCAD> {
         }
     }
 
-    pub fn incr_value(&mut self) -> Option<RGB<u8>> {
+    fn incr(&mut self) -> Option<RGB<u8>> {
         match self
             .mutable_colour
             .incr_value(self.delta_size.for_value(), self.clamped)
@@ -140,8 +189,29 @@ impl AttributeModifier<ChromaCAD> {
     pub fn set_saved_sextant(&mut self, saved_sextant: Sextant) {
         self.saved_sextant = saved_sextant;
     }
+}
 
-    pub fn decr_chroma(&mut self) -> Option<RGB<u8>> {
+impl<A: ColourAttributeDisplayIfce> AttributeModifierIfce<A> for AttributeModifier<ChromaCAD> {
+    fn cad(&self) -> &impl ColourAttributeDisplayIfce {
+        &self.cad
+    }
+
+    fn bar_size(&self) -> Size {
+        self.bar_size
+    }
+
+    fn button_size(&self) -> Size {
+        Size {
+            width: self.button_width,
+            height: self.bar_size.height,
+        }
+    }
+
+    fn button_spacing(&self) -> UFDRNum {
+        self.spacing
+    }
+
+    fn decr(&mut self) -> Option<RGB<u8>> {
         match self
             .mutable_colour
             .decr_chroma(self.delta_size.for_chroma(), self.clamped)
@@ -153,7 +223,7 @@ impl AttributeModifier<ChromaCAD> {
         }
     }
 
-    pub fn incr_chroma(&mut self) -> Option<RGB<u8>> {
+    fn incr(&mut self) -> Option<RGB<u8>> {
         match self.mutable_colour.incr_chroma(
             self.delta_size.for_chroma(),
             self.clamped,
@@ -324,11 +394,21 @@ impl ColourManipulatorBuilder {
         };
         let mutable_colour = MutableColour::default();
 
+        let mut hue_modifier = AttributeModifier::<HueCAD>::default();
+        hue_modifier.button_width = button_width;
+        hue_modifier.spacing = spacing;
+        let mut value_modifier = AttributeModifier::<ValueCAD>::default();
+        value_modifier.button_width = button_width;
+        value_modifier.spacing = spacing;
+        let mut chroma_modifier = AttributeModifier::<ChromaCAD>::default();
+        chroma_modifier.button_width = button_width;
+        chroma_modifier.spacing = spacing;
+
         let mut manip = ColourManipulator {
             mutable_colour,
-            hue_modifier: AttributeModifier::<HueCAD>::default(),
-            value_modifier: AttributeModifier::<ValueCAD>::default(),
-            chroma_modifier: AttributeModifier::<ChromaCAD>::default(),
+            hue_modifier,
+            value_modifier,
+            chroma_modifier,
             colour_display,
             button_width,
             bar_size,

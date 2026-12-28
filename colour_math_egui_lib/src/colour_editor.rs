@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::ColourEditor;
+use colour_math_beigui::new_colour_editor::ColourEditor;
 use eframe::egui;
 
 use crate::ShowColourMath;
@@ -27,7 +27,10 @@ impl ShowColourMath for ColourEditor {
             }
 
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.manipulator.clamped, "Clamped");
+                let mut clamped = self.manipulator.hue_modifier.clamped;
+                if ui.checkbox(&mut clamped, "Clamped").changed() {
+                    self.manipulator.set_clamped(clamped);
+                }
 
                 ui.add_space(10.0);
 
