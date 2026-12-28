@@ -3,7 +3,7 @@
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{Palette, RangeManagerAction};
-use iced::widget::{button, column, container, image, row, rule, space, text};
+use iced::widget::{button, column, container, image, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -74,19 +74,11 @@ where
     .spacing(10)
     .height(Length::Fill);
 
-    container(
-        column![
-            toolbar,
-            rule::horizontal(1),
-            body,
-            space().height(Length::Fill),
-        ]
-        .spacing(6),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .padding(6)
-    .into()
+    container(column![toolbar, rule::horizontal(1), body,].spacing(6))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .padding(6)
+        .into()
 }
 
 pub fn update_palette<M>(

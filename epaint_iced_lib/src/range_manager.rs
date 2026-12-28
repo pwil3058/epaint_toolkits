@@ -5,7 +5,7 @@ use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
     PaintRangeManager, PaintTableAction, PaintWheelAction, RangeItemOp, RangeManagerAction,
 };
-use iced::widget::{button, column, container, image, row, rule, space, text};
+use iced::widget::{button, column, container, image, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -110,21 +110,21 @@ where
         );
     }
 
-    let body: Element<'a, RangeManagerMessage> = if let Some(page) = manager.active_page() {
-        let wheel_side = f32::from(page.hue_wheel.wheel.side_dimension).min(420.0);
-        row![
-            view_paint_hue_wheel(&page.hue_wheel, &ui_state.wheel_popup, wheel_side)
-                .map(RangeManagerMessage::Wheel),
-            rule::vertical(1),
-            view_paint_range_table(&page.table, &ui_state.table_popup)
-                .map(RangeManagerMessage::Table),
-        ]
-        .height(Length::Fill)
-        .spacing(8)
-        .into()
-    } else {
-        space().height(Length::Fill).into()
+    let Some(page) = manager.active_page() else {
+        return column![top_bar, rule::horizontal(1), tab_bar, rule::horizontal(1)]
+            .spacing(6)
+            .into();
     };
+
+    let wheel_side = f32::from(page.hue_wheel.wheel.side_dimension).min(460.0);
+    let body = row![
+        view_paint_hue_wheel(&page.hue_wheel, &ui_state.wheel_popup, wheel_side)
+            .map(RangeManagerMessage::Wheel),
+        rule::vertical(1),
+        view_paint_range_table(&page.table, &ui_state.table_popup).map(RangeManagerMessage::Table),
+    ]
+    .spacing(10)
+    .height(Length::Fill);
 
     column![
         top_bar,

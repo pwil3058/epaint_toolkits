@@ -127,6 +127,8 @@ where
         let table = table_builder.build(self.paint_range.clone());
 
         let mut wheel_builder = PaintHueWheel::builder();
+        wheel_builder
+            .context_menu(ContextMenu::new().item("Add to Palette", RangeItemOp::AddToPalette));
         if let Some(ref attr_types) = self.wheel_attr_types {
             wheel_builder.scalar_attributes(attr_types);
         }

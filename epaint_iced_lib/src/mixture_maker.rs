@@ -7,7 +7,7 @@ use colour_math_iced_lib::{
 };
 use epaint::{PaintMedium, new_paint::RangePaint};
 use epaint_beigui::MixtureMaker;
-use iced::widget::{button, column, row, rule, text};
+use iced::widget::{button, column, row, rule, scrollable, text};
 use iced::{Alignment, Element, Length, Padding};
 
 use crate::mix_components::{
@@ -74,27 +74,31 @@ pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
         );
     }
 
-    column![
-        row![
-            text("Mix ID:").size(12),
-            text(maker.current_mix_id.as_str()).size(12),
-        ]
-        .spacing(6)
-        .align_y(Alignment::Center),
-        view_text_entry(&maker.name_entry, MixtureMakerMessage::NameChanged),
-        view_text_entry(&maker.notes_entry, MixtureMakerMessage::NotesChanged),
-        view_colour_attributes(&maker.attributes_display),
-        view_coloured_block(&maker.mixed_colour_display, &ui_state.block_ui)
-            .map(MixtureMakerMessage::Block),
-        row![set_target_btn, clear_target_btn, take_sample_btn]
+    scrollable(
+        column![
+            row![
+                text("Mix ID:").size(12),
+                text(maker.current_mix_id.as_str()).size(12),
+            ]
             .spacing(6)
             .align_y(Alignment::Center),
-        rule::horizontal(1),
-        parts_header,
-        view_mix_components(&maker.mix_components, width).map(MixtureMakerMessage::Components),
-    ]
-    .width(Length::Fixed(width))
-    .spacing(6)
+            view_text_entry(&maker.name_entry, MixtureMakerMessage::NameChanged),
+            view_text_entry(&maker.notes_entry, MixtureMakerMessage::NotesChanged),
+            view_colour_attributes(&maker.attributes_display),
+            view_coloured_block(&maker.mixed_colour_display, &ui_state.block_ui)
+                .map(MixtureMakerMessage::Block),
+            row![set_target_btn, clear_target_btn, take_sample_btn]
+                .spacing(6)
+                .align_y(Alignment::Center),
+            rule::horizontal(1),
+            parts_header,
+            view_mix_components(&maker.mix_components, width).map(MixtureMakerMessage::Components),
+        ]
+        .width(Length::Fixed(width))
+        .spacing(6),
+    )
+    .width(Length::Fixed(width + 16.0))
+    .height(Length::Fill)
     .into()
 }
 

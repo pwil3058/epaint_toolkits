@@ -16,7 +16,7 @@ use crate::{
     TextPosn,
 };
 
-pub trait ColourAttributeDisplayIfce {
+pub trait ColourAttributeDisplayIfce: Default {
     const LABEL: &'static str;
     const LIST_HEADER: &'static str;
 
@@ -124,10 +124,13 @@ pub struct HueCAD {
     colour_stops: Vec<(HCV, Prop)>,
 }
 
-impl HueCAD {
-    // const LABEL: &'static str = "Hue";
-    // const LIST_HEADER: &'static str = "Hue";
+impl Default for HueCAD {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
+impl HueCAD {
     const DEFAULT_COLOUR_STOPS: [(HCV, Prop); 13] = [
         (HCV::CYAN, Prop::ONE),
         (HCV::BLUE_CYAN, Prop(u64::MAX / 12 * 11)),
@@ -276,6 +279,12 @@ pub struct ChromaCAD {
     colour_stops: Vec<(HCV, Prop)>,
 }
 
+impl Default for ChromaCAD {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ChromaCAD {
     fn set_colour_stops(&mut self, colour: Option<&impl Colour>) {
         self.colour_stops = if let Some(colour) = colour {
@@ -387,6 +396,12 @@ pub struct ValueCAD {
     target_value_fg_colour: HCV,
 }
 
+impl Default for ValueCAD {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ColourAttributeDisplayIfce for ValueCAD {
     const LABEL: &'static str = "Value";
     const LIST_HEADER: &'static str = "Val";
@@ -449,6 +464,12 @@ pub struct GreynessCAD {
     greyness_fg_colour: HCV,
     target_greyness_fg_colour: HCV,
     colour_stops: Vec<(HCV, Prop)>,
+}
+
+impl Default for GreynessCAD {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl GreynessCAD {
@@ -560,6 +581,12 @@ pub struct WarmthCAD {
     target_warmth: Option<Warmth>,
     warmth_fg_colour: HCV,
     target_warmth_fg_colour: HCV,
+}
+
+impl Default for WarmthCAD {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ColourAttributeDisplayIfce for WarmthCAD {
