@@ -107,10 +107,41 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
             .join(" + ")
     }
 
-    pub fn add_mixture(&mut self, _mixture: &Mixture<M>) {}
-    pub fn upsert_mixture(&mut self, _mixture: Mixture<M>) {}
-    pub fn remove_mixture(&mut self, _id: &str) -> bool {
-        false
+    pub fn add_mixture(&mut self, mixture: Mixture<M>) -> Option<Mixture<M>> {
+        debug_assert!(self.is_sorted_unique());
+        match self
+            .mixtures
+            .binary_search_by_key(&mixture.id(), |m| m.id())
+        {
+            Ok(index) => {
+                self.mixtures.push(mixture);
+                let old = self.mixtures.swap_remove(index);
+                debug_assert!(self.is_sorted_unique());
+                Some(old)
+            }
+            Err(index) => {
+                self.mixtures.insert(index, mixture);
+                None
+            }
+        }
+    }
+
+    pub fn remove_mixture(&mut self, id: &str) -> Option<Mixture<M>> {
+        debug_assert!(self.is_sorted_unique());
+        let index = self.mixtures.binary_search_by_key(&id, |m| m.id()).ok()?;
+        Some(self.mixtures.remove(index))
+    }
+
+    pub fn mixture(&self, id: &str) -> Option<&Mixture<M>> {
+        debug_assert!(self.is_sorted_unique());
+        let index = self.mixtures.binary_search_by_key(&id, |p| p.id()).ok()?;
+        self.mixtures.get(index)
+    }
+
+    pub fn is_sorted_unique(&self) -> bool {
+        self.mixtures
+            .windows(2)
+            .all(|pair| pair[0].id <= pair[1].id)
     }
 }
 
