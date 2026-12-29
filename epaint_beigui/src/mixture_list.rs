@@ -3,10 +3,11 @@
 use std::cmp::Ordering;
 use std::marker::PhantomData;
 
-use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum};
+use colour_math::{ColourAttributes, RGB, fixed_denominator_rational_numbers::UFDRNum};
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::new_mixtures::Mixture;
+use epaint::new_paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 
 use crate::menu::*;
@@ -37,6 +38,8 @@ pub struct MixtureList<M: PaintMedium, A: Clone> {
     pub sort_column: SortColumn,
     pub sort_ascending: bool,
     pub context_menu: ContextMenu<A>,
+    pub targeted_colour: Option<RGB<u8>>,
+    pub components: Vec<(RangePaint<M>, u64)>,
 }
 
 impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
@@ -56,7 +59,7 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
     pub fn sorted_mixtures(&self) -> Vec<&Mixture<M>> {
         let mut mixtures: Vec<&Mixture<M>> = self.mixtures.iter().collect();
         mixtures.sort_by(|a, b| {
-            let ord = self.compare_paints(a, b);
+            let ord = self.compare_mixtures(a, b);
             if self.sort_ascending {
                 ord
             } else {
@@ -66,7 +69,7 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
         mixtures
     }
 
-    fn compare_paints(&self, a: &Mixture<M>, b: &Mixture<M>) -> Ordering {
+    fn compare_mixtures(&self, a: &Mixture<M>, b: &Mixture<M>) -> Ordering {
         match self.sort_column {
             SortColumn::Id => a.id.cmp(&b.id),
             SortColumn::Name => a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)),
@@ -93,6 +96,21 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
             ColourAttributeType::Warmth => a.colour.warmth().cmp(&b.colour.warmth()),
             ColourAttributeType::Greyness => a.colour.greyness().cmp(&b.colour.greyness()),
         }
+    }
+
+    pub fn components_summary(mixture: &Mixture<M>) -> String {
+        mixture
+            .components
+            .iter()
+            .map(|(rp, parts)| format!("{parts}×{}", rp.paint.name))
+            .collect::<Vec<_>>()
+            .join(" + ")
+    }
+
+    pub fn add_mixture(&mut self, _mixture: &Mixture<M>) {}
+    pub fn upsert_mixture(&mut self, _mixture: Mixture<M>) {}
+    pub fn remove_mixture(&mut self, _id: &str) -> bool {
+        false
     }
 }
 
@@ -152,6 +170,8 @@ impl<M: PaintMedium, A> MixtureListBuilder<M, A> {
             sort_ascending: true,
             selected_key: None,
             context_menu: self.context_menu.clone(),
+            targeted_colour: None,
+            components: Vec::new(),
         }
     }
 }
