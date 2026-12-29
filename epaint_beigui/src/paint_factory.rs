@@ -15,13 +15,30 @@ use epaint::new_paint::Paint;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 
-use crate::{ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint, TextEntry};
+use crate::{
+    ButtonBar, ButtonItem, ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint,
+    TextEntry,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FactoryTab {
     #[default]
     PaintList,
     HueWheel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FactoryToolbarOp {
+    New,
+    Load,
+    Save,
+    SaveAs,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FactoryEditorOp {
+    Commit,
+    Reset,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +73,8 @@ pub struct PaintFactory<M: PaintMedium> {
     pub saved_digest: Vec<u8>,
     pub pending_confirm: Option<PendingConfirm>,
     pub status_message: String,
+    pub toolbar: ButtonBar<FactoryToolbarOp>,
+    pub editor_buttons: ButtonBar<FactoryEditorOp>,
 }
 
 impl<M: PaintMedium> PaintFactory<M>
@@ -234,6 +253,81 @@ where
         self.status_message = format!("Loaded '{}'", path.display());
         Ok(())
     }
+
+    pub fn sync_button_states(&mut self) {
+        let can_save_as = self.is_saveable();
+        let can_save = can_save_as && self.range_needs_saving();
+        self.toolbar.set_enabled(&FactoryToolbarOp::Save, can_save);
+        self.toolbar
+            .set_enabled(&FactoryToolbarOp::SaveAs, can_save_as);
+
+        let is_editing = self.paint_editor.is_editing();
+        let can_commit =
+            self.paint_editor.is_ready() && (!is_editing || self.paint_editor.has_changes());
+        let can_reset = is_editing || self.paint_editor.has_changes();
+        if let Some(btn) = self
+            .editor_buttons
+            .items
+            .iter_mut()
+            .find(|b| b.action == FactoryEditorOp::Commit)
+        {
+            btn.label = Some(if is_editing {
+                "Accept Changes"
+            } else {
+                "Add Paint"
+            });
+            btn.enabled = can_commit;
+        }
+        self.editor_buttons
+            .set_enabled(&FactoryEditorOp::Reset, can_reset);
+    }
+
+    pub fn apply_toolbar_op(&mut self, op: FactoryToolbarOp) -> FactoryAction {
+        match op {
+            FactoryToolbarOp::New => {
+                self.request_reset();
+                FactoryAction::None
+            }
+            FactoryToolbarOp::Load => {
+                if self.needs_saving() {
+                    self.pending_confirm = Some(PendingConfirm::LoadDiscardingRange);
+                    FactoryAction::None
+                } else {
+                    FactoryAction::LoadRequested
+                }
+            }
+            FactoryToolbarOp::Save => {
+                if let Some(path) = self.current_path.clone() {
+                    if let Err(err) = self.write_to_file(path) {
+                        self.status_message = format!("Save failed: {err}");
+                    }
+                    FactoryAction::None
+                } else {
+                    FactoryAction::SaveAsRequested
+                }
+            }
+            FactoryToolbarOp::SaveAs => FactoryAction::SaveAsRequested,
+        }
+    }
+
+    pub fn apply_editor_op(&mut self, op: FactoryEditorOp) {
+        match op {
+            FactoryEditorOp::Commit => self.commit_editor_paint(),
+            FactoryEditorOp::Reset => {
+                self.paint_editor.reset();
+                self.paint_table.selected_key = None;
+                self.hue_wheel.selected_key = None;
+                self.status_message = String::from("Editor reset");
+            }
+        }
+    }
+
+    pub fn apply_menu_action(&mut self, op: FactoryPaintOp, key: &str) {
+        match op {
+            FactoryPaintOp::Edit => self.request_edit_paint(key),
+            FactoryPaintOp::Remove => self.request_remove_paint(key),
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -260,7 +354,10 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
         self
     }
 
-    pub fn build(&self) -> PaintFactory<M> {
+    pub fn build(&self) -> PaintFactory<M>
+    where
+        M: DeserializeOwned,
+    {
         let paint_range = PaintRange::<M>::default();
         let saved_digest = paint_range.digest().unwrap_or_default();
 
@@ -294,7 +391,55 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
         }
         let hue_wheel = hue_wheel_builder.build();
 
-        PaintFactory::<M> {
+        let mut toolbar = ButtonBar::new().icon_size(18);
+        toolbar
+            .add_item(
+                ButtonItem::builder(FactoryToolbarOp::New)
+                    .label("New")
+                    .icon_name("colln_new")
+                    .tooltip("Start a new paint collection")
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(FactoryToolbarOp::Load)
+                    .label("Load")
+                    .icon_name("colln_load")
+                    .tooltip("Load a paint collection from file")
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(FactoryToolbarOp::Save)
+                    .label("Save")
+                    .icon_name("colln_save")
+                    .tooltip("Save collection to current file")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(FactoryToolbarOp::SaveAs)
+                    .label("Save As")
+                    .icon_name("colln_save_as")
+                    .tooltip("Save collection to a new file")
+                    .enabled(false)
+                    .build(),
+            );
+
+        let mut editor_buttons = ButtonBar::new();
+        editor_buttons
+            .add_item(
+                ButtonItem::builder(FactoryEditorOp::Commit)
+                    .label("Add Paint")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(FactoryEditorOp::Reset)
+                    .label("New / Reset")
+                    .enabled(false)
+                    .build(),
+            );
+
+        let mut factory = PaintFactory::<M> {
             series_name_entry,
             proprietor_entry,
             paint_table,
@@ -305,6 +450,11 @@ impl<M: PaintMedium> PaintFactoryBuilder<M> {
             saved_digest,
             pending_confirm: None,
             status_message: String::from("Ready"),
-        }
+            editor_buttons,
+            toolbar,
+        };
+        factory.sync_button_states();
+
+        factory
     }
 }

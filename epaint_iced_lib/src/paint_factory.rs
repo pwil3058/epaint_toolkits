@@ -3,8 +3,8 @@
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
-    FactoryAction, FactoryPaintOp, FactoryTab, PaintFactory, PaintTableAction, PaintWheelAction,
-    PendingConfirm,
+    FactoryAction, FactoryEditorOp, FactoryPaintOp, FactoryTab, FactoryToolbarOp, PaintFactory,
+    PaintTableAction, PaintWheelAction, PendingConfirm,
 };
 use iced::widget::{button, column, container, image, row, rule, space, stack, text};
 use iced::{Alignment, Color, Element, Length, Padding};
@@ -17,22 +17,18 @@ use crate::paint_range_table::{
     PaintTableMessage, PaintTablePopup, update_paint_range_table, view_paint_range_table,
 };
 use crate::text_entry::view_text_entry;
-use crate::{PaintEditorUiState, PaintHueWheelUiState};
+use crate::{PaintEditorUiState, PaintHueWheelUiState, button_bar::view_button_bar};
 
 #[derive(Debug, Clone)]
 pub enum PaintFactoryMessage {
-    NewClicked,
-    LoadClicked,
-    SaveClicked,
-    SaveAsClicked,
+    Toolbar(FactoryToolbarOp),
     SeriesNameChanged(String),
     ProprietorChanged(String),
     SelectTab(FactoryTab),
     Table(PaintTableMessage<FactoryPaintOp>),
     Wheel(PaintHueWheelMessage<FactoryPaintOp>),
     Editor(PaintEditorMessage),
-    CommitEditorPaint,
-    ResetEditor,
+    EditorOp(FactoryEditorOp),
     ConfirmCancel,
     ConfirmContinue,
 }
@@ -52,31 +48,6 @@ where
     M: PaintMedium + 'a,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    let toolbar_btn = |icon_name: &str, label: &'a str, msg: Option<PaintFactoryMessage>| {
-        let content: Element<'a, PaintFactoryMessage> = if let Some(handle) = get_icon(icon_name) {
-            row![
-                image(handle)
-                    .width(Length::Fixed(18.0))
-                    .height(Length::Fixed(18.0)),
-                text(label).size(12),
-            ]
-            .spacing(4)
-            .align_y(Alignment::Center)
-            .into()
-        } else {
-            text(label).size(12).into()
-        };
-
-        let mut btn = button(content).padding(Padding::new(3.0).left(8.0).right(8.0));
-        if let Some(m) = msg {
-            btn = btn.on_press(m);
-        }
-        btn
-    };
-
-    let can_save = factory.is_saveable() && factory.range_needs_saving();
-    let can_save_as = factory.is_saveable();
-
     let path_text = factory
         .current_path
         .as_ref()
@@ -95,18 +66,7 @@ where
         };
 
     let toolbar = row![
-        toolbar_btn("colln_new", "New", Some(PaintFactoryMessage::NewClicked)),
-        toolbar_btn("colln_load", "Load", Some(PaintFactoryMessage::LoadClicked)),
-        toolbar_btn(
-            "colln_save",
-            "Save",
-            can_save.then_some(PaintFactoryMessage::SaveClicked),
-        ),
-        toolbar_btn(
-            "colln_save_as",
-            "Save As",
-            can_save_as.then_some(PaintFactoryMessage::SaveAsClicked),
-        ),
+        view_button_bar(&factory.toolbar).map(PaintFactoryMessage::Toolbar),
         text(path_text).size(12),
         space().width(Length::Fill),
         status_indicator,
@@ -162,31 +122,11 @@ where
     .height(Length::Fill)
     .spacing(4);
 
-    let is_editing = factory.paint_editor.is_editing();
-    let can_commit =
-        factory.paint_editor.is_ready() && (!is_editing || factory.paint_editor.has_changes());
-    let commit_label = if is_editing {
-        "Accept Changes"
-    } else {
-        "Add Paint"
-    };
-
-    let mut commit_btn =
-        button(text(commit_label).size(12)).padding(Padding::new(3.0).left(10.0).right(10.0));
-    if can_commit {
-        commit_btn = commit_btn.on_press(PaintFactoryMessage::CommitEditorPaint);
-    }
-
-    let mut reset_btn =
-        button(text("New / Reset").size(12)).padding(Padding::new(3.0).left(10.0).right(10.0));
-    if is_editing || factory.paint_editor.has_changes() {
-        reset_btn = reset_btn.on_press(PaintFactoryMessage::ResetEditor);
-    }
-
     let right_pane = column![
         view_paint_editor(&factory.paint_editor, &ui_state.editor_ui)
             .map(PaintFactoryMessage::Editor),
-        row![commit_btn, reset_btn].spacing(8),
+        view_button_bar(&factory.editor_buttons).map(PaintFactoryMessage::EditorOp),
+        // row![commit_btn, reset_btn].spacing(8),
         text(factory.status_message.as_str()).size(12),
     ]
     .spacing(4);
@@ -269,30 +209,12 @@ where
     M: PaintMedium,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    match msg {
-        PaintFactoryMessage::NewClicked => {
-            factory.request_reset();
+    let factory_action = match msg {
+        PaintFactoryMessage::Toolbar(op) => factory.apply_toolbar_op(*op),
+        PaintFactoryMessage::EditorOp(op) => {
+            factory.apply_editor_op(*op);
             FactoryAction::None
         }
-        PaintFactoryMessage::LoadClicked => {
-            if factory.needs_saving() {
-                factory.pending_confirm = Some(PendingConfirm::LoadDiscardingRange);
-                FactoryAction::None
-            } else {
-                FactoryAction::LoadRequested
-            }
-        }
-        PaintFactoryMessage::SaveClicked => {
-            if let Some(path) = factory.current_path.clone() {
-                if let Err(err) = factory.write_to_file(path) {
-                    factory.status_message = format!("Save failed: {err}");
-                }
-                FactoryAction::None
-            } else {
-                FactoryAction::SaveAsRequested
-            }
-        }
-        PaintFactoryMessage::SaveAsClicked => FactoryAction::SaveAsRequested,
         PaintFactoryMessage::SeriesNameChanged(s) => {
             factory.series_name_entry.text = s.clone();
             factory.sync_range_id_from_entries();
@@ -322,10 +244,9 @@ where
                 PaintTableAction::Activated(key) => {
                     factory.request_edit_paint(&key);
                 }
-                PaintTableAction::Action(op, key) => match op {
-                    FactoryPaintOp::Edit => factory.request_edit_paint(&key),
-                    FactoryPaintOp::Remove => factory.request_remove_paint(&key),
-                },
+                PaintTableAction::Action(op, key) => {
+                    factory.apply_menu_action(op, &key);
+                }
                 PaintTableAction::None => {}
             }
             FactoryAction::None
@@ -339,27 +260,15 @@ where
                 PaintWheelAction::Activated(key) => {
                     factory.request_edit_paint(&key);
                 }
-                PaintWheelAction::Action(op, key) => match op {
-                    FactoryPaintOp::Edit => factory.request_edit_paint(&key),
-                    FactoryPaintOp::Remove => factory.request_remove_paint(&key),
-                },
+                PaintWheelAction::Action(op, key) => {
+                    factory.apply_menu_action(op, &key);
+                }
                 PaintWheelAction::None => {}
             }
             FactoryAction::None
         }
         PaintFactoryMessage::Editor(e_msg) => {
             update_paint_editor(&mut factory.paint_editor, &mut ui_state.editor_ui, e_msg);
-            FactoryAction::None
-        }
-        PaintFactoryMessage::CommitEditorPaint => {
-            factory.commit_editor_paint();
-            FactoryAction::None
-        }
-        PaintFactoryMessage::ResetEditor => {
-            factory.paint_editor.reset();
-            factory.paint_table.selected_key = None;
-            factory.hue_wheel.selected_key = None;
-            factory.status_message = String::from("Editor reset");
             FactoryAction::None
         }
         PaintFactoryMessage::ConfirmCancel => {
@@ -387,5 +296,7 @@ where
                 FactoryAction::None
             }
         }
-    }
+    };
+    factory.sync_button_states();
+    factory_action
 }

@@ -18,61 +18,15 @@ where
     type Output = FactoryAction;
 
     fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
+        self.sync_button_states();
         let mut action = FactoryAction::None;
         let icons = IconSet::from_ctx(ui.ctx());
 
         // 1. Top Menu / Tool Bar
         egui::Panel::top("paint_factory_toolbar").show(ui, |ui| {
             ui.horizontal(|ui| {
-                if icons
-                    .button(ui, "colln_new", "New", 20.0)
-                    .on_hover_text("Clear the editor in preparation for creating a new collection")
-                    .clicked()
-                {
-                    self.request_reset();
-                }
-
-                if icons
-                    .button(ui, "colln_load", "Load", 20.0)
-                    .on_hover_text("Load a paint collection from a file for editing")
-                    .clicked()
-                {
-                    if self.needs_saving() {
-                        self.pending_confirm = Some(PendingConfirm::LoadDiscardingRange);
-                    } else {
-                        action = FactoryAction::LoadRequested;
-                    }
-                }
-
-                let can_save = self.is_saveable() && self.range_needs_saving();
-                if ui
-                    .add_enabled_ui(can_save, |ui| {
-                        icons
-                            .button(ui, "colln_save", "Save", 20.0)
-                            .on_hover_text("Save the current collection to the current file")
-                    })
-                    .inner
-                    .clicked()
-                {
-                    if let Some(path) = self.current_path.clone() {
-                        if let Err(err) = self.write_to_file(path) {
-                            self.status_message = format!("Save failed: {err}");
-                        }
-                    } else {
-                        action = FactoryAction::SaveAsRequested;
-                    }
-                }
-
-                if ui
-                    .add_enabled_ui(self.is_saveable(), |ui| {
-                        icons
-                            .button(ui, "colln_save_as", "Save As", 20.0)
-                            .on_hover_text("Save the current collection to a nominated file")
-                    })
-                    .inner
-                    .clicked()
-                {
-                    action = FactoryAction::SaveAsRequested;
+                if let Some(op) = self.toolbar.show(ui) {
+                    action = self.apply_toolbar_op(op);
                 }
 
                 ui.separator();
@@ -105,33 +59,8 @@ where
                 ui.add_space(4.0);
 
                 ui.horizontal(|ui| {
-                    let is_editing = self.paint_editor.is_editing();
-                    let can_commit = self.paint_editor.is_ready()
-                        && (!is_editing || self.paint_editor.has_changes());
-
-                    let commit_label = if is_editing {
-                        "Accept Changes"
-                    } else {
-                        "Add Paint"
-                    };
-
-                    if ui
-                        .add_enabled(can_commit, egui::Button::new(commit_label))
-                        .clicked()
-                    {
-                        self.commit_editor_paint();
-                    }
-
-                    if ui
-                        .add_enabled(
-                            is_editing || self.paint_editor.has_changes(),
-                            egui::Button::new("New / Reset"),
-                        )
-                        .clicked()
-                    {
-                        self.paint_editor.reset();
-                        self.paint_table.selected_key = None;
-                        self.status_message = "Editor reset".to_string();
+                    if let Some(op) = self.editor_buttons.show(ui) {
+                        self.apply_editor_op(op);
                     }
                 });
 
@@ -166,10 +95,9 @@ where
                     PaintTableAction::Activated(key) => {
                         self.perform_edit_paint(&key);
                     }
-                    PaintTableAction::Action(op, key) => match op {
-                        epaint_beigui::FactoryPaintOp::Edit => self.perform_edit_paint(&key),
-                        epaint_beigui::FactoryPaintOp::Remove => self.perform_remove_paint(&key),
-                    },
+                    PaintTableAction::Action(op, key) => {
+                        self.apply_menu_action(op, &key);
+                    }
                     PaintTableAction::None => {}
                 },
                 FactoryTab::HueWheel => {
@@ -187,12 +115,9 @@ where
                         epaint_beigui::PaintWheelAction::Activated(key) => {
                             self.request_edit_paint(&key);
                         }
-                        epaint_beigui::PaintWheelAction::Action(op, key) => match op {
-                            epaint_beigui::FactoryPaintOp::Edit => self.request_edit_paint(&key),
-                            epaint_beigui::FactoryPaintOp::Remove => {
-                                self.request_remove_paint(&key);
-                            }
-                        },
+                        epaint_beigui::PaintWheelAction::Action(op, key) => {
+                            self.apply_menu_action(op, &key);
+                        }
                         epaint_beigui::PaintWheelAction::None => {}
                     }
                 }
