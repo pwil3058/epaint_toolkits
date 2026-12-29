@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::new_mixing::WeightedAverageMixer;
+use colour_math::mixing::WeightedAverageMixer;
 use gcd::Gcd;
 
 pub use colour_math::RGB;

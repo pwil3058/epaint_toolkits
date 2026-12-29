@@ -7,7 +7,7 @@ use gcd::Gcd;
 use serde::{Deserialize, Serialize};
 
 use colour_math::{Colour, IntoRGB};
-use colour_math::{LightLevel, RGB, ScalarAttributeType, new_mixing::WeightedAverageMixer};
+use colour_math::{LightLevel, RGB, ScalarAttributeType, mixing::WeightedAverageMixer};
 
 use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 
