@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "targeted_mixtures")]
 use colour_math::{Colour, IntoRGB};
-use colour_math::{HCV, IntoHCV, LightLevel, RGB, ScalarAttributeType, WeightedAverageMixer};
+use colour_math::{HCV, IntoHCV, LegacyWeightedAverageMixer, LightLevel, RGB, ScalarAttributeType};
 
 use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 
@@ -268,7 +268,7 @@ impl LegacyMixtureBuilder {
         }
         debug_assert!(gcd > 0);
         let mut components = vec![];
-        let mut colour_mix = WeightedAverageMixer::new();
+        let mut colour_mix = LegacyWeightedAverageMixer::new();
         let mut properties_mixer = PropertiesMixer::default();
         for (colln_paint, parts) in self.series_components.iter() {
             let adjusted_parts = *parts / gcd;

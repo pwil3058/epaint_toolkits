@@ -3,18 +3,18 @@
 use crate::fixed_denominator_rational_numbers::*;
 
 use crate::{
+    Colour, FromProps, IntoHCV, IntoProps, LightLevel,
     hcv::HCV,
     rgb::{IntoRGB, RGB},
-    Colour, FromProps, IntoHCV, IntoProps, LightLevel,
 };
 
 #[derive(Default, Debug, Clone, Copy)]
-pub struct WeightedAverageMixer {
+pub struct LegacyWeightedAverageMixer {
     sums: [UFDRNum; 3],
     total_parts: u64,
 }
 
-impl WeightedAverageMixer {
+impl LegacyWeightedAverageMixer {
     pub fn new() -> Self {
         Self::default()
     }
@@ -60,12 +60,12 @@ impl WeightedAverageMixer {
 }
 
 #[derive(Default, Debug, Clone, Copy)]
-pub struct AltWeightedAverageMixer {
+pub struct LegacyAltWeightedAverageMixer {
     pub mixed_colour: RGB<Prop>,
     accumulated_parts: u64,
 }
 
-impl AltWeightedAverageMixer {
+impl LegacyAltWeightedAverageMixer {
     pub fn new() -> Self {
         Self::default()
     }
@@ -122,7 +122,7 @@ mod mixing_tests {
 
     #[test]
     fn subtractive_mixing() {
-        let mut subtractve_mixer = WeightedAverageMixer::new();
+        let mut subtractve_mixer = LegacyWeightedAverageMixer::new();
         assert_eq!(subtractve_mixer.mixed_colour(), None);
         assert_eq!(subtractve_mixer.mixed_rgb::<u16>(), None);
         subtractve_mixer.add(&RGB::<u8>::RED, 5);
@@ -137,8 +137,8 @@ mod mixing_tests {
 
     #[test]
     fn equivalence() {
-        let mut subtractive_mixer = WeightedAverageMixer::new();
-        let mut subtractive_mixer_alt = AltWeightedAverageMixer::new();
+        let mut subtractive_mixer = LegacyWeightedAverageMixer::new();
+        let mut subtractive_mixer_alt = LegacyAltWeightedAverageMixer::new();
         for (colour, parts) in [
             (RGB::<u8>::RED, 5u64),
             (RGB::YELLOW, 5),

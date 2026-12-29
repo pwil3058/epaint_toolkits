@@ -14,8 +14,8 @@ pub use crate::{
     // },
     hcv::*,
     hue::*,
+    legacy_mixing::LegacyWeightedAverageMixer,
     manipulate::ManipulatedColour,
-    mixing::WeightedAverageMixer,
     mutable_colour::*,
     ordered_triplet::*,
     rgb::{ComponentMask, IntoRGB, RGB, RGBFrom},
@@ -28,8 +28,8 @@ pub mod attributes;
 pub mod fixed_denominator_rational_numbers;
 pub mod hcv;
 pub mod hue;
+pub mod legacy_mixing;
 pub mod manipulate;
-pub mod mixing;
 pub mod mutable_colour;
 pub mod new_mixing;
 pub mod ordered_triplet;

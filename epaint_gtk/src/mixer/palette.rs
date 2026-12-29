@@ -29,7 +29,7 @@ use gtk3_ext::{
     gtkx::menu::{ManagedMenu, ManagedMenuBuilder, MenuItemSpec},
 };
 
-use colour_math::{HCV, RGBConstants, ScalarAttributeType, WeightedAverageMixer};
+use colour_math::{HCV, LegacyWeightedAverageMixer, RGBConstants, ScalarAttributeType};
 use colour_math_beigui::MakeColouredShape;
 use colour_math_cairo::CairoSetColour;
 
@@ -370,7 +370,7 @@ impl MixtureMixer {
     }
 
     fn contributions_changed(&self) {
-        let mut colour_mixer = WeightedAverageMixer::new();
+        let mut colour_mixer = LegacyWeightedAverageMixer::new();
         for (colour, parts) in self.range_paint_spinner_box.colour_contributions() {
             colour_mixer.add(&colour, parts);
         }
