@@ -9,17 +9,19 @@ pub mod coloured_block;
 pub mod drawer;
 pub mod hex_entry;
 pub mod hue_wheel;
-pub mod new_colour_manipulator;
 pub mod rgb_hex_entry;
 pub mod screen_sampler;
 
 pub use attribute_display::*;
 pub use colour::*;
 pub use colour_button::*;
+// pub use colour_editor::*;
+// pub use colour_manipulator::*;
 pub use coloured_block::*;
 pub use drawer::*;
 pub use hex_entry::*;
 // pub use hue_wheel::*;
+pub use rgb_hex_entry::*;
 pub use screen_sampler::*;
 
 pub trait ShowColourMath {

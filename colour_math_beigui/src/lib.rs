@@ -6,20 +6,19 @@ use colour_math::fixed_denominator_rational_numbers::{FDRNum, NumberConstants, P
 use colour_math::{Colour, angle::Angle, hcv::HCV};
 
 pub mod attr_display;
+pub mod clumsy_colour_manipulator;
 pub mod colour_editor;
 pub mod colour_manipulator;
 pub mod coloured_block;
 pub mod hex_entry;
 pub mod hue_wheel;
-pub mod new_colour_editor;
-pub mod new_colour_manipulator;
 pub mod rgb_hex_entry;
 pub mod screen_sampler;
 pub mod widgets;
 
 pub use crate::{
-    attr_display::*, colour_editor::*, colour_manipulator::*, coloured_block::*, hex_entry::*,
-    hue_wheel::*, rgb_hex_entry::*, screen_sampler::*, widgets::*,
+    attr_display::*, clumsy_colour_manipulator::*, colour_editor::*, colour_manipulator::*,
+    coloured_block::*, hex_entry::*, hue_wheel::*, rgb_hex_entry::*, screen_sampler::*, widgets::*,
 };
 
 #[derive(Debug, Default, Clone)]

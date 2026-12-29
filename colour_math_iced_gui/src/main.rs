@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType};
-use colour_math_beigui::{
-    ColouredShape, HueWheel, Image, ScreenSampler, Shape, new_colour_editor::ColourEditor,
-};
+use colour_math_beigui::{ColourEditor, ColouredShape, HueWheel, Image, ScreenSampler, Shape};
 use colour_math_iced_lib::{
     ColourEditorMessage, ColourEditorUiState, HueWheelMessage, HueWheelUiState, HueWheelView,
     ManipulatorMessage, RGBHexMessage, ScreenSamplerMessage, update_colour_editor,

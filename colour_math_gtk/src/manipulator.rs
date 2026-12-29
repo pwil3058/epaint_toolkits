@@ -15,7 +15,7 @@ use gtk3_ext::{
 use colour_math::{
     IntoRGB, LightLevel, RGB, Value, angle::Angle, fixed_denominator_rational_numbers::*, hcv::HCV,
 };
-use colour_math_beigui::{ColourManipulator, DeltaSize};
+use colour_math_beigui::{ClumsyColourManipulator, ClumsyDeltaSize};
 use colour_math_cairo::Point;
 
 use crate::colour::ManipGdkColour;
@@ -50,7 +50,7 @@ type ChangeCallback = Box<dyn Fn(HCV)>;
 #[derive(PWO, Wrapper)]
 pub struct ColourManipulatorGUI {
     vbox: gtk::Box,
-    colour_manipulator: RefCell<ColourManipulator>,
+    colour_manipulator: RefCell<ClumsyColourManipulator>,
     drawing_area: gtk::DrawingArea,
     incr_value_btn: gtk::Button,
     decr_value_btn: gtk::Button,
@@ -220,8 +220,11 @@ impl ColourManipulatorGUIBuilder {
             )
             .receives_default(true)
             .build();
-        let colour_manipulator =
-            RefCell::new(ColourManipulator::builder().clamped(self.clamped).build());
+        let colour_manipulator = RefCell::new(
+            ClumsyColourManipulator::builder()
+                .clamped(self.clamped)
+                .build(),
+        );
         let drawing_area = DrawingArea::builder()
             .events(gdk::EventMask::BUTTON_PRESS_MASK)
             .height_request(150)
@@ -301,12 +304,12 @@ impl ColourManipulatorGUIBuilder {
                 rgbm_gui_c
                     .colour_manipulator
                     .borrow_mut()
-                    .set_delta_size(DeltaSize::Large)
+                    .set_delta_size(ClumsyDeltaSize::Large)
             } else if key == gdk::keys::constants::Shift_R {
                 rgbm_gui_c
                     .colour_manipulator
                     .borrow_mut()
-                    .set_delta_size(DeltaSize::Small)
+                    .set_delta_size(ClumsyDeltaSize::Small)
                 // rgbm_gui_c.delta_size.set(DeltaSize::Small);
             };
             glib::Propagation::Proceed
@@ -319,7 +322,7 @@ impl ColourManipulatorGUIBuilder {
                 rgbm_gui_c
                     .colour_manipulator
                     .borrow_mut()
-                    .set_delta_size(DeltaSize::Normal);
+                    .set_delta_size(ClumsyDeltaSize::Normal);
                 // rgbm_gui_c.delta_size.set(DeltaSize::Normal);
             };
             glib::Propagation::Proceed
@@ -330,7 +333,7 @@ impl ColourManipulatorGUIBuilder {
             rgbm_gui_c
                 .colour_manipulator
                 .borrow_mut()
-                .set_delta_size(DeltaSize::Normal);
+                .set_delta_size(ClumsyDeltaSize::Normal);
             // rgbm_gui_c.delta_size.set(DeltaSize::Normal);
             glib::Propagation::Proceed
             // Inhibit(false)

@@ -1,12 +1,49 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::{
-    ColourAttributeDisplayIfce, ColourManipulator, DECR_LABEL, DeltaSize, INCR_LABEL,
-};
 use eframe::egui;
 
-use crate::ShowColourMath;
+pub(crate) use colour_math::RGB;
+use colour_math_beigui::{
+    CLUMS_INCR_LABEL, CLUMSY_DECR_LABEL, ColourAttributeDisplayIfce,
+    colour_manipulator::{AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize},
+};
+
 use crate::drawer::Drawer;
+use crate::{ColourMathInto, ShowColourMath};
+
+impl<A: ColourAttributeDisplayIfce> ShowColourMath for AttributeModifier<A>
+where
+    Self: AttributeModifierIfce<A>,
+{
+    type Output = Option<RGB<u8>>;
+
+    fn show(&mut self, ui: &mut egui::Ui) -> Self::Output {
+        let mut new_rgb = None;
+        let btn_size: egui::Vec2 = self.button_size().cm_into();
+
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = f32::from(self.button_spacing());
+            if ui
+                .add_sized(btn_size, egui::Button::new(CLUMSY_DECR_LABEL))
+                .clicked()
+            {
+                new_rgb = self.decr();
+            }
+            let (_, painter) = ui.allocate_painter(self.bar_size().cm_into(), egui::Sense::empty());
+            let drawer = Drawer::new(painter, None);
+
+            self.cad().draw_all(&drawer);
+            if ui
+                .add_sized(btn_size, egui::Button::new(CLUMS_INCR_LABEL))
+                .clicked()
+            {
+                new_rgb = self.incr();
+            }
+        });
+
+        new_rgb
+    }
+}
 
 impl ShowColourMath for ColourManipulator {
     type Output = bool;
@@ -25,79 +62,17 @@ impl ShowColourMath for ColourManipulator {
         });
         self.set_delta_size(delta);
 
-        let btn_w = f32::from(self.button_width);
-        let bar_w = f32::from(self.bar_width());
-        let bar_h = f32::from(self.bar_height);
-        let spacing = f32::from(self.spacing);
-        let btn_size = egui::vec2(btn_w, bar_h);
-        let bar_size = egui::vec2(bar_w, bar_h);
+        ui.spacing_mut().item_spacing.y = 3.0;
 
-        ui.spacing_mut().item_spacing = egui::vec2(spacing, 3.0);
+        let h_rgb = self.hue_modifier.show(ui);
+        let v_rgb = self.value_modifier.show(ui);
+        let c_rgb = self.chroma_modifier.show(ui);
 
-        // 1. Hue Row: [ <- ] [ Hue Bar ] [ -> ]
-        ui.horizontal(|ui| {
-            if ui
-                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
-                .on_hover_text("Rotate hue anti-clockwise")
-                .clicked()
-            {
-                changed |= self.rotate_anti_clockwise();
-            }
-            let (rect, _resp) = ui.allocate_exact_size(bar_size, egui::Sense::hover());
-            let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
-            self.hue_cad.draw_all(&drawer);
-            if ui
-                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
-                .on_hover_text("Rotate hue clockwise")
-                .clicked()
-            {
-                changed |= self.rotate_clockwise();
-            }
-        });
+        if let Some(rgb) = h_rgb.or(v_rgb).or(c_rgb) {
+            self.set_colour(&rgb);
+            changed = true;
+        }
 
-        // 2. Value Row: [ <- ] [ Value Bar ] [ -> ]
-        ui.horizontal(|ui| {
-            if ui
-                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
-                .on_hover_text("Decrease value (darker)")
-                .clicked()
-            {
-                changed |= self.decr_value();
-            }
-            let (rect, _resp) = ui.allocate_exact_size(bar_size, egui::Sense::hover());
-            let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
-            self.value_cad.draw_all(&drawer);
-            if ui
-                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
-                .on_hover_text("Increase value (lighter)")
-                .clicked()
-            {
-                changed |= self.incr_value();
-            }
-        });
-
-        // 3. Chroma Row: [ <- ] [ Chroma Bar ] [ -> ]
-        ui.horizontal(|ui| {
-            if ui
-                .add_sized(btn_size, egui::Button::new(DECR_LABEL))
-                .on_hover_text("Decrease chroma (less saturated)")
-                .clicked()
-            {
-                changed |= self.decr_chroma();
-            }
-            let (rect, _resp) = ui.allocate_exact_size(bar_size, egui::Sense::hover());
-            let drawer = Drawer::new(ui.painter().with_clip_rect(rect), None);
-            self.chroma_cad.draw_all(&drawer);
-            if ui
-                .add_sized(btn_size, egui::Button::new(INCR_LABEL))
-                .on_hover_text("Increase chroma (more saturated)")
-                .clicked()
-            {
-                changed |= self.incr_chroma();
-            }
-        });
-
-        // 4. Coloured Block Display
         self.colour_display.show(ui);
         if self.colour_display.has_samples() {
             ui.horizontal(|ui| {

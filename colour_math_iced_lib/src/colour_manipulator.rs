@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::RGB;
-use colour_math_beigui::new_colour_manipulator::{
+use colour_math_beigui::colour_manipulator::{
     AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize,
 };
-use colour_math_beigui::{ColourAttributeDisplayIfce, DECR_LABEL, INCR_LABEL};
+use colour_math_beigui::{CLUMS_INCR_LABEL, CLUMSY_DECR_LABEL, ColourAttributeDisplayIfce};
 use iced::alignment::Horizontal;
 use iced::keyboard;
 use iced::mouse;
@@ -118,7 +118,7 @@ where
     row![
         step_btn(
             // left_id,
-            DECR_LABEL,
+            CLUMSY_DECR_LABEL,
             left_tip,
             btn_w,
             btn_h,
@@ -127,7 +127,7 @@ where
         bar,
         step_btn(
             // right_id,
-            INCR_LABEL,
+            CLUMS_INCR_LABEL,
             right_tip,
             btn_w,
             btn_h,

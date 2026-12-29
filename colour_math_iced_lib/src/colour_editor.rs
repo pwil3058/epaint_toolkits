@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math_beigui::new_colour_editor::ColourEditor;
+use colour_math_beigui::ColourEditor;
 use iced::widget::{button, checkbox, column, row, space, text};
 use iced::{Alignment, Element, Length, Padding};
 
