@@ -17,10 +17,15 @@ use epaint::new_paint::RangePaint;
 use epaint::new_paint_range::{PaintRange, RangePaintFinder};
 use epaint::paint_medium::PaintMedium;
 
-use crate::{ContextMenu, PaintHueWheel, PaintRangeTable};
+use crate::{ButtonBar, ButtonItem, ContextMenu, PaintHueWheel, PaintRangeTable};
 
 const FILES_RECOLLECTION_KEY: &str = "epaint.manager.paints.files";
 const LAST_FILE_RECOLLECTION_KEY: &str = "epaint.manager.paints.last_file";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RangeToolbarOp {
+    LoadRange,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RangeItemOp {
@@ -198,6 +203,7 @@ pub struct PaintRangeManager<M: PaintMedium> {
     pub active_tab: usize,
     pub target_colour: Option<HCV>,
     pub has_target: bool,
+    pub toolbar: ButtonBar<RangeToolbarOp>,
     table_width: Option<UFDRNum>,
     table_attr_types: Option<Vec<ColourAttributeType>>,
     wheel_attr_types: Option<Vec<ScalarAttributeType>>,
@@ -370,6 +376,12 @@ where
             None => RangeManagerAction::None,
         }
     }
+
+    pub fn apply_toolbar_op(&self, op: RangeToolbarOp) -> RangeManagerAction<M> {
+        match op {
+            RangeToolbarOp::LoadRange => RangeManagerAction::LoadRangeRequested,
+        }
+    }
 }
 
 impl<M: PaintMedium> RangePaintFinder<M> for PaintRangeManager<M>
@@ -440,6 +452,14 @@ where
     }
 
     pub fn build(&self) -> PaintRangeManager<M> {
+        let toolbar = ButtonBar::new().icon_size(18).item(
+            ButtonItem::builder(RangeToolbarOp::LoadRange)
+                .label("Load Paint Range...")
+                .icon_name("series_paint_load")
+                .tooltip("Load a paint range file")
+                .build(),
+        );
+
         let mut manager = PaintRangeManager {
             pages: Vec::new(),
             active_tab: 0,
@@ -449,6 +469,7 @@ where
             table_attr_types: self.table_attr_types.clone(),
             wheel_attr_types: self.wheel_attr_types.clone(),
             status_message: String::new(),
+            toolbar,
         };
         manager.restore_saved_paths();
         manager

@@ -30,7 +30,7 @@ pub struct ButtonItemBuilder<A> {
     enabled: bool,
 }
 
-impl<A> ButtonItemBuilder<A> {
+impl<A: Clone> ButtonItemBuilder<A> {
     pub fn label(&mut self, label: &'static str) -> &mut Self {
         self.label = Some(label);
         self
@@ -51,12 +51,12 @@ impl<A> ButtonItemBuilder<A> {
         self
     }
 
-    pub fn build(self) -> ButtonItem<A> {
+    pub fn build(&self) -> ButtonItem<A> {
         ButtonItem {
             label: self.label,
             icon_name: self.icon_name,
             tooltip: self.tooltip,
-            action: self.action,
+            action: self.action.clone(),
             enabled: self.enabled,
         }
     }

@@ -4,12 +4,13 @@ use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{
     PaintRangeManager, PaintTableAction, PaintWheelAction, RangeItemOp, RangeManagerAction,
+    RangeToolbarOp,
 };
-use iced::widget::{button, column, container, image, row, rule, text};
+use iced::widget::{button, column, container, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::icons::get_icon;
+use crate::button_bar::view_button_bar;
 use crate::paint_hue_wheel::{
     PaintHueWheelMessage, PaintHueWheelUiState, update_paint_hue_wheel, view_paint_hue_wheel,
 };
@@ -19,7 +20,7 @@ use crate::paint_range_table::{
 
 #[derive(Debug, Clone)]
 pub enum RangeManagerMessage {
-    LoadClicked,
+    Toolbar(RangeToolbarOp),
     SelectTab(usize),
     CloseTab(usize),
     Table(PaintTableMessage<RangeItemOp>),
@@ -40,29 +41,9 @@ where
     M: PaintMedium + 'a,
     PaintRange<M>: Serialize + DeserializeOwned,
 {
-    let icon_name = "series_paint_load";
-
-    let load_content: Element<'a, RangeManagerMessage> = if let Some(handle) = get_icon(icon_name) {
-        row![
-            image(handle)
-                .width(Length::Fixed(18.0))
-                .height(Length::Fixed(18.0)),
-            text("Load Paint Range...").size(12),
-        ]
-        .spacing(4)
-        .align_y(Alignment::Center)
-        .into()
-    } else {
-        text("Load Paint Range...").size(12).into()
-    };
-
-    let mut top_bar = row![
-        button(load_content)
-            .padding(Padding::new(3.0).left(8.0).right(8.0))
-            .on_press(RangeManagerMessage::LoadClicked),
-    ]
-    .spacing(6)
-    .align_y(Alignment::Center);
+    let mut top_bar = row![view_button_bar(&manager.toolbar).map(RangeManagerMessage::Toolbar)]
+        .spacing(6)
+        .align_y(Alignment::Center);
 
     if !manager.status_message.is_empty() {
         top_bar = top_bar.push(text(manager.status_message.as_str()).size(12));
@@ -149,7 +130,7 @@ where
     PaintRange<M>: Serialize + DeserializeOwned,
 {
     match msg {
-        RangeManagerMessage::LoadClicked => RangeManagerAction::LoadRangeRequested,
+        RangeManagerMessage::Toolbar(op) => manager.apply_toolbar_op(*op),
         RangeManagerMessage::SelectTab(idx) => {
             ui_state.table_popup.target_key = None;
             ui_state.wheel_popup.menu_target_key = None;

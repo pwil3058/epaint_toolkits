@@ -8,7 +8,7 @@ use epaint_beigui::{
 };
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{IconSet, ShowEpaint};
+use crate::ShowEpaint;
 
 impl<M: PaintMedium> ShowEpaint for PaintRangeManager<M>
 where
@@ -20,12 +20,15 @@ where
         let mut action = RangeManagerAction::None;
 
         ui.horizontal(|ui| {
-            let icons = IconSet::from_ctx(ui.ctx());
-            if icons
-                .button(ui, "Load a paint range file", "series_paint_load", 20.0)
-                .clicked()
-            {
-                action = RangeManagerAction::LoadRangeRequested;
+            // let icons = IconSet::from_ctx(ui.ctx());
+            // if icons
+            // .button(ui, "Load a paint range file", "series_paint_load", 20.0)
+            // .clicked()
+            // {
+            // action = RangeManagerAction::LoadRangeRequested;
+            // }
+            if let Some(op) = self.toolbar.show(ui) {
+                action = self.apply_toolbar_op(op);
             }
             if !self.status_message.is_empty() {
                 ui.separator();
