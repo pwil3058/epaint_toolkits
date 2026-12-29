@@ -135,22 +135,22 @@ pub enum TextPosn {
 pub trait Canvas {
     fn size(&self) -> Size;
 
-    fn set_background_colour(&self, colour: &impl Colour);
+    fn set_background_colour(&mut self, colour: &impl Colour);
 }
 
 pub trait DrawLines: Canvas {
-    fn set_line_colour(&self, colour: &impl Colour);
-    fn set_line_width(&self, width: UFDRNum);
+    fn set_line_colour(&mut self, colour: &impl Colour);
+    fn set_line_width(&mut self, width: UFDRNum);
     fn draw_line(&self, line: &[Point]);
 }
 
 pub trait DrawPolygon: Canvas {
-    fn set_fill_colour(&self, colour: &impl Colour);
+    fn set_fill_colour(&mut self, colour: &impl Colour);
     fn draw_polygon(&self, polygon: &[Point], fill: bool);
 }
 
 pub trait DrawText: Canvas {
-    fn set_text_colour(&self, colour: &impl Colour);
+    fn set_text_colour(&mut self, colour: &impl Colour);
     fn draw_text(&self, text: &str, posn: TextPosn, font_size: UFDRNum);
 }
 
