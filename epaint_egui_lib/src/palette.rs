@@ -3,10 +3,10 @@
 use eframe::egui;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
+use epaint_beigui::MixtureMakerAction;
 use epaint_beigui::{Palette, RangeManagerAction};
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::mixture_maker::MixtureMakerAction;
 use crate::{IconSet, ShowEpaint};
 
 impl<M: PaintMedium> ShowEpaint for Palette<M>

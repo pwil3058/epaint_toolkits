@@ -164,6 +164,12 @@ impl<M: PaintMedium> MixingSession<M> {
         }
     }
 
+    pub fn remove_mixture(&mut self, id: &str) -> Option<Mixture<M>> {
+        debug_assert!(self.is_sorted_unique());
+        let index = self.mixtures.binary_search_by_key(&id, |m| m.id()).ok()?;
+        Some(self.mixtures.remove(index))
+    }
+
     pub fn mixture(&self, id: &str) -> Option<&Mixture<M>> {
         debug_assert!(self.is_sorted_unique());
         let index = self.mixtures.binary_search_by_key(&id, |p| p.id()).ok()?;

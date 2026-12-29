@@ -2,7 +2,7 @@
 
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
-use epaint_beigui::{Palette, RangeManagerAction};
+use epaint_beigui::{MixtureMakerAction, Palette, RangeManagerAction};
 use iced::widget::{button, column, container, image, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
 use serde::{Serialize, de::DeserializeOwned};
@@ -13,8 +13,7 @@ use crate::mixture_hue_wheel::{
     view_mixture_hue_wheel,
 };
 use crate::mixture_maker::{
-    MixtureMakerAction, MixtureMakerMessage, MixtureMakerUiState, update_mixture_maker,
-    view_mixture_maker,
+    MixtureMakerMessage, MixtureMakerUiState, update_mixture_maker, view_mixture_maker,
 };
 use crate::range_manager::{RangeManagerMessage, RangeManagerUiState, update_range_manager};
 

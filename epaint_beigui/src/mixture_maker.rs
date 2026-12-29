@@ -7,7 +7,57 @@ use colour_math_beigui::{ColourAttributeType, ColourAttributesDisplay, ColouredB
 
 use epaint::{PaintMedium, new_mixtures::Mixture, new_paint::RangePaint};
 
-use crate::{MixComponents, TextEntry};
+use crate::{ButtonBar, ButtonItem, MixComponents, TextEntry};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MixtureMakerOp {
+    SetTargetFromSamples,
+    ClearTarget,
+    TakeSample,
+    ZeroParts,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MixtureMakerAction<M: PaintMedium> {
+    None,
+    TargetChanged(Option<RGB<u8>>),
+    PaintRemoved(RangePaint<M>),
+}
+
+impl<M: PaintMedium> MixtureMaker<M> {
+    pub fn apply_op(&mut self, op: MixtureMakerOp) -> MixtureMakerAction<M> {
+        let action = match op {
+            MixtureMakerOp::SetTargetFromSamples => {
+                if let Some(avg) = self.mixed_colour_display.average_sample_rgb() {
+                    self.target_rgb = Some(avg);
+                    self.mixed_colour_display.set_target_colour(Some(&avg));
+                    self.attributes_display.set_target_colour(Some(&avg));
+                    MixtureMakerAction::TargetChanged(Some(avg))
+                } else {
+                    MixtureMakerAction::None
+                }
+            }
+            MixtureMakerOp::ClearTarget => {
+                self.target_rgb = None;
+                self.mixed_colour_display
+                    .set_target_colour(Option::<&RGB<u8>>::None);
+                self.attributes_display
+                    .set_target_colour(Option::<&RGB<u8>>::None);
+                MixtureMakerAction::TargetChanged(None)
+            }
+            MixtureMakerOp::TakeSample => {
+                self.mixed_colour_display.screen_sampler.start_selection();
+                MixtureMakerAction::None
+            }
+            MixtureMakerOp::ZeroParts => {
+                self.mix_components.zero_all_parts();
+                self.update_colour();
+                MixtureMakerAction::None
+            }
+        };
+        self.sync_button_states();
+        action
+    }
+}
 
 #[derive(Debug)]
 pub struct MixtureMaker<M: PaintMedium> {
@@ -19,6 +69,8 @@ pub struct MixtureMaker<M: PaintMedium> {
     pub mixed_colour_display: ColouredBlock,
     pub mix_components: MixComponents<M>,
     pub target_rgb: Option<RGB<u8>>,
+    pub action_buttons: ButtonBar<MixtureMakerOp>,
+    pub zero_parts_button: ButtonBar<MixtureMakerOp>,
 }
 
 impl<M: PaintMedium> MixtureMaker<M> {
@@ -64,6 +116,19 @@ impl<M: PaintMedium> MixtureMaker<M> {
         self.attributes_display.set_colour(Some(&colour));
         self.mixed_colour_display.set_colour(&colour);
     }
+
+    pub fn sync_button_states(&mut self) {
+        self.action_buttons.set_enabled(
+            &MixtureMakerOp::SetTargetFromSamples,
+            self.mixed_colour_display.has_samples(),
+        );
+        self.action_buttons
+            .set_enabled(&MixtureMakerOp::ClearTarget, self.target_rgb.is_some());
+        self.zero_parts_button.set_enabled(
+            &MixtureMakerOp::ZeroParts,
+            !self.mix_components.mix_components.is_empty(),
+        );
+    }
 }
 
 #[derive(Debug, Default)]
@@ -103,6 +168,34 @@ impl<M: PaintMedium> MixtureMakerBuilder<M> {
 
         let current_mix_id = format!("Mix:{:03}", 1);
 
+        let mut action_buttons = ButtonBar::new();
+        action_buttons
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::SetTargetFromSamples)
+                    .label("Set Target from Samples")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::ClearTarget)
+                    .label("Clear Target")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::TakeSample)
+                    .label("Take Sample")
+                    .build(),
+            );
+
+        let mut zero_parts_button = ButtonBar::new();
+        zero_parts_button.add_item(
+            ButtonItem::builder(MixtureMakerOp::ZeroParts)
+                .label("Zero Parts")
+                .enabled(false)
+                .build(),
+        );
+
         MixtureMaker::<M> {
             next_mix_num: 2,
             current_mix_id,
@@ -112,6 +205,8 @@ impl<M: PaintMedium> MixtureMakerBuilder<M> {
             mixed_colour_display,
             mix_components: MixComponents::default(),
             target_rgb: None,
+            action_buttons,
+            zero_parts_button,
         }
     }
 }

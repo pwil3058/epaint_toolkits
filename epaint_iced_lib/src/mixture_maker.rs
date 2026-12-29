@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::RGB;
 use colour_math_iced_lib::{
     ColouredBlockMessage, ColouredBlockUiState, update_coloured_block, view_colour_attributes,
     view_coloured_block,
 };
-use epaint::{PaintMedium, new_paint::RangePaint};
-use epaint_beigui::MixtureMaker;
-use iced::widget::{button, column, row, rule, scrollable, text};
-use iced::{Alignment, Element, Length, Padding};
+use epaint::PaintMedium;
+use epaint_beigui::{MixtureMaker, MixtureMakerAction, MixtureMakerOp};
+use iced::widget::{column, row, rule, scrollable, text};
+use iced::{Alignment, Element, Length};
 
+use crate::button_bar::view_button_bar;
 use crate::mix_components::{
     MixComponentsAction, MixComponentsMessage, update_mix_components, view_mix_components,
 };
@@ -20,23 +20,13 @@ pub enum MixtureMakerMessage {
     NameChanged(String),
     NotesChanged(String),
     Block(ColouredBlockMessage),
-    SetTargetFromSamples,
-    ClearTarget,
-    TakeSample,
-    ZeroParts,
+    Op(MixtureMakerOp),
     Components(MixComponentsMessage),
 }
 
 #[derive(Debug, Default, Clone)]
 pub struct MixtureMakerUiState {
     pub block_ui: ColouredBlockUiState,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum MixtureMakerAction<M: PaintMedium> {
-    None,
-    TargetChanged(Option<RGB<u8>>),
-    PaintRemoved(RangePaint<M>),
 }
 
 pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
@@ -47,32 +37,12 @@ pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
         .max(f32::from(maker.name_entry.min_width))
         .max(340.0);
 
-    let mut set_target_btn = button(text("Set Target from Samples").size(12))
-        .padding(Padding::new(3.0).left(8.0).right(8.0));
-    if maker.mixed_colour_display.has_samples() {
-        set_target_btn = set_target_btn.on_press(MixtureMakerMessage::SetTargetFromSamples);
-    }
-
-    let mut clear_target_btn =
-        button(text("Clear Target").size(12)).padding(Padding::new(3.0).left(8.0).right(8.0));
-    if maker.target_rgb.is_some() {
-        clear_target_btn = clear_target_btn.on_press(MixtureMakerMessage::ClearTarget);
-    }
-
-    let take_sample_btn = button(text("Take Sample").size(12))
-        .padding(Padding::new(3.0).left(8.0).right(8.0))
-        .on_press(MixtureMakerMessage::TakeSample);
-
-    let mut parts_header = row![text("Palette Paints:").size(12)]
-        .spacing(6)
-        .align_y(Alignment::Center);
-    if !maker.mix_components.mix_components.is_empty() {
-        parts_header = parts_header.push(
-            button(text("Zero Parts").size(11))
-                .padding([2, 6])
-                .on_press(MixtureMakerMessage::ZeroParts),
-        );
-    }
+    let parts_header = row![
+        text("Palette Paints:").size(12),
+        view_button_bar(&maker.zero_parts_button).map(MixtureMakerMessage::Op),
+    ]
+    .spacing(6)
+    .align_y(Alignment::Center);
 
     scrollable(
         column![
@@ -87,9 +57,7 @@ pub fn view_mixture_maker<'a, M: PaintMedium + 'a>(
             view_colour_attributes(&maker.attributes_display),
             view_coloured_block(&maker.mixed_colour_display, &ui_state.block_ui)
                 .map(MixtureMakerMessage::Block),
-            row![set_target_btn, clear_target_btn, take_sample_btn]
-                .spacing(6)
-                .align_y(Alignment::Center),
+            view_button_bar(&maker.action_buttons).map(MixtureMakerMessage::Op),
             rule::horizontal(1),
             parts_header,
             view_mix_components(&maker.mix_components, width).map(MixtureMakerMessage::Components),
@@ -122,39 +90,12 @@ pub fn update_mixture_maker<M: PaintMedium>(
                 &mut ui_state.block_ui,
                 b_msg,
             );
+            maker.sync_button_states();
             MixtureMakerAction::None
         }
-        MixtureMakerMessage::SetTargetFromSamples => {
-            if let Some(avg) = maker.mixed_colour_display.average_sample_rgb() {
-                maker.target_rgb = Some(avg);
-                maker.mixed_colour_display.set_target_colour(Some(&avg));
-                maker.attributes_display.set_target_colour(Some(&avg));
-                MixtureMakerAction::TargetChanged(Some(avg))
-            } else {
-                MixtureMakerAction::None
-            }
-        }
-        MixtureMakerMessage::ClearTarget => {
-            maker.target_rgb = None;
-            maker
-                .mixed_colour_display
-                .set_target_colour(Option::<&RGB<u8>>::None);
-            maker
-                .attributes_display
-                .set_target_colour(Option::<&RGB<u8>>::None);
-            MixtureMakerAction::TargetChanged(None)
-        }
-        MixtureMakerMessage::TakeSample => {
-            maker.mixed_colour_display.screen_sampler.start_selection();
-            MixtureMakerAction::None
-        }
-        MixtureMakerMessage::ZeroParts => {
-            maker.mix_components.zero_all_parts();
-            maker.update_colour();
-            MixtureMakerAction::None
-        }
+        MixtureMakerMessage::Op(op) => maker.apply_op(*op),
         MixtureMakerMessage::Components(c_msg) => {
-            match update_mix_components(&mut maker.mix_components, c_msg) {
+            let act = match update_mix_components(&mut maker.mix_components, c_msg) {
                 MixComponentsAction::Changed => {
                     maker.update_colour();
                     MixtureMakerAction::None
@@ -164,7 +105,9 @@ pub fn update_mixture_maker<M: PaintMedium>(
                     MixtureMakerAction::PaintRemoved(rp)
                 }
                 MixComponentsAction::None => MixtureMakerAction::None,
-            }
+            };
+            maker.sync_button_states();
+            act
         }
     }
 }

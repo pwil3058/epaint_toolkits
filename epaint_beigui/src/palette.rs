@@ -34,6 +34,7 @@ where
     pub fn add_paint(&mut self, range_paint: &RangePaint<M>) {
         self.mixture_maker.add_paint(range_paint);
         self.hue_wheel.wheel.add_item(range_paint.coloured_shape());
+        self.mixture_maker.sync_button_states();
     }
 
     pub fn remove_paint(&mut self, key: &str) {
@@ -46,6 +47,7 @@ where
             self.mixture_maker.update_colour();
         }
         self.hue_wheel.wheel.remove_item(key);
+        self.mixture_maker.sync_button_states();
     }
 
     pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
@@ -59,6 +61,7 @@ where
             .set_target_colour(rgb.as_ref());
         self.range_manager.set_target_colour(rgb.as_ref());
         self.hue_wheel.set_target_colour(rgb.as_ref());
+        self.mixture_maker.sync_button_states();
     }
 }
 

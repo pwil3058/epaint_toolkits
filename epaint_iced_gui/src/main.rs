@@ -383,7 +383,9 @@ impl GuiRunner {
             AppMessage::Palette(p_msg) => {
                 let is_take_sample = matches!(
                     p_msg,
-                    PaletteMessage::Maker(MixtureMakerMessage::TakeSample)
+                    PaletteMessage::Maker(MixtureMakerMessage::Op(
+                        epaint_beigui::MixtureMakerOp::TakeSample
+                    ))
                 );
                 let act = update_palette(&mut self.palette, &mut self.palette_ui, &p_msg);
                 if self.palette.manager_open && self.manager_window.is_none() {
