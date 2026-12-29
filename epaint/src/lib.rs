@@ -13,7 +13,9 @@ pub use crate::{
     legacy_paint::{LegacyPaint, LegacyRangePaint},
     legacy_paint_range::{LegacyPaintRange, LegacyRangePaintFinder},
     mixtures::*,
+    paint::*,
     paint_medium::*,
+    paint_range::*,
     properties::{
         Finish, Fluorescence, Granulation, Lightfastness, Luminescence, Metallicness, Opacity,
         Permanence, Properties, PropertiesMixer, Property, PropertyIfce, PropertyType,
@@ -25,9 +27,9 @@ pub mod legacy_mixtures;
 pub mod legacy_paint;
 pub mod legacy_paint_range;
 pub mod mixtures;
-pub mod new_paint_range;
 pub mod paint;
 pub mod paint_medium;
+pub mod paint_range;
 pub mod properties;
 
 pub trait TooltipText {

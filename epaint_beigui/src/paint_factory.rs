@@ -12,8 +12,8 @@ use colour_math_beigui::ColourAttributeType;
 
 use epaint::PaintRangeId;
 use epaint::paint::Paint;
-use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
+use epaint::paint_range::PaintRange;
 
 use crate::{
     ButtonBar, ButtonItem, ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint,

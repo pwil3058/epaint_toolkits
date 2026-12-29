@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use eframe::egui;
-use epaint::new_paint_range::PaintRange;
+use epaint::paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::MixtureMakerAction;
 use epaint_beigui::{Palette, RangeManagerAction};

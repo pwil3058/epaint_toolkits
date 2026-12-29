@@ -3,7 +3,7 @@
 use eframe::egui;
 use serde::{Serialize, de::DeserializeOwned};
 
-use epaint::new_paint_range::PaintRange;
+use epaint::paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{FactoryAction, FactoryTab, PaintFactory, PaintTableAction, PendingConfirm};
 

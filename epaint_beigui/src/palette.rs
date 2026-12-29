@@ -9,8 +9,8 @@ use colour_math::{Colour, ScalarAttributeType};
 use colour_math_beigui::{ColourAttributeType, MakeColouredShape};
 
 use epaint::paint::RangePaint;
-use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
+use epaint::paint_range::PaintRange;
 
 use crate::{MixtureHueWheel, MixtureMaker, PaintRangeManager};
 

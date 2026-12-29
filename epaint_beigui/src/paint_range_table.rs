@@ -7,8 +7,8 @@ use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum}
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::paint::Paint;
-use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
+use epaint::paint_range::PaintRange;
 
 use crate::menu::*;
 

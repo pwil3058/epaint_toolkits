@@ -305,9 +305,9 @@ mod test {
     use colour_math::{HueConstants, RGB};
 
     use crate::mixtures::{MixingSession, MixtureBuilder};
-    use crate::new_paint_range::PaintRange;
     use crate::paint::Paint;
     use crate::paint_medium::{AllPropertiesMedium, PaintMedium};
+    use crate::paint_range::PaintRange;
     use crate::properties::{Property, PropertyType};
 
     #[test]
