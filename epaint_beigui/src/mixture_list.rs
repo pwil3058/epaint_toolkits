@@ -13,7 +13,7 @@ use epaint::paint_medium::PaintMedium;
 use crate::menu::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SortColumn {
+pub enum MixtureSortColumn {
     Id,
     Name,
     Attribute(ColourAttributeType),
@@ -35,7 +35,7 @@ pub struct MixtureList<M: PaintMedium, A: Clone> {
     pub mixtures: Vec<Mixture<M>>,
     pub attr_types: Vec<ColourAttributeType>,
     pub selected_key: Option<String>,
-    pub sort_column: SortColumn,
+    pub sort_column: MixtureSortColumn,
     pub sort_ascending: bool,
     pub context_menu: ContextMenu<A>,
     pub targeted_colour: Option<RGB<u8>>,
@@ -47,7 +47,7 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
         MixtureListBuilder::default()
     }
 
-    pub fn toggle_sort(&mut self, column: SortColumn) {
+    pub fn toggle_sort(&mut self, column: MixtureSortColumn) {
         if self.sort_column == column {
             self.sort_ascending = !self.sort_ascending;
         } else {
@@ -71,16 +71,16 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
 
     fn compare_mixtures(&self, a: &Mixture<M>, b: &Mixture<M>) -> Ordering {
         match self.sort_column {
-            SortColumn::Id => a.id.cmp(&b.id),
-            SortColumn::Name => a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)),
-            SortColumn::Attribute(attr_type) => {
+            MixtureSortColumn::Id => a.id.cmp(&b.id),
+            MixtureSortColumn::Name => a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)),
+            MixtureSortColumn::Attribute(attr_type) => {
                 Self::compare_attr(a, b, attr_type).then_with(|| a.id.cmp(&b.id))
             }
-            SortColumn::Property(idx) => a
+            MixtureSortColumn::Property(idx) => a
                 .medium
                 .cmp_property(&b.medium, idx)
                 .then_with(|| a.id.cmp(&b.id)),
-            SortColumn::Notes => a.notes.cmp(&b.notes).then_with(|| a.id.cmp(&b.id)),
+            MixtureSortColumn::Notes => a.notes.cmp(&b.notes).then_with(|| a.id.cmp(&b.id)),
         }
     }
 
@@ -189,15 +189,15 @@ impl<M: PaintMedium, A> MixtureListBuilder<M, A> {
         self
     }
 
-    pub fn build(&self, paint_range: &[Mixture<M>]) -> MixtureList<M, A>
+    pub fn build(&self) -> MixtureList<M, A>
     where
         A: Clone,
     {
         MixtureList {
-            mixtures: paint_range.to_vec(),
+            mixtures: Vec::new(),
             min_width: self.min_width,
             attr_types: self.attr_types.clone(),
-            sort_column: SortColumn::Id,
+            sort_column: MixtureSortColumn::Id,
             sort_ascending: true,
             selected_key: None,
             context_menu: self.context_menu.clone(),
