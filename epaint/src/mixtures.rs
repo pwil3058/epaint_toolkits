@@ -13,7 +13,7 @@ use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 
 use colour_math_derive::Colour;
 
-use crate::new_paint::RangePaint;
+use crate::paint::RangePaint;
 use crate::properties::Property;
 use crate::{LabelText, MediumMixer, PaintMedium, TooltipText};
 
@@ -305,8 +305,8 @@ mod test {
     use colour_math::{HueConstants, RGB};
 
     use crate::mixtures::{MixingSession, MixtureBuilder};
-    use crate::new_paint::Paint;
     use crate::new_paint_range::PaintRange;
+    use crate::paint::Paint;
     use crate::paint_medium::{AllPropertiesMedium, PaintMedium};
     use crate::properties::{Property, PropertyType};
 

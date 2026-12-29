@@ -4,7 +4,7 @@ use colour_math::ScalarAttributeType;
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math_beigui::{HueWheel, MakeColouredShape};
 
-use epaint::new_paint::Paint;
+use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
 use crate::ContextMenu;

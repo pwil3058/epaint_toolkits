@@ -29,7 +29,7 @@ use gtk3_ext::gtkx::notebook::TabRemoveLabelBuilder;
 
 use epaint::{
     PaintRangeId,
-    paint::RangePaint,
+    legacy_paint::LegacyRangePaint,
     properties::PropertyTypes,
     range::{PaintRange, RangePaintFinder},
 };
@@ -44,7 +44,7 @@ pub mod display;
 
 use crate::range::display::*;
 
-type PaintActionCallback = Box<dyn Fn(RangePaint)>;
+type PaintActionCallback = Box<dyn Fn(LegacyRangePaint)>;
 
 #[derive(PWO, Wrapper)]
 struct RangePage {
@@ -174,7 +174,7 @@ impl RangePage {
         self.list_view.update_popup_condns(changed_condns);
     }
 
-    fn connect_popup_menu_item<F: Fn(RangePaint) + 'static>(&self, name: &str, callback: F) {
+    fn connect_popup_menu_item<F: Fn(LegacyRangePaint) + 'static>(&self, name: &str, callback: F) {
         self.callbacks
             .borrow_mut()
             .get_mut(name)
@@ -278,7 +278,7 @@ impl RangeBinder {
         }
     }
 
-    fn connect_popup_menu_item<F: Fn(RangePaint) + 'static>(&self, name: &str, callback: F) {
+    fn connect_popup_menu_item<F: Fn(LegacyRangePaint) + 'static>(&self, name: &str, callback: F) {
         self.callbacks
             .borrow_mut()
             .get_mut(name)
@@ -286,7 +286,7 @@ impl RangeBinder {
             .push(Box::new(callback));
     }
 
-    fn invoke_named_callback(&self, item: &str, colln_paint: RangePaint) {
+    fn invoke_named_callback(&self, item: &str, colln_paint: LegacyRangePaint) {
         for callback in self
             .callbacks
             .borrow()
@@ -436,7 +436,7 @@ impl RangePaintFinder for RangeBinder {
         &self,
         paint_key: &str,
         series_id: Option<&PaintRangeId>,
-    ) -> epaint::Result<RangePaint> {
+    ) -> epaint::Result<LegacyRangePaint> {
         if let Some(series_id) = series_id {
             let series_id_c = series_id.clone();
             let bsr = self
@@ -490,17 +490,17 @@ impl PaintRangeManager {
         Ok(())
     }
 
-    fn display_paint_information(&self, range_paint: &RangePaint) {
+    fn display_paint_information(&self, range_paint: &LegacyRangePaint) {
         self.display_dialog_manager.display_paint(range_paint);
     }
 
-    fn inform_add_paint(&self, range_paint: &RangePaint) {
+    fn inform_add_paint(&self, range_paint: &LegacyRangePaint) {
         for callback in self.add_paint_callbacks.borrow().iter() {
             callback(range_paint.clone());
         }
     }
 
-    pub fn connect_add_paint<F: Fn(RangePaint) + 'static>(&self, callback: F) {
+    pub fn connect_add_paint<F: Fn(LegacyRangePaint) + 'static>(&self, callback: F) {
         self.add_paint_callbacks
             .borrow_mut()
             .push(Box::new(callback));
@@ -522,7 +522,7 @@ impl RangePaintFinder for PaintRangeManager {
         &self,
         paint_key: &str,
         series_id: Option<&PaintRangeId>,
-    ) -> epaint::Result<RangePaint> {
+    ) -> epaint::Result<LegacyRangePaint> {
         self.binder.find_range_paint(paint_key, series_id)
     }
 }
@@ -660,17 +660,17 @@ impl PaintStandardsManager {
         Ok(())
     }
 
-    fn display_paint_information(&self, range_paint: &RangePaint) {
+    fn display_paint_information(&self, range_paint: &LegacyRangePaint) {
         self.display_dialog_manager.display_paint(range_paint);
     }
 
-    fn inform_set_as_target(&self, range_paint: &RangePaint) {
+    fn inform_set_as_target(&self, range_paint: &LegacyRangePaint) {
         for callback in self.set_as_target_callbacks.borrow().iter() {
             callback(range_paint.clone());
         }
     }
 
-    pub fn connect_set_as_target<F: Fn(RangePaint) + 'static>(&self, callback: F) {
+    pub fn connect_set_as_target<F: Fn(LegacyRangePaint) + 'static>(&self, callback: F) {
         self.set_as_target_callbacks
             .borrow_mut()
             .push(Box::new(callback));
@@ -686,7 +686,7 @@ impl RangePaintFinder for PaintStandardsManager {
         &self,
         paint_key: &str,
         series_id: Option<&PaintRangeId>,
-    ) -> epaint::Result<RangePaint> {
+    ) -> epaint::Result<LegacyRangePaint> {
         self.binder.find_range_paint(paint_key, series_id)
     }
 }

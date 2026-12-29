@@ -2,7 +2,7 @@
 
 use colour_math::{ColourAttributes, IntoRGB};
 use colour_math_iced_lib::ColourMathInto;
-use epaint::{PaintMedium, TooltipText, new_paint::RangePaint};
+use epaint::{PaintMedium, TooltipText, paint::RangePaint};
 use epaint_beigui::{MixComponent, MixComponents};
 use iced::mouse;
 use iced::widget::{button, column, container, mouse_area, row, text, tooltip};

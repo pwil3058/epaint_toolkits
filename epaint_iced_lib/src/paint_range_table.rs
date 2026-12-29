@@ -4,7 +4,7 @@ use colour_math::fixed_denominator_rational_numbers::*;
 use colour_math::{ColourAttributes, IntoRGB, Prop, RGB, ScalarAttributeType};
 use colour_math_beigui::ColourAttributeType;
 use colour_math_iced_lib::ColourMathInto;
-use epaint::new_paint::Paint;
+use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{PaintRangeTable, PaintTableAction, SortColumn};
 use iced::mouse;

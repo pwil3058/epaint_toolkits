@@ -10,7 +10,7 @@ use crypto_hash::{Algorithm, Hasher};
 use serde::{Deserialize, Serialize};
 
 use crate::PaintRangeId;
-use crate::new_paint::{Paint, RangePaint};
+use crate::paint::{Paint, RangePaint};
 use crate::paint_medium::PaintMedium;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]

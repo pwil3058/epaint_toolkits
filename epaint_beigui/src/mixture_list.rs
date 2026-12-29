@@ -7,7 +7,7 @@ use colour_math::{ColourAttributes, RGB, fixed_denominator_rational_numbers::UFD
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::mixtures::Mixture;
-use epaint::new_paint::RangePaint;
+use epaint::paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 
 use crate::menu::*;

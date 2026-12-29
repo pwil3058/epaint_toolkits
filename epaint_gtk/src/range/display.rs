@@ -20,14 +20,14 @@ use colour_math_gtk::attributes::ColourAttributeDisplayStackBuilder;
 use colour_math_gtk::colour::GdkColour;
 use colour_math_gtk::coloured::Colourable;
 
-use epaint::{paint::RangePaint, properties::PropertyTypes};
+use epaint::{legacy_paint::LegacyRangePaint, properties::PropertyTypes};
 
 use crate::range::PaintActionCallback;
 
 #[derive(PWO)]
 pub struct PaintDisplay {
     vbox: gtk::Box,
-    range_paint: RangePaint,
+    range_paint: LegacyRangePaint,
     #[cfg(feature = "targeted_mixtures")]
     target_label: Placard,
     #[cfg(feature = "targeted_mixtures")]
@@ -49,7 +49,7 @@ impl PaintDisplay {
         };
     }
 
-    pub fn paint(&self) -> &RangePaint {
+    pub fn paint(&self) -> &LegacyRangePaint {
         &self.range_paint
     }
 }
@@ -83,7 +83,7 @@ impl PaintDisplayBuilder {
         self
     }
 
-    pub fn build(&self, range_paint: &RangePaint) -> PaintDisplay {
+    pub fn build(&self, range_paint: &LegacyRangePaint) -> PaintDisplay {
         let hcv = range_paint.colour().into_hcv();
         let vbox = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -164,7 +164,7 @@ pub struct PaintDisplayDialogManager<W: TopGtkWindow> {
     button_callbacks: RefCell<HashMap<u16, Vec<PaintActionCallback>>>,
     paint_display_builder: RefCell<PaintDisplayBuilder>,
     conditional_widgets_builder: ConditionalWidgetsBuilder,
-    dialogs: RefCell<BTreeMap<RangePaint, PaintDisplayDialog>>,
+    dialogs: RefCell<BTreeMap<LegacyRangePaint, PaintDisplayDialog>>,
 }
 
 impl<W: TopGtkWindow + Clone> PaintDisplayDialogManager<W> {
@@ -196,7 +196,7 @@ impl<W: TopGtkWindow + Clone> PaintDisplayDialogManager<W> {
         }
     }
 
-    fn inform_button_action(&self, action: u16, paint: RangePaint) {
+    fn inform_button_action(&self, action: u16, paint: LegacyRangePaint) {
         let button_callbacks = self.button_callbacks.borrow();
         for callback in button_callbacks
             .get(&action)
@@ -207,7 +207,11 @@ impl<W: TopGtkWindow + Clone> PaintDisplayDialogManager<W> {
         }
     }
 
-    pub fn connect_action_button<F: Fn(RangePaint) + 'static>(&self, action: u16, callback: F) {
+    pub fn connect_action_button<F: Fn(LegacyRangePaint) + 'static>(
+        &self,
+        action: u16,
+        callback: F,
+    ) {
         self.button_callbacks
             .borrow_mut()
             .get_mut(&action)
@@ -217,11 +221,11 @@ impl<W: TopGtkWindow + Clone> PaintDisplayDialogManager<W> {
 }
 
 pub trait DisplayPaint {
-    fn display_paint(&self, paint: &RangePaint);
+    fn display_paint(&self, paint: &LegacyRangePaint);
 }
 
 impl<W: TopGtkWindow + Clone + 'static> DisplayPaint for Rc<PaintDisplayDialogManager<W>> {
-    fn display_paint(&self, colln_paint: &RangePaint) {
+    fn display_paint(&self, colln_paint: &LegacyRangePaint) {
         if !self.dialogs.borrow().contains_key(colln_paint) {
             let dialog = self.new_dialog();
             let display = self.paint_display_builder.borrow().build(colln_paint);

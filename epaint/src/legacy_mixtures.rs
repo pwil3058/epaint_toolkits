@@ -14,7 +14,7 @@ use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 
 use colour_math_derive::Colour;
 
-use crate::paint::RangePaint;
+use crate::legacy_paint::LegacyRangePaint;
 use crate::properties::{Properties, PropertiesMixer, Property};
 use crate::{LabelText, TooltipText};
 
@@ -28,7 +28,7 @@ pub struct LegacyMixture {
     pub name: String,
     pub notes: String,
     pub properties: Properties,
-    pub components: Vec<(RangePaint, u64)>,
+    pub components: Vec<(LegacyRangePaint, u64)>,
 }
 
 impl LegacyMixture {
@@ -79,7 +79,7 @@ impl LegacyMixture {
         format!("TARGET({})", self.name)
     }
 
-    pub fn components(&self) -> impl Iterator<Item = &(RangePaint, u64)> {
+    pub fn components(&self) -> impl Iterator<Item = &(LegacyRangePaint, u64)> {
         self.components.iter()
     }
 }
@@ -132,8 +132,8 @@ impl LegacyMixingSession {
         self.mixtures.iter()
     }
 
-    pub fn series_paints(&self) -> Vec<RangePaint> {
-        let mut v: Vec<RangePaint> = vec![];
+    pub fn series_paints(&self) -> Vec<LegacyRangePaint> {
+        let mut v: Vec<LegacyRangePaint> = vec![];
 
         for mixture in self.mixtures.iter() {
             for (colln_paint, _parts) in mixture.components.iter() {
@@ -211,7 +211,7 @@ pub struct LegacyMixtureBuilder {
     id: String,
     name: String,
     notes: String,
-    series_components: Vec<(RangePaint, u64)>,
+    series_components: Vec<(LegacyRangePaint, u64)>,
     #[cfg(feature = "targeted_mixtures")]
     targeted_colour: Option<HCV>,
 }
@@ -249,12 +249,12 @@ impl LegacyMixtureBuilder {
         self
     }
 
-    pub fn paint_components(&mut self, components: Vec<(RangePaint, u64)>) -> &mut Self {
+    pub fn paint_components(&mut self, components: Vec<(LegacyRangePaint, u64)>) -> &mut Self {
         self.series_components = components;
         self
     }
 
-    pub fn paint_component(&mut self, component: (RangePaint, u64)) -> &mut Self {
+    pub fn paint_component(&mut self, component: (LegacyRangePaint, u64)) -> &mut Self {
         self.series_components.push(component);
         self
     }
@@ -295,7 +295,7 @@ mod test {
     use colour_math::HueConstants;
     use colour_math::{HCV, RGB};
 
-    use crate::paint::Paint;
+    use crate::legacy_paint::LegacyPaint;
     use crate::properties::{Properties, Property, PropertyType};
 
     use crate::legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder};
@@ -307,7 +307,7 @@ mod test {
         paint_series.set_proprietor("owner");
         paint_series.set_range_name("range name");
         assert!(paint_series.range_paints().next().is_none());
-        paint_series.add(Paint {
+        paint_series.add(LegacyPaint {
             #[cfg(feature = "paints_have_ids")]
             id: "red".to_string(),
             colour: RGB::<u8>::RED,
@@ -315,7 +315,7 @@ mod test {
             notes: "whatever".to_string(),
             properties: Properties(vec![Property::from((PropertyType::Transparency, 1))]),
         });
-        paint_series.add(Paint {
+        paint_series.add(LegacyPaint {
             #[cfg(feature = "paints_have_ids")]
             id: "yellow".to_string(),
             colour: RGB::<u8>::YELLOW,

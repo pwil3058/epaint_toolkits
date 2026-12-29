@@ -8,7 +8,7 @@ use gtk3_ext::{
 
 use epaint::{
     legacy_mixtures::LegacyMixture,
-    paint::{Paint, RangePaint},
+    legacy_paint::{LegacyPaint, LegacyRangePaint},
 };
 
 use colour_math::fixed_denominator_rational_numbers::*;
@@ -137,7 +137,7 @@ pub trait PaintListRow {
     fn row(&self, attributes: &[ScalarAttributeType]) -> Vec<glib::Value>;
 }
 
-impl PaintListRow for Paint {
+impl PaintListRow for LegacyPaint {
     fn row(&self, attributes: &[ScalarAttributeType]) -> Vec<glib::Value> {
         use colour_math::ColourAttributes;
         let ha: f64 = if let Some(angle) = self.hue_angle() {
@@ -179,7 +179,7 @@ impl PaintListRow for Paint {
     }
 }
 
-impl PaintListRow for RangePaint {
+impl PaintListRow for LegacyRangePaint {
     fn row(&self, attributes: &[ScalarAttributeType]) -> Vec<glib::Value> {
         self.paint.row(attributes)
     }

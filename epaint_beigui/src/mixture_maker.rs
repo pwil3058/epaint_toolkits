@@ -5,7 +5,7 @@ use std::marker::PhantomData;
 use colour_math::{RGB, RGBConstants};
 use colour_math_beigui::{ColourAttributeType, ColourAttributesDisplay, ColouredBlock};
 
-use epaint::{PaintMedium, mixtures::Mixture, new_paint::RangePaint};
+use epaint::{PaintMedium, mixtures::Mixture, paint::RangePaint};
 
 use crate::{ButtonBar, ButtonItem, MixComponents, TextEntry};
 

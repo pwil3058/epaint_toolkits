@@ -46,7 +46,7 @@ use colour_math_gtk::{
 
 use epaint::{
     legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder},
-    paint::RangePaint,
+    legacy_paint::LegacyRangePaint,
     properties::PropertyTypes,
     range::RangePaintFinder,
 };
@@ -359,12 +359,12 @@ impl MixtureMixer {
         self.next_mix_id.set(self.next_mix_id.get() + 1);
     }
 
-    fn add_range_paint(&self, range_paint: &RangePaint) {
+    fn add_range_paint(&self, range_paint: &LegacyRangePaint) {
         self.range_paint_spinner_box.add_paint(range_paint);
         self.hue_wheel.add_item(range_paint.coloured_shape());
     }
 
-    fn remove_range_paint(&self, range_paint: &RangePaint) {
+    fn remove_range_paint(&self, range_paint: &LegacyRangePaint) {
         self.range_paint_spinner_box.remove_paint(range_paint);
         self.hue_wheel.remove_item(range_paint.key());
     }

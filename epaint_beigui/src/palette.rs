@@ -8,7 +8,7 @@ use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{Colour, ScalarAttributeType};
 use colour_math_beigui::{ColourAttributeType, MakeColouredShape};
 
-use epaint::new_paint::RangePaint;
+use epaint::paint::RangePaint;
 use epaint::new_paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
 

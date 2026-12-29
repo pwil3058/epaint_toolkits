@@ -6,12 +6,12 @@ use std::io::{Read, Write};
 use std::str::FromStr;
 
 use crate::PaintRangeId;
-use crate::paint::{Paint, RangePaint};
+use crate::legacy_paint::{LegacyPaint, LegacyRangePaint};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct PaintRange {
     pub range_id: PaintRangeId,
-    pub paint_list: Vec<Paint>,
+    pub paint_list: Vec<LegacyPaint>,
 }
 
 impl PaintRange {
@@ -34,7 +34,7 @@ impl PaintRange {
         self.range_id.name = name.to_string()
     }
 
-    pub fn add(&mut self, paint: Paint) -> Option<Paint> {
+    pub fn add(&mut self, paint: LegacyPaint) -> Option<LegacyPaint> {
         debug_assert!(self.is_sorted_unique());
         match self
             .paint_list
@@ -53,7 +53,7 @@ impl PaintRange {
         }
     }
 
-    pub fn remove(&mut self, key: &str) -> Result<Paint, crate::Error> {
+    pub fn remove(&mut self, key: &str) -> Result<LegacyPaint, crate::Error> {
         debug_assert!(self.is_sorted_unique());
         match self.paint_list.binary_search_by_key(&key, |p| p.key()) {
             Ok(index) => Ok(self.paint_list.remove(index)),
@@ -65,14 +65,14 @@ impl PaintRange {
         self.paint_list.clear()
     }
 
-    pub fn paints(&self) -> impl Iterator<Item = &Paint> {
+    pub fn paints(&self) -> impl Iterator<Item = &LegacyPaint> {
         self.paint_list.iter()
     }
 
-    pub fn range_paints(&self) -> impl Iterator<Item = RangePaint> {
+    pub fn range_paints(&self) -> impl Iterator<Item = LegacyRangePaint> {
         self.paint_list
             .iter()
-            .map(|paint| RangePaint::from((paint, &self.range_id)))
+            .map(|paint| LegacyRangePaint::from((paint, &self.range_id)))
     }
 
     pub fn is_sorted_unique(&self) -> bool {
@@ -81,7 +81,7 @@ impl PaintRange {
             .all(|pair| pair[0].key() <= pair[1].key())
     }
 
-    pub fn get_paint(&self, key: &str) -> Option<&Paint> {
+    pub fn get_paint(&self, key: &str) -> Option<&LegacyPaint> {
         let index = self
             .paint_list
             .binary_search_by_key(&key, |p| p.key())
@@ -89,17 +89,17 @@ impl PaintRange {
         self.paint_list.get(index)
     }
 
-    pub fn get_range_paint(&self, key: &str) -> Option<RangePaint> {
+    pub fn get_range_paint(&self, key: &str) -> Option<LegacyRangePaint> {
         debug_assert!(self.is_sorted_unique());
         if let Some(paint) = self.get_paint(key) {
-            Some(RangePaint::from((paint, &self.range_id)))
+            Some(LegacyRangePaint::from((paint, &self.range_id)))
         } else {
             let split = key.split("::").collect::<Vec<_>>();
             debug_assert!(split.len() == 2);
             let range_id = PaintRangeId::from_str(split[1]).expect("Programmer error");
             if range_id == self.range_id {
                 let paint = self.get_paint(split[0])?;
-                Some(RangePaint::from((paint, &self.range_id)))
+                Some(LegacyRangePaint::from((paint, &self.range_id)))
             } else {
                 None
             }
@@ -135,14 +135,14 @@ pub trait RangePaintFinder {
         &self,
         paint_key: &str,
         series_id: Option<&PaintRangeId>,
-    ) -> Result<RangePaint, crate::Error>;
+    ) -> Result<LegacyRangePaint, crate::Error>;
 }
 
 #[cfg(test)]
 mod test {
     use colour_math::{HCV, HueConstants, IntoRGB};
 
-    use crate::paint::Paint;
+    use crate::legacy_paint::LegacyPaint;
     use crate::properties::{Properties, Property, PropertyType};
     use crate::range::PaintRange;
 
@@ -152,7 +152,7 @@ mod test {
         paint_series.set_proprietor("owner");
         paint_series.set_range_name("range name");
         assert!(paint_series.range_paints().next().is_none());
-        paint_series.add(Paint {
+        paint_series.add(LegacyPaint {
             #[cfg(feature = "paints_have_ids")]
             id: "red".to_string(),
             colour: HCV::RED.into_rgb(),
@@ -160,7 +160,7 @@ mod test {
             notes: "whatever".to_string(),
             properties: Properties(vec![Property::from((PropertyType::Transparency, 1))]),
         });
-        paint_series.add(Paint {
+        paint_series.add(LegacyPaint {
             #[cfg(feature = "paints_have_ids")]
             id: "yellow".to_string(),
             colour: HCV::YELLOW.into_rgb(),

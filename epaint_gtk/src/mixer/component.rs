@@ -20,10 +20,10 @@ use colour_math::{HCV, IntoHCV, IntoRGB, LightLevel, RGB};
 use colour_math_gtk::coloured::Colourable;
 
 use epaint::TooltipText;
-use epaint::paint::RangePaint;
+use epaint::legacy_paint::LegacyRangePaint;
 use gtk3_ext::gtk::Orientation;
 
-type RemoveCallback = Box<dyn Fn(&RangePaint)>;
+type RemoveCallback = Box<dyn Fn(&LegacyRangePaint)>;
 
 const HAS_NO_PARTS: u64 = SAV_NEXT_CONDN;
 
@@ -32,13 +32,13 @@ pub struct PartsSpinButton {
     event_box: gtk::EventBox,
     spin_button: gtk::SpinButton,
     popup_menu: ManagedMenu,
-    range_paint: RangePaint,
+    range_paint: LegacyRangePaint,
     changed_callbacks: RefCell<Vec<Box<dyn Fn() + 'static>>>,
     remove_me_callbacks: RefCell<Vec<RemoveCallback>>,
 }
 
 impl PartsSpinButton {
-    pub fn new(range_paint: &RangePaint, sensitive: bool) -> Rc<Self> {
+    pub fn new(range_paint: &LegacyRangePaint, sensitive: bool) -> Rc<Self> {
         let event_box = gtk::EventBox::builder()
             .tooltip_text(range_paint.tooltip_text())
             .events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK)
@@ -134,7 +134,7 @@ impl PartsSpinButton {
         (self.range_paint.colour().into_rgb::<L>(), self.parts())
     }
 
-    pub fn paint_parts(&self) -> (&RangePaint, u64) {
+    pub fn paint_parts(&self) -> (&LegacyRangePaint, u64) {
         (&self.range_paint, self.parts())
     }
 
@@ -148,7 +148,7 @@ impl PartsSpinButton {
         }
     }
 
-    pub fn connect_remove_me<F: Fn(&RangePaint) + 'static>(&self, callback: F) {
+    pub fn connect_remove_me<F: Fn(&LegacyRangePaint) + 'static>(&self, callback: F) {
         self.remove_me_callbacks
             .borrow_mut()
             .push(Box::new(callback));
@@ -204,7 +204,7 @@ impl PartsSpinButtonBox {
             .collect()
     }
 
-    pub fn paint_contributions(&self) -> Vec<(RangePaint, u64)> {
+    pub fn paint_contributions(&self) -> Vec<(LegacyRangePaint, u64)> {
         self.spinners
             .borrow()
             .iter()
@@ -219,7 +219,7 @@ impl PartsSpinButtonBox {
             .collect()
     }
 
-    fn binary_search_paint(&self, range_paint: &RangePaint) -> Result<usize, usize> {
+    fn binary_search_paint(&self, range_paint: &LegacyRangePaint) -> Result<usize, usize> {
         self.spinners
             .borrow()
             .binary_search_by_key(&range_paint, |s| &s.range_paint)
@@ -250,7 +250,7 @@ impl PartsSpinButtonBox {
         self.frame.show_all()
     }
 
-    pub fn remove_paint(&self, range_paint: &RangePaint) {
+    pub fn remove_paint(&self, range_paint: &LegacyRangePaint) {
         if let Ok(index) = self.binary_search_paint(range_paint) {
             let spinner = self.spinners.borrow_mut().remove(index);
             self.repack_all();
@@ -272,13 +272,13 @@ impl PartsSpinButtonBox {
         }
     }
 
-    pub fn connect_removal_requested<F: Fn(&RangePaint) + 'static>(&self, callback: F) {
+    pub fn connect_removal_requested<F: Fn(&LegacyRangePaint) + 'static>(&self, callback: F) {
         self.removal_requested_callbacks
             .borrow_mut()
             .push(Box::new(callback));
     }
 
-    fn inform_removal_requested(&self, range_paint: &RangePaint) {
+    fn inform_removal_requested(&self, range_paint: &LegacyRangePaint) {
         for callback in self.removal_requested_callbacks.borrow().iter() {
             callback(range_paint);
         }
@@ -307,11 +307,11 @@ impl PartsSpinButtonBox {
 }
 
 pub trait RcPartsSpinButtonBox {
-    fn add_paint(&self, range_paint: &RangePaint);
+    fn add_paint(&self, range_paint: &LegacyRangePaint);
 }
 
 impl RcPartsSpinButtonBox for Rc<PartsSpinButtonBox> {
-    fn add_paint(&self, range_paint: &RangePaint) {
+    fn add_paint(&self, range_paint: &LegacyRangePaint) {
         if let Err(index) = self.binary_search_paint(range_paint) {
             let spinner = PartsSpinButton::new(range_paint, self.sensitive.get());
             let self_c = Rc::clone(self);

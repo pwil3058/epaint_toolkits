@@ -8,88 +8,111 @@ use colour_math::{LightLevel, RGB};
 use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 use colour_math_derive::Colour;
 
-use crate::properties::{Properties, Property};
+use crate::paint_medium::PaintMedium;
 use crate::{LabelText, PaintRangeId, TooltipText};
 
 #[serde_as]
-#[derive(Debug, Serialize, Deserialize, Colour, Clone)]
-pub struct Paint {
-    #[cfg(feature = "paints_have_ids")]
+#[derive(Debug, Serialize, Deserialize, Colour, Clone, Hash)]
+pub struct Paint<M: PaintMedium> {
     pub id: String,
     pub name: String,
     #[serde_as(as = "serde_with::hex::Hex")]
     #[colour]
     pub colour: RGB<u8>,
     pub notes: String,
-    pub properties: Properties,
+    pub medium: M,
 }
 
-impl Paint {
-    #[cfg(feature = "paints_have_ids")]
+impl<M: PaintMedium> Paint<M> {
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        colour: RGB<u8>,
+        notes: impl Into<String>,
+        medium: M,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            colour,
+            notes: notes.into(),
+            medium,
+        }
+    }
+
     pub fn key(&self) -> &str {
         &self.id
     }
-
-    #[cfg(not(feature = "paints_have_ids"))]
-    pub fn key(&self) -> &str {
-        &self.name
-    }
 }
 
-impl MakeColouredShape for Paint {
+impl<M: PaintMedium> MakeColouredShape for Paint<M> {
     fn coloured_shape(&self) -> ColouredShape {
         let tooltip_text = self.tooltip_text();
         ColouredShape::new(&self.colour, self.key(), &tooltip_text, Shape::Square)
     }
 }
 
-impl TooltipText for Paint {
+impl<M: PaintMedium> TooltipText for Paint<M> {
     fn tooltip_text(&self) -> String {
-        let mut string = String::new();
-        #[cfg(feature = "paints_have_ids")]
-        {
-            string.push_str(&self.id);
+        let mut string = format!("{}\n{}", self.id, self.name);
+        if !self.notes.is_empty() {
             string.push('\n');
+            string.push_str(&self.notes);
         }
-        string.push_str(&self.name);
-        string.push('\n');
-        string.push_str(&self.notes);
-        string.push('\n');
-
         string
     }
 }
 
-impl PartialEq for Paint {
+impl<M: PaintMedium> PartialEq for Paint<M> {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
     }
 }
 
-impl Eq for Paint {}
+impl<M: PaintMedium> Eq for Paint<M> {}
 
-impl PartialOrd for Paint {
+impl<M: PaintMedium> PartialOrd for Paint<M> {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for Paint {
+impl<M: PaintMedium> Ord for Paint<M> {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.key().cmp(other.key())
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Colour, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct RangePaint {
+#[derive(Serialize, Deserialize, Debug, Colour, Clone, Hash)]
+pub struct RangePaint<M: PaintMedium> {
     pub key: String,
     #[colour]
-    pub paint: Paint,
+    pub paint: Paint<M>,
     pub series_id: PaintRangeId,
 }
 
-impl From<(&Paint, &PaintRangeId)> for RangePaint {
-    fn from((paint, series_id): (&Paint, &PaintRangeId)) -> Self {
+impl<M: PaintMedium> PartialEq for RangePaint<M> {
+    fn eq(&self, other: &Self) -> bool {
+        self.key.eq(&other.key)
+    }
+}
+
+impl<M: PaintMedium> Eq for RangePaint<M> {}
+
+impl<M: PaintMedium> Ord for RangePaint<M> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key.cmp(&other.key)
+    }
+}
+
+impl<M: PaintMedium> PartialOrd for RangePaint<M> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(&other))
+    }
+}
+
+impl<M: PaintMedium> From<(&Paint<M>, &PaintRangeId)> for RangePaint<M> {
+    fn from((paint, series_id): (&Paint<M>, &PaintRangeId)) -> Self {
         let key = format!("{}::{}", paint.key(), series_id);
         Self {
             key,
@@ -99,12 +122,11 @@ impl From<(&Paint, &PaintRangeId)> for RangePaint {
     }
 }
 
-impl RangePaint {
+impl<M: PaintMedium> RangePaint<M> {
     pub fn key(&self) -> &str {
         &self.key
     }
 
-    #[cfg(feature = "paints_have_ids")]
     pub fn id(&self) -> &str {
         &self.paint.id
     }
@@ -121,8 +143,8 @@ impl RangePaint {
         self.paint.colour
     }
 
-    pub fn properties(&self) -> impl Iterator<Item = Property> {
-        self.paint.properties.iter()
+    pub fn medium(&self) -> &M {
+        &self.paint.medium
     }
 
     pub fn series_id(&self) -> &PaintRangeId {
@@ -130,115 +152,38 @@ impl RangePaint {
     }
 }
 
-impl MakeColouredShape for RangePaint {
+impl<M: PaintMedium> MakeColouredShape for RangePaint<M> {
     fn coloured_shape(&self) -> ColouredShape {
         let tooltip_text = self.tooltip_text();
         ColouredShape::new(&self.paint.colour, &self.key, &tooltip_text, Shape::Square)
     }
 }
 
-impl TooltipText for RangePaint {
+impl<M: PaintMedium> TooltipText for RangePaint<M> {
     fn tooltip_text(&self) -> String {
-        let mut string = String::new();
-        #[cfg(feature = "paints_have_ids")]
-        {
-            string.push_str(&self.paint.id);
+        let mut string = format!("{}\n{}", self.paint.id, self.paint.name);
+        if !self.paint.notes.is_empty() {
             string.push('\n');
+            string.push_str(&self.paint.notes);
         }
-        string.push_str(&self.paint.name);
-        string.push('\n');
-        string.push_str(&self.paint.notes);
         string.push('\n');
         string.push_str(&self.series_id.name);
         string.push('\n');
         string.push_str(&self.series_id.proprietor);
-
+        string.push('\n');
+        string.push_str(M::NAME);
         string
     }
 }
 
-impl LabelText for RangePaint {
+impl<M: PaintMedium> LabelText for RangePaint<M> {
     fn label_text(&self) -> String {
         format!("{}:{}", self.paint.name, self.series_id)
     }
 }
 
-impl From<RangePaint> for Paint {
-    fn from(range_paint: RangePaint) -> Self {
-        range_paint.paint.clone()
-    }
-}
-
-#[cfg(test)]
-mod paint_tests {
-    use std::convert::From;
-
-    use super::*;
-    use colour_math::HueConstants;
-    use colour_math::{HCV, IntoRGB};
-
-    use crate::paint::Paint;
-    use crate::properties::PropertyType;
-    use crate::properties::*;
-    use crate::*;
-
-    #[test]
-    fn test_paint_from() {
-        let series_id = PaintRangeId {
-            name: "name".to_string(),
-            proprietor: "Proprieter".to_string(),
-        };
-        let target_paint = RangePaint {
-            key: "Magenta::name:(Proprieter)".to_string(),
-            paint: Paint {
-                #[cfg(feature = "paints_have_ids")]
-                id: "Magenta".to_string(),
-                colour: HCV::MAGENTA.into_rgb(),
-                name: "Magenta".to_string(),
-                notes: "".to_string(),
-                properties: Properties(vec![Property::from((PropertyType::Transparency, 1))]),
-            },
-            series_id: series_id.clone(),
-        };
-        let paint = Paint {
-            #[cfg(feature = "paints_have_ids")]
-            id: "Magenta".to_string(),
-            colour: HCV::MAGENTA.into_rgb(),
-            name: "Magenta".to_string(),
-            notes: String::new(),
-            properties: Properties(vec![Property::from((PropertyType::Transparency, 1))]),
-        };
-        let colln_paint: RangePaint = (&paint, &series_id).into();
-        assert_eq!(colln_paint, target_paint);
-    }
-
-    #[test]
-    fn test_paint_to_from() {
-        let paint = Paint {
-            #[cfg(feature = "paints_have_ids")]
-            id: "red magenta".to_string(),
-            colour: HCV::RED_MAGENTA.into_rgb(),
-            name: "Red Magenta".to_string(),
-            notes: "".to_string(),
-            properties: Properties(vec![Property::from((PropertyType::Transparency, 2))]),
-        };
-        let series_id = PaintRangeId {
-            name: "DS".to_string(),
-            proprietor: "WC".to_string(),
-        };
-        let colln_paint: RangePaint = (&paint, &series_id).into();
-        // assert_eq!(colln_paint.hcv(), HCV::RED_MAGENTA);
-        assert_eq!(colln_paint.name(), "Red Magenta");
-        assert_eq!(colln_paint.notes(), "");
-        assert_eq!(colln_paint.series_id, series_id);
-        assert_eq!(
-            colln_paint.paint.properties,
-            Properties(vec![Property::from((PropertyType::Transparency, 2))])
-        );
-        for (target, actual) in paint.properties.iter().zip(colln_paint.properties()) {
-            assert_eq!(target, actual);
-        }
-        let recovered_paint_spec: Paint = colln_paint.into();
-        assert_eq!(recovered_paint_spec, paint);
+impl<M: PaintMedium> From<RangePaint<M>> for Paint<M> {
+    fn from(range_paint: RangePaint<M>) -> Self {
+        range_paint.paint
     }
 }

@@ -3,7 +3,7 @@
 use colour_math::{ColourAttributes, IntoRGB};
 use colour_math_egui_lib::colour::IntoColor32;
 use eframe::egui;
-use epaint::new_paint::RangePaint;
+use epaint::paint::RangePaint;
 use epaint::{PaintMedium, TooltipText};
 use epaint_beigui::{MixComponent, MixComponents};
 

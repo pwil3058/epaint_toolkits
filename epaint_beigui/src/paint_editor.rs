@@ -2,7 +2,7 @@
 
 use colour_math::UFDRNum;
 use colour_math_beigui::ColourEditor;
-use epaint::new_paint::Paint;
+use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
 use crate::{SAV_ID_READY, SAV_NAME_READY, State, TextEntry};

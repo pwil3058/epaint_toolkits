@@ -11,14 +11,14 @@ use gtk3_ext::{
     wrapper::*,
 };
 
-use epaint::paint::Paint;
+use epaint::legacy_paint::LegacyPaint;
 use epaint::properties::{Properties, Property, PropertyType, PropertyTypes};
 
 use crate::properties::{PropertyEntries, PropertyEntry};
 use crate::sav_state::*;
 
-type AddCallback = Box<dyn Fn(&Paint)>;
-type AcceptCallback = Box<dyn Fn(&str, &Paint)>;
+type AddCallback = Box<dyn Fn(&LegacyPaint)>;
+type AcceptCallback = Box<dyn Fn(&str, &LegacyPaint)>;
 type ChangeCallback = Box<dyn Fn(u64)>;
 
 const CHANGED_MASK: u64 = SAV_ID_CHANGED
@@ -72,7 +72,7 @@ pub struct PaintEditor {
     colour_editor: Rc<ColourEditor>,
     property_entries: Vec<Rc<PropertyEntry>>,
     buttons: ConditionalWidgetGroups<gtk::Button>,
-    current_paint: RefCell<Option<Paint>>,
+    current_paint: RefCell<Option<LegacyPaint>>,
     add_callbacks: RefCell<Vec<AddCallback>>,
     accept_callbacks: RefCell<Vec<AcceptCallback>>,
     change_callbacks: RefCell<Vec<ChangeCallback>>,
@@ -294,10 +294,10 @@ impl PaintEditor {
         self.buttons.update_condns(masked_condns);
     }
 
-    fn paint_from_entries(&self) -> Paint {
+    fn paint_from_entries(&self) -> LegacyPaint {
         let properties: Properties =
             Properties(self.property_entries.iter().map(|e| e.value()).collect());
-        Paint {
+        LegacyPaint {
             #[cfg(feature = "paints_have_ids")]
             id: self.id_entry.text().to_string(),
             colour: self.colour_editor.hcv().into_rgb(),
@@ -371,7 +371,7 @@ impl PaintEditor {
         self.update_has_changes();
     }
 
-    fn set_current_paint(&self, paint: Option<&Paint>) {
+    fn set_current_paint(&self, paint: Option<&LegacyPaint>) {
         let mut masked_condns = MaskedCondns {
             condns: 0,
             mask: SAV_EDITING + SAV_NOT_EDITING + CHANGED_MASK,
@@ -386,7 +386,7 @@ impl PaintEditor {
         self.buttons.update_condns(masked_condns);
     }
 
-    pub fn edit(&self, paint: &Paint) {
+    pub fn edit(&self, paint: &LegacyPaint) {
         self.set_current_paint(Some(paint));
         self.name_entry.set_text(&paint.name);
         self.notes_entry.set_text(&paint.notes);
@@ -414,11 +414,11 @@ impl PaintEditor {
         }
     }
 
-    pub fn connect_add_action<F: Fn(&Paint) + 'static>(&self, callback: F) {
+    pub fn connect_add_action<F: Fn(&LegacyPaint) + 'static>(&self, callback: F) {
         self.add_callbacks.borrow_mut().push(Box::new(callback))
     }
 
-    pub fn connect_accept_action<F: Fn(&str, &Paint) + 'static>(&self, callback: F) {
+    pub fn connect_accept_action<F: Fn(&str, &LegacyPaint) + 'static>(&self, callback: F) {
         self.accept_callbacks.borrow_mut().push(Box::new(callback))
     }
 

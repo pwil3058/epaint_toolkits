@@ -5,7 +5,7 @@ use colour_math::{ColourAttributes, IntoRGB, Prop, RGB, ScalarAttributeType};
 use colour_math_beigui::ColourAttributeType;
 use colour_math_egui_lib::colour::IntoColor32;
 use eframe::egui;
-use epaint::new_paint::Paint;
+use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
 use epaint_beigui::{ContextMenu, PaintRangeTable, PaintTableAction, SortColumn};
 

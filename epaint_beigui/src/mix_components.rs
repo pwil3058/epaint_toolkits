@@ -5,7 +5,7 @@ use gcd::Gcd;
 
 pub use colour_math::RGB;
 
-pub use epaint::{PaintMedium, new_paint::RangePaint};
+pub use epaint::{PaintMedium, paint::RangePaint};
 
 #[derive(Debug, Hash)]
 pub struct MixComponent<M: PaintMedium> {

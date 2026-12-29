@@ -11,7 +11,7 @@ use colour_math::ScalarAttributeType::*;
 use colour_math::{HCV, HueConstants, IntoRGB};
 
 use epaint::PaintRangeId;
-use epaint::paint::{Paint, RangePaint};
+use epaint::legacy_paint::{LegacyPaint, LegacyRangePaint};
 use epaint::properties::{
     Properties,
     PropertyType::{Granulation, Lightfastness, Luminescence, Staining, Transparency},
@@ -64,7 +64,7 @@ fn main() {
     vbox.pack_start(mixer.pwo(), false, false, 0);
     let bpe = PaintEditor::new(&[Warmth], &property_types);
     vbox.pack_start(bpe.pwo(), false, false, 0);
-    let mut paint = Paint {
+    let mut paint = LegacyPaint {
         // #[cfg(feature = "paints_have_ids")]
         id: "Identey Number".to_string(),
         name: "Paint Name".to_string(),
@@ -75,7 +75,7 @@ fn main() {
     paint.name = "name".to_string();
     paint.notes = "notes".to_string();
     bpe.edit(&paint);
-    let range_paint = RangePaint::from((
+    let range_paint = LegacyRangePaint::from((
         &paint,
         &PaintRangeId {
             name: "Series".to_string(),

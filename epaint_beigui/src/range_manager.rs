@@ -13,7 +13,7 @@ use colour_math::{Colour, HCV, ScalarAttributeType};
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::PaintRangeId;
-use epaint::new_paint::RangePaint;
+use epaint::paint::RangePaint;
 use epaint::new_paint_range::{PaintRange, RangePaintFinder};
 use epaint::paint_medium::PaintMedium;
 

@@ -21,7 +21,7 @@ use colour_math_beigui::hue_wheel::MakeColouredShape;
 use colour_math_gtk::hue_wheel::{GtkHueWheel, GtkHueWheelBuilder};
 
 use epaint::properties::PropertyTypes;
-use epaint::{paint::Paint, range::PaintRange};
+use epaint::{legacy_paint::LegacyPaint, range::PaintRange};
 
 use crate::{
     list::{PaintListRow, PaintListViewSpec},
@@ -61,7 +61,7 @@ impl PaintFactory {
             .update_tool_needs_saving(self.paint_editor.has_unsaved_changes());
     }
 
-    fn do_add_paint_work(&self, paint: &Paint) {
+    fn do_add_paint_work(&self, paint: &LegacyPaint) {
         if let Some(old_paint) = self.paint_series.borrow_mut().add(paint.clone()) {
             self.hue_wheel.remove_item(old_paint.key());
             self.list_view.remove_row(old_paint.key());
@@ -78,7 +78,7 @@ impl PaintFactory {
         Ok(())
     }
 
-    fn add_paint(&self, paint: &Paint) {
+    fn add_paint(&self, paint: &LegacyPaint) {
         self.do_add_paint_work(paint);
         self.update_series_needs_saving();
         self.update_editor_needs_saving();
@@ -93,7 +93,7 @@ impl PaintFactory {
         }
     }
 
-    fn replace_paint(&self, id: &str, paint_spec: &Paint) {
+    fn replace_paint(&self, id: &str, paint_spec: &LegacyPaint) {
         // should not be called if paint has been removed after being chosen for edit
         self.do_remove_paint_work(id)
             .expect("should not be called if paint has been removed");

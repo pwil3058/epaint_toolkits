@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::{
     legacy_mixtures::{LegacyMixingSession, LegacyMixture, LegacyMixtureBuilder},
+    legacy_paint::{LegacyPaint, LegacyRangePaint},
     mixtures::*,
-    paint::{Paint, RangePaint},
     paint_medium::*,
     properties::{
         Finish, Fluorescence, Granulation, Lightfastness, Luminescence, Metallicness, Opacity,
@@ -22,8 +22,8 @@ pub use crate::{
 };
 
 pub mod legacy_mixtures;
+pub mod legacy_paint;
 pub mod mixtures;
-pub mod new_paint;
 pub mod new_paint_range;
 pub mod paint;
 pub mod paint_medium;
