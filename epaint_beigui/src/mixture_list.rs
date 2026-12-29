@@ -6,7 +6,7 @@ use std::marker::PhantomData;
 use colour_math::{ColourAttributes, RGB, fixed_denominator_rational_numbers::UFDRNum};
 use colour_math_beigui::ColourAttributeType;
 
-use epaint::new_mixtures::Mixture;
+use epaint::mixtures::Mixture;
 use epaint::new_paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 

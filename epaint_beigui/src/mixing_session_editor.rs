@@ -5,7 +5,7 @@ use colour_math_beigui::ColourAttributeType;
 
 use epaint::{
     PaintMedium,
-    new_mixtures::{MixingSession, Mixture},
+    mixtures::{MixingSession, Mixture},
 };
 
 use crate::TextEntry;

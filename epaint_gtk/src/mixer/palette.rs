@@ -45,7 +45,7 @@ use colour_math_gtk::{
 };
 
 use epaint::{
-    mixtures::{MixingSession, MixtureBuilder},
+    legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder},
     paint::RangePaint,
     properties::PropertyTypes,
     range::RangePaintFinder,
@@ -326,7 +326,7 @@ impl MixtureEntry {
 #[derive(PWO, Wrapper)]
 pub struct MixtureMixer {
     vbox: gtk::Box,
-    mixing_session: RefCell<MixingSession>,
+    mixing_session: RefCell<LegacyMixingSession>,
     file_manager: Rc<StorageManager>,
     notes_entry: gtk::Entry,
     hue_wheel: Rc<GtkHueWheel>,
@@ -435,7 +435,7 @@ impl MixtureMixer {
     fn read_from_file<Q: AsRef<Path>>(&self, path: Q) -> epaint::Result<Vec<u8>> {
         let path: &Path = path.as_ref();
         let mut file = File::open(path)?;
-        let session = MixingSession::read(&mut file)?;
+        let session = LegacyMixingSession::read(&mut file)?;
         // TODO: completely clear the mixer
         self.notes_entry.set_text(session.notes());
         for mixture in session.mixtures() {
@@ -502,7 +502,7 @@ impl MixtureMixer {
     pub fn accept_current_mixture(&self) {
         let mix_id = self.format_mix_id();
         self.advance_mix_id();
-        let mut mixed_paint_builder = MixtureBuilder::new(&mix_id);
+        let mut mixed_paint_builder = LegacyMixtureBuilder::new(&mix_id);
         mixed_paint_builder
             .id(&mix_id)
             .name(&self.mix_entry.name_entry.text())
@@ -543,7 +543,7 @@ impl MixtureMixer {
         self.mix_entry.delete_samples();
         self.notes_entry.set_text("");
         self.cancel_current_mixture();
-        *self.mixing_session.borrow_mut() = MixingSession::new();
+        *self.mixing_session.borrow_mut() = LegacyMixingSession::new();
         let digest = self.mixing_session.borrow().digest().expect("should work");
         Ok(digest)
     }
@@ -785,7 +785,7 @@ impl PixtureMixerBuilder {
             vbox,
             file_manager,
             notes_entry,
-            mixing_session: RefCell::new(MixingSession::new()),
+            mixing_session: RefCell::new(LegacyMixingSession::new()),
             hue_wheel,
             list_view,
             attributes: self.attributes.clone(),

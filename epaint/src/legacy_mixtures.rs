@@ -6,30 +6,32 @@ use crypto_hash::{Algorithm, Hasher};
 use gcd::Gcd;
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "targeted_mixtures")]
 use colour_math::{Colour, IntoRGB};
-use colour_math::{LightLevel, RGB, ScalarAttributeType, new_mixing::WeightedAverageMixer};
+use colour_math::{HCV, IntoHCV, LightLevel, RGB, ScalarAttributeType, WeightedAverageMixer};
 
 use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
 
 use colour_math_derive::Colour;
 
-use crate::new_paint::RangePaint;
-use crate::properties::Property;
-use crate::{LabelText, MediumMixer, PaintMedium, TooltipText};
+use crate::paint::RangePaint;
+use crate::properties::{Properties, PropertiesMixer, Property};
+use crate::{LabelText, TooltipText};
 
 #[derive(Serialize, Deserialize, Colour, Clone, PartialEq, PartialOrd, Eq, Ord, Debug)]
-pub struct Mixture<M: PaintMedium> {
+pub struct LegacyMixture {
     pub id: String,
     #[colour]
-    pub colour: RGB<u8>,
-    pub targeted_colour: Option<RGB<u8>>,
+    pub colour: HCV,
+    #[cfg(feature = "targeted_mixtures")]
+    pub targeted_colour: Option<HCV>,
     pub name: String,
     pub notes: String,
-    pub medium: M,
-    pub components: Vec<(RangePaint<M>, u64)>,
+    pub properties: Properties,
+    pub components: Vec<(RangePaint, u64)>,
 }
 
-impl<M: PaintMedium> Mixture<M> {
+impl LegacyMixture {
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -43,25 +45,24 @@ impl<M: PaintMedium> Mixture<M> {
     }
 
     pub fn iter_properties(&self) -> impl Iterator<Item = Property> {
-        self.medium.properties()
+        self.properties.iter()
     }
 }
 
-impl<M: PaintMedium> Mixture<M> {
-    pub fn builder(id: &str) -> MixtureBuilder<M> {
-        MixtureBuilder::new(id)
-    }
-
+impl LegacyMixture {
+    #[cfg(feature = "targeted_mixtures")]
     pub fn targeted_rgb<L: LightLevel>(&self) -> Option<RGB<L>> {
         self.targeted_colour
             .as_ref()
             .map(|colour| colour.into_rgb::<L>())
     }
 
-    pub fn targeted_colour(&self) -> Option<RGB<u8>> {
+    #[cfg(feature = "targeted_mixtures")]
+    pub fn targeted_colour(&self) -> Option<HCV> {
         self.targeted_colour
     }
 
+    #[cfg(feature = "targeted_mixtures")]
     pub fn targeted_rgb_shape(&self) -> ColouredShape {
         let tooltip_text = format!("Target for: {}", self.tooltip_text());
         let id = self.targeted_rgb_id();
@@ -73,16 +74,17 @@ impl<M: PaintMedium> Mixture<M> {
         )
     }
 
+    #[cfg(feature = "targeted_mixtures")]
     pub fn targeted_rgb_id(&self) -> String {
         format!("TARGET({})", self.name)
     }
 
-    pub fn components(&self) -> impl Iterator<Item = &(RangePaint<M>, u64)> {
+    pub fn components(&self) -> impl Iterator<Item = &(RangePaint, u64)> {
         self.components.iter()
     }
 }
 
-impl<M: PaintMedium> TooltipText for Mixture<M> {
+impl TooltipText for LegacyMixture {
     fn tooltip_text(&self) -> String {
         let mut string = self.label_text();
         if !self.notes.is_empty() {
@@ -94,13 +96,13 @@ impl<M: PaintMedium> TooltipText for Mixture<M> {
     }
 }
 
-impl<M: PaintMedium> LabelText for Mixture<M> {
+impl LabelText for LegacyMixture {
     fn label_text(&self) -> String {
         format!("Mix {}: {}", self.id, self.name)
     }
 }
 
-impl<M: PaintMedium> MakeColouredShape for Mixture<M> {
+impl MakeColouredShape for LegacyMixture {
     fn coloured_shape(&self) -> ColouredShape {
         let tooltip_text = self.tooltip_text();
         ColouredShape::new(&self.colour, &self.id, &tooltip_text, Shape::Diamond)
@@ -108,12 +110,12 @@ impl<M: PaintMedium> MakeColouredShape for Mixture<M> {
 }
 
 #[derive(Serialize, Deserialize, Debug, Default)]
-pub struct MixingSession<M: PaintMedium> {
-    pub notes: String,
-    pub mixtures: Vec<Mixture<M>>,
+pub struct LegacyMixingSession {
+    notes: String,
+    mixtures: Vec<LegacyMixture>,
 }
 
-impl<M: PaintMedium> MixingSession<M> {
+impl LegacyMixingSession {
     pub fn new() -> Self {
         Self::default()
     }
@@ -126,12 +128,12 @@ impl<M: PaintMedium> MixingSession<M> {
         self.notes = notes.to_string()
     }
 
-    pub fn mixtures(&self) -> impl Iterator<Item = &Mixture<M>> {
+    pub fn mixtures(&self) -> impl Iterator<Item = &LegacyMixture> {
         self.mixtures.iter()
     }
 
-    pub fn series_paints(&self) -> Vec<RangePaint<M>> {
-        let mut v: Vec<RangePaint<M>> = vec![];
+    pub fn series_paints(&self) -> Vec<RangePaint> {
+        let mut v: Vec<RangePaint> = vec![];
 
         for mixture in self.mixtures.iter() {
             for (colln_paint, _parts) in mixture.components.iter() {
@@ -145,7 +147,7 @@ impl<M: PaintMedium> MixingSession<M> {
         v
     }
 
-    pub fn add_mixture(&mut self, mixture: Mixture<M>) -> Option<Mixture<M>> {
+    pub fn add_mixture(&mut self, mixture: LegacyMixture) -> Option<LegacyMixture> {
         debug_assert!(self.is_sorted_unique());
         match self
             .mixtures
@@ -164,13 +166,7 @@ impl<M: PaintMedium> MixingSession<M> {
         }
     }
 
-    pub fn remove_mixture(&mut self, id: &str) -> Option<Mixture<M>> {
-        debug_assert!(self.is_sorted_unique());
-        let index = self.mixtures.binary_search_by_key(&id, |m| m.id()).ok()?;
-        Some(self.mixtures.remove(index))
-    }
-
-    pub fn mixture(&self, id: &str) -> Option<&Mixture<M>> {
+    pub fn mixture(&self, id: &str) -> Option<&LegacyMixture> {
         debug_assert!(self.is_sorted_unique());
         let index = self.mixtures.binary_search_by_key(&id, |p| p.id()).ok()?;
         self.mixtures.get(index)
@@ -183,11 +179,8 @@ impl<M: PaintMedium> MixingSession<M> {
     }
 }
 
-impl<M: PaintMedium> MixingSession<M> {
-    pub fn read<R: Read>(reader: &mut R) -> Result<Self, crate::Error>
-    where
-        Self: serde::de::DeserializeOwned,
-    {
+impl LegacyMixingSession {
+    pub fn read<R: Read>(reader: &mut R) -> Result<Self, crate::Error> {
         let mut string = String::new();
         reader.read_to_string(&mut string)?;
         let session: Self = serde_json::from_str(&string)?;
@@ -195,7 +188,7 @@ impl<M: PaintMedium> MixingSession<M> {
     }
 }
 
-impl<M: PaintMedium> MixingSession<M> {
+impl LegacyMixingSession {
     pub fn write<W: Write>(&self, writer: &mut W) -> Result<Vec<u8>, crate::Error> {
         let mut hasher = Hasher::new(Algorithm::SHA256);
         let json_text = serde_json::to_string_pretty(self)?;
@@ -214,21 +207,23 @@ impl<M: PaintMedium> MixingSession<M> {
 }
 
 #[derive(Debug)]
-pub struct MixtureBuilder<M: PaintMedium> {
+pub struct LegacyMixtureBuilder {
     id: String,
     name: String,
     notes: String,
-    series_components: Vec<(RangePaint<M>, u64)>,
-    targeted_colour: Option<RGB<u8>>,
+    series_components: Vec<(RangePaint, u64)>,
+    #[cfg(feature = "targeted_mixtures")]
+    targeted_colour: Option<HCV>,
 }
 
-impl<M: PaintMedium> MixtureBuilder<M> {
+impl LegacyMixtureBuilder {
     pub fn new(id: &str) -> Self {
         Self {
             id: id.to_string(),
             name: String::new(),
             notes: String::new(),
             series_components: vec![],
+            #[cfg(feature = "targeted_mixtures")]
             targeted_colour: None,
         }
     }
@@ -248,130 +243,106 @@ impl<M: PaintMedium> MixtureBuilder<M> {
         self
     }
 
-    pub fn targeted_colour(&mut self, colour: Option<&impl Colour>) -> &mut Self {
-        self.targeted_colour = colour.map(|c| c.into_rgb());
+    #[cfg(feature = "targeted_mixtures")]
+    pub fn targeted_colour(&mut self, colour: &impl Colour) -> &mut Self {
+        self.targeted_colour = Some(colour.into_hcv());
         self
     }
 
-    pub fn paint_components(&mut self, components: Vec<(RangePaint<M>, u64)>) -> &mut Self {
+    pub fn paint_components(&mut self, components: Vec<(RangePaint, u64)>) -> &mut Self {
         self.series_components = components;
         self
     }
 
-    pub fn paint_component(&mut self, component: (RangePaint<M>, u64)) -> &mut Self {
+    pub fn paint_component(&mut self, component: (RangePaint, u64)) -> &mut Self {
         self.series_components.push(component);
         self
     }
 
-    pub fn build(&self) -> Option<Mixture<M>> {
-        let non_zero: Vec<&(RangePaint<M>, u64)> = self
-            .series_components
-            .iter()
-            .filter(|(_, parts)| *parts > 0)
-            .collect();
-        if non_zero.is_empty() {
-            return None;
-        }
-
+    pub fn build(&self) -> LegacyMixture {
+        debug_assert!(!self.series_components.is_empty());
         let mut gcd: u64 = 0;
-        for (_, parts) in &non_zero {
+        for (_, parts) in self.series_components.iter() {
+            debug_assert!(*parts > 0);
             gcd = gcd.gcd(*parts);
         }
-
-        let mut components = Vec::with_capacity(non_zero.len());
+        debug_assert!(gcd > 0);
+        let mut components = vec![];
         let mut colour_mix = WeightedAverageMixer::new();
-        let mut medium_mixer = MediumMixer::<M>::new();
-        for (colln_paint, parts) in non_zero {
+        let mut properties_mixer = PropertiesMixer::default();
+        for (colln_paint, parts) in self.series_components.iter() {
             let adjusted_parts = *parts / gcd;
-            colour_mix.add(&colln_paint.colour().into_rgb::<u8>(), adjusted_parts);
-            medium_mixer.add(&colln_paint.paint.medium, adjusted_parts);
+            colour_mix.add(&colln_paint.colour().into_hcv(), adjusted_parts);
+            properties_mixer.add(&colln_paint.paint.properties, adjusted_parts);
             components.push((colln_paint.clone(), adjusted_parts));
         }
-
-        Some(Mixture {
-            id: self.id.clone(),
-            colour: colour_mix.mixed_colour()?,
+        LegacyMixture {
+            id: self.id.to_string(),
+            colour: colour_mix.mixed_colour().unwrap(),
+            #[cfg(feature = "targeted_mixtures")]
             targeted_colour: self.targeted_colour,
             name: self.name.clone(),
+            // series_id: self.series_id.clone(),
             notes: self.notes.clone(),
-            medium: medium_mixer.mixed_medium(),
+            properties: properties_mixer.mixed_properties(),
             components,
-        })
+        }
     }
 }
 
 #[cfg(test)]
 mod test {
-    use colour_math::{HueConstants, RGB};
+    use colour_math::HueConstants;
+    use colour_math::{HCV, RGB};
 
-    use crate::new_mixtures::{MixingSession, MixtureBuilder};
-    use crate::new_paint::Paint;
-    use crate::new_paint_range::PaintRange;
-    use crate::paint_medium::{AllPropertiesMedium, PaintMedium};
-    use crate::properties::{Property, PropertyType};
+    use crate::paint::Paint;
+    use crate::properties::{Properties, Property, PropertyType};
+
+    use crate::legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder};
+    use crate::range::PaintRange;
 
     #[test]
-    fn test_read_write_mixing_session() {
-        let mut paint_series = PaintRange::<AllPropertiesMedium>::default();
+    fn test_read_write_paint_series() {
+        let mut paint_series = PaintRange::default();
         paint_series.set_proprietor("owner");
         paint_series.set_range_name("range name");
-        assert!(paint_series.paints().next().is_none());
-
-        let mut red_medium = AllPropertiesMedium::default();
-        if let Some(p) = red_medium
-            .properties_mut()
-            .find(|p| p.property_type() == PropertyType::Transparency)
-        {
-            *p = Property::from((PropertyType::Transparency, 1));
-        }
-
-        let mut yellow_medium = AllPropertiesMedium::default();
-        if let Some(p) = yellow_medium
-            .properties_mut()
-            .find(|p| p.property_type() == PropertyType::Transparency)
-        {
-            *p = Property::from((PropertyType::Transparency, 2));
-        }
-
+        assert!(paint_series.range_paints().next().is_none());
         paint_series.add(Paint {
+            #[cfg(feature = "paints_have_ids")]
             id: "red".to_string(),
             colour: RGB::<u8>::RED,
             name: "red".to_string(),
             notes: "whatever".to_string(),
-            medium: red_medium,
+            properties: Properties(vec![Property::from((PropertyType::Transparency, 1))]),
         });
         paint_series.add(Paint {
+            #[cfg(feature = "paints_have_ids")]
             id: "yellow".to_string(),
             colour: RGB::<u8>::YELLOW,
             name: "yellow".to_string(),
             notes: "whatever".to_string(),
-            medium: yellow_medium,
+            properties: Properties(vec![Property::from((PropertyType::Transparency, 2))]),
         });
-
-        let mut session = MixingSession::<AllPropertiesMedium>::new();
+        let mut session: LegacyMixingSession = LegacyMixingSession::new();
         session.set_notes("a test mixing session");
         let yellow = paint_series.get_range_paint("yellow").unwrap();
         let red = paint_series.get_range_paint("red").unwrap();
-
-        let mixture = MixtureBuilder::new("Mix:001")
-            .paint_components(vec![(red.clone(), 1), (yellow.clone(), 1)])
+        let mix = vec![(red.clone(), 1), (yellow.clone(), 1)];
+        let mixture = LegacyMixtureBuilder::new("#001")
+            .paint_components(mix)
             .name("orange")
-            .build()
-            .unwrap();
-        assert_eq!(mixture.colour, RGB::<u8>::RED_YELLOW);
+            .build();
+        assert_eq!(mixture.colour, HCV::RED_YELLOW);
         session.add_mixture(mixture);
-
-        let mixture = MixtureBuilder::new("Mix:002")
+        let mixture = LegacyMixtureBuilder::new("#002")
             .paint_component((yellow.clone(), 1))
             .paint_component((red.clone(), 2))
             .name("reddish_orange")
-            .build()
-            .unwrap();
+            .build();
         session.add_mixture(mixture);
-
         let mut buffer: Vec<u8> = vec![];
         let digest = session.write(&mut buffer).unwrap();
-        let read_session = MixingSession::<AllPropertiesMedium>::read(&mut &buffer[..]).unwrap();
+        let read_session = LegacyMixingSession::read(&mut &buffer[..]).unwrap();
         assert_eq!(digest, read_session.digest().unwrap());
         assert_eq!(session.notes(), read_session.notes());
         assert_eq!(session.mixtures.len(), read_session.mixtures.len());

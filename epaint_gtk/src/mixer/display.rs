@@ -23,12 +23,12 @@ use colour_math_gtk::coloured::Colourable;
 use colour_math_gtk::{attributes::ColourAttributeDisplayStack, colour::*};
 
 use crate::list::PaintListRow;
-use epaint::{mixtures::Mixture, properties::PropertyTypes};
+use epaint::{legacy_mixtures::LegacyMixture, properties::PropertyTypes};
 
 #[derive(PWO)]
 pub struct MixtureDisplay {
     vbox: gtk::Box,
-    mixture: Mixture,
+    mixture: LegacyMixture,
     #[cfg(feature = "targeted_mixtures")]
     target_placard: Placard,
     #[cfg(feature = "targeted_mixtures")]
@@ -50,7 +50,7 @@ impl MixtureDisplay {
         };
     }
 
-    pub fn mixture(&self) -> &Mixture {
+    pub fn mixture(&self) -> &LegacyMixture {
         &self.mixture
     }
 }
@@ -87,7 +87,7 @@ impl MixtureDisplayBuilder {
         self
     }
 
-    pub fn build(&self, mixture: &Mixture) -> MixtureDisplay {
+    pub fn build(&self, mixture: &LegacyMixture) -> MixtureDisplay {
         let colour = mixture.colour.into_hcv();
         let vbox = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -195,7 +195,7 @@ impl<W: TopGtkWindow> MixtureDisplayDialogManager<W> {
         dialog
     }
 
-    pub fn display_mixture(&mut self, mixture: &Mixture) {
+    pub fn display_mixture(&mut self, mixture: &LegacyMixture) {
         if !self.dialogs.contains_key(&mixture.id) {
             let dialog = self.new_dialog();
             let display = self.mixture_display_builder.build(mixture);

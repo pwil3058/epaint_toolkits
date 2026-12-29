@@ -9,7 +9,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 pub use crate::{
-    mixtures::{MixingSession, Mixture, MixtureBuilder},
+    legacy_mixtures::{LegacyMixingSession, LegacyMixture, LegacyMixtureBuilder},
+    mixtures::*,
     paint::{Paint, RangePaint},
     paint_medium::*,
     properties::{
@@ -20,8 +21,8 @@ pub use crate::{
     range::{PaintRange, RangePaintFinder},
 };
 
+pub mod legacy_mixtures;
 pub mod mixtures;
-pub mod new_mixtures;
 pub mod new_paint;
 pub mod new_paint_range;
 pub mod paint;

@@ -7,7 +7,7 @@ use gtk3_ext::{
 };
 
 use epaint::{
-    mixtures::Mixture,
+    legacy_mixtures::LegacyMixture,
     paint::{Paint, RangePaint},
 };
 
@@ -331,7 +331,7 @@ impl ListViewSpec for MixtureListViewSpec {
     }
 }
 
-impl PaintListRow for Mixture {
+impl PaintListRow for LegacyMixture {
     fn row(&self, attributes: &[ScalarAttributeType]) -> Vec<glib::Value> {
         use colour_math::ColourAttributes;
         let ha: f64 = if let Some(angle) = self.hue_angle() {

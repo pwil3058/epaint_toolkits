@@ -4,7 +4,7 @@ use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{Colour, ScalarAttributeType};
 use colour_math_beigui::{HueWheel, MakeColouredShape};
 use epaint::PaintMedium;
-use epaint::new_mixtures::Mixture;
+use epaint::mixtures::Mixture;
 
 use crate::MixComponents;
 
