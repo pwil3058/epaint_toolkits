@@ -5,7 +5,9 @@ use eframe::egui;
 pub(crate) use colour_math::RGB;
 use colour_math_beigui::{
     CLUMS_INCR_LABEL, CLUMSY_DECR_LABEL, ColourAttributeDisplayIfce,
-    colour_manipulator::{AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize},
+    colour_manipulator::{
+        AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize, Dimensions,
+    },
 };
 
 use crate::drawer::Drawer;

@@ -2,7 +2,7 @@
 
 use colour_math::RGB;
 use colour_math_beigui::colour_manipulator::{
-    AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize,
+    AttributeModifier, AttributeModifierIfce, ColourManipulator, DeltaSize, Dimensions,
 };
 use colour_math_beigui::{CLUMS_INCR_LABEL, CLUMSY_DECR_LABEL, ColourAttributeDisplayIfce};
 use iced::alignment::Horizontal;
