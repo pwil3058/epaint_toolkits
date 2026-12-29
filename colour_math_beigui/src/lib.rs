@@ -10,6 +10,7 @@ pub mod clumsy_colour_manipulator;
 pub mod colour_editor;
 pub mod colour_manipulator;
 pub mod coloured_block;
+pub mod graphics;
 pub mod hex_entry;
 pub mod hue_wheel;
 pub mod rgb_hex_entry;
