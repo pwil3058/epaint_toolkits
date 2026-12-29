@@ -47,8 +47,8 @@ use colour_math_gtk::{
 use epaint::{
     legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder},
     legacy_paint::LegacyRangePaint,
+    legacy_paint_range::LegacyRangePaintFinder,
     properties::PropertyTypes,
-    range::RangePaintFinder,
 };
 
 use crate::{

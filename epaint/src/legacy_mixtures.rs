@@ -299,11 +299,11 @@ mod test {
     use crate::properties::{Properties, Property, PropertyType};
 
     use crate::legacy_mixtures::{LegacyMixingSession, LegacyMixtureBuilder};
-    use crate::range::PaintRange;
+    use crate::legacy_paint_range::LegacyPaintRange;
 
     #[test]
     fn test_read_write_paint_series() {
-        let mut paint_series = PaintRange::default();
+        let mut paint_series = LegacyPaintRange::default();
         paint_series.set_proprietor("owner");
         paint_series.set_range_name("range name");
         assert!(paint_series.range_paints().next().is_none());

@@ -21,7 +21,7 @@ use colour_math_beigui::hue_wheel::MakeColouredShape;
 use colour_math_gtk::hue_wheel::{GtkHueWheel, GtkHueWheelBuilder};
 
 use epaint::properties::PropertyTypes;
-use epaint::{legacy_paint::LegacyPaint, range::PaintRange};
+use epaint::{legacy_paint::LegacyPaint, legacy_paint_range::LegacyPaintRange};
 
 use crate::{
     list::{PaintListRow, PaintListViewSpec},
@@ -37,7 +37,7 @@ pub struct PaintFactory {
     hue_wheel: Rc<GtkHueWheel>,
     list_view: Rc<ListViewWithPopUpMenu>,
     attributes: Vec<ScalarAttributeType>,
-    paint_series: RefCell<PaintRange>,
+    paint_series: RefCell<LegacyPaintRange>,
     proprietor_entry: gtk::Entry,
     series_name_entry: gtk::Entry,
 }
@@ -147,7 +147,7 @@ impl PaintFactory {
     fn load<Q: AsRef<Path>>(&self, path: Q) -> epaint::Result<Vec<u8>> {
         let path: &Path = path.as_ref();
         let mut file = File::open(path)?;
-        let new_series: PaintRange = PaintRange::read(&mut file)?;
+        let new_series: LegacyPaintRange = LegacyPaintRange::read(&mut file)?;
         self.unguarded_reset();
         let id = new_series.range_id();
         self.proprietor_entry.set_text(&id.proprietor);
@@ -280,7 +280,7 @@ impl PaintFactoryBuilder {
             hue_wheel,
             list_view,
             attributes: self.attributes.to_vec(),
-            paint_series: RefCell::new(PaintRange::default()),
+            paint_series: RefCell::new(LegacyPaintRange::default()),
             proprietor_entry,
             series_name_entry,
         });

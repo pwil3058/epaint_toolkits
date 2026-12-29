@@ -31,7 +31,7 @@ use epaint::{
     PaintRangeId,
     legacy_paint::LegacyRangePaint,
     properties::PropertyTypes,
-    range::{PaintRange, RangePaintFinder},
+    legacy_paint_range::{LegacyPaintRange, LegacyRangePaintFinder},
 };
 
 use crate::{
@@ -49,7 +49,7 @@ type PaintActionCallback = Box<dyn Fn(LegacyRangePaint)>;
 #[derive(PWO, Wrapper)]
 struct RangePage {
     paned: gtk::Paned,
-    paint_series: PaintRange,
+    paint_series: LegacyPaintRange,
     hue_wheel: Rc<GtkHueWheel>,
     list_view: Rc<ListViewWithPopUpMenu>,
     callbacks: RefCell<HashMap<String, Vec<PaintActionCallback>>>,
@@ -99,7 +99,7 @@ impl RangePageBuilder {
         self
     }
 
-    fn build(&self, paint_series: PaintRange) -> Rc<RangePage> {
+    fn build(&self, paint_series: LegacyPaintRange) -> Rc<RangePage> {
         let paned = gtk::Paned::builder().build();
         paned.set_position_from_recollections("SeriesPage:paned_position", 200);
 
@@ -355,12 +355,12 @@ impl RangeBinder {
 }
 
 trait RcRangeBinder {
-    fn add_range(&self, new_series: PaintRange, path: &Path) -> Result<(), crate::Error>;
+    fn add_range(&self, new_series: LegacyPaintRange, path: &Path) -> Result<(), crate::Error>;
     fn add_range_from_file(&self, path: &Path) -> Result<(), crate::Error>;
 }
 
 impl RcRangeBinder for Rc<RangeBinder> {
-    fn add_range(&self, new_range: PaintRange, path: &Path) -> Result<(), crate::Error> {
+    fn add_range(&self, new_range: LegacyPaintRange, path: &Path) -> Result<(), crate::Error> {
         match self.binary_search_range_id(new_range.range_id()) {
             Ok(_) => Err(crate::Error::GeneralError(format!(
                 "{}: Range already in binder",
@@ -422,7 +422,7 @@ impl RcRangeBinder for Rc<RangeBinder> {
             return Err(crate::Error::DuplicateFile(msg));
         }
         let mut file = File::open(path)?;
-        let new_series = match PaintRange::read(&mut file) {
+        let new_series = match LegacyPaintRange::read(&mut file) {
             Ok(series) => series,
             Err(err) => return Err(crate::Error::APaintError(err)),
         };
@@ -431,7 +431,7 @@ impl RcRangeBinder for Rc<RangeBinder> {
     }
 }
 
-impl RangePaintFinder for RangeBinder {
+impl LegacyRangePaintFinder for RangeBinder {
     fn find_range_paint(
         &self,
         paint_key: &str,
@@ -517,7 +517,7 @@ impl PaintRangeManager {
     }
 }
 
-impl RangePaintFinder for PaintRangeManager {
+impl LegacyRangePaintFinder for PaintRangeManager {
     fn find_range_paint(
         &self,
         paint_key: &str,
@@ -681,7 +681,7 @@ impl PaintStandardsManager {
     }
 }
 
-impl RangePaintFinder for PaintStandardsManager {
+impl LegacyRangePaintFinder for PaintStandardsManager {
     fn find_range_paint(
         &self,
         paint_key: &str,

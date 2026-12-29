@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::{
     legacy_mixtures::{LegacyMixingSession, LegacyMixture, LegacyMixtureBuilder},
     legacy_paint::{LegacyPaint, LegacyRangePaint},
+    legacy_paint_range::{LegacyPaintRange, LegacyRangePaintFinder},
     mixtures::*,
     paint_medium::*,
     properties::{
@@ -18,17 +19,16 @@ pub use crate::{
         Permanence, Properties, PropertiesMixer, Property, PropertyIfce, PropertyType,
         PropertyTypes, Staining, Transparency,
     },
-    range::{PaintRange, RangePaintFinder},
 };
 
 pub mod legacy_mixtures;
 pub mod legacy_paint;
+pub mod legacy_paint_range;
 pub mod mixtures;
 pub mod new_paint_range;
 pub mod paint;
 pub mod paint_medium;
 pub mod properties;
-pub mod range;
 
 pub trait TooltipText {
     fn tooltip_text(&self) -> String;

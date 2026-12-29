@@ -9,12 +9,12 @@ use crate::PaintRangeId;
 use crate::legacy_paint::{LegacyPaint, LegacyRangePaint};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
-pub struct PaintRange {
+pub struct LegacyPaintRange {
     pub range_id: PaintRangeId,
     pub paint_list: Vec<LegacyPaint>,
 }
 
-impl PaintRange {
+impl LegacyPaintRange {
     pub fn new(range_id: &PaintRangeId) -> Self {
         Self {
             range_id: range_id.clone(),
@@ -130,7 +130,7 @@ impl PaintRange {
     }
 }
 
-pub trait RangePaintFinder {
+pub trait LegacyRangePaintFinder {
     fn find_range_paint(
         &self,
         paint_key: &str,
@@ -143,12 +143,12 @@ mod test {
     use colour_math::{HCV, HueConstants, IntoRGB};
 
     use crate::legacy_paint::LegacyPaint;
+    use crate::legacy_paint_range::LegacyPaintRange;
     use crate::properties::{Properties, Property, PropertyType};
-    use crate::range::PaintRange;
 
     #[test]
     fn save_and_recover() {
-        let mut paint_series = PaintRange::default();
+        let mut paint_series = LegacyPaintRange::default();
         paint_series.set_proprietor("owner");
         paint_series.set_range_name("range name");
         assert!(paint_series.range_paints().next().is_none());
@@ -170,7 +170,7 @@ mod test {
         });
         let mut buffer: Vec<u8> = vec![];
         let _digest = paint_series.write(&mut buffer);
-        let read_series = PaintRange::read(&mut &buffer[..]).unwrap();
+        let read_series = LegacyPaintRange::read(&mut &buffer[..]).unwrap();
         assert_eq!(paint_series.range_id(), read_series.range_id());
         assert_eq!(paint_series.paint_list.len(), read_series.paint_list.len());
         for (colln_paint1, colln_paint2) in
