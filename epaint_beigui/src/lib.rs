@@ -29,7 +29,7 @@ pub use menu::*;
 pub use mix_components::*;
 pub use mixing_session_editor::*;
 pub use mixture_hue_wheel::*;
-// pub use mixture_list::*;
+pub use mixture_list::*;
 pub use mixture_maker::*;
 pub use paint_editor::*;
 pub use paint_factory::*;

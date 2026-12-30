@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use epaint::paint_range::PaintRange;
 use epaint::paint_medium::PaintMedium;
+use epaint::paint_range::PaintRange;
 use epaint_beigui::{MixtureMakerAction, Palette, RangeManagerAction};
 use iced::widget::{button, column, container, image, row, rule, text};
 use iced::{Alignment, Element, Length, Padding};
@@ -104,8 +104,9 @@ where
                     palette.set_target_colour(target.as_ref());
                 }
                 MixtureMakerAction::PaintRemoved(rp) => {
-                    palette.hue_wheel.wheel.remove_item(rp.key());
+                    palette.remove_paint(rp.key());
                 }
+                MixtureMakerAction::MixtureCommitted(_mix) => {}
                 MixtureMakerAction::None => {}
             }
             RangeManagerAction::None

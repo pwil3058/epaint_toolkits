@@ -15,12 +15,16 @@ pub enum MixtureMakerOp {
     ClearTarget,
     TakeSample,
     ZeroParts,
+    CommitMixture,
+    ResetMixture,
 }
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MixtureMakerAction<M: PaintMedium> {
     None,
     TargetChanged(Option<RGB<u8>>),
     PaintRemoved(RangePaint<M>),
+    MixtureCommitted(Mixture<M>),
 }
 
 impl<M: PaintMedium> MixtureMaker<M> {
@@ -53,6 +57,21 @@ impl<M: PaintMedium> MixtureMaker<M> {
                 self.update_colour();
                 MixtureMakerAction::None
             }
+            MixtureMakerOp::CommitMixture => {
+                if let Some(mix) = self.mixture() {
+                    if self.editing_mix_id.is_none() {
+                        self.next_mix_num += 1;
+                    }
+                    self.reset_mixture();
+                    MixtureMakerAction::MixtureCommitted(mix)
+                } else {
+                    MixtureMakerAction::None
+                }
+            }
+            MixtureMakerOp::ResetMixture => {
+                self.reset_mixture();
+                MixtureMakerAction::None
+            }
         };
         self.sync_button_states();
         action
@@ -62,6 +81,7 @@ impl<M: PaintMedium> MixtureMaker<M> {
 #[derive(Debug)]
 pub struct MixtureMaker<M: PaintMedium> {
     pub next_mix_num: u32,
+    pub editing_mix_id: Option<String>,
     pub current_mix_id: String,
     pub name_entry: TextEntry,
     pub notes_entry: TextEntry,
@@ -129,6 +149,44 @@ impl<M: PaintMedium> MixtureMaker<M> {
             !self.mix_components.mix_components.is_empty(),
         );
     }
+
+    pub fn load_mixture_for_edit(&mut self, mixture: &Mixture<M>) {
+        self.editing_mix_id = Some(mixture.id.clone());
+        self.current_mix_id = mixture.id.clone();
+        self.name_entry.text = mixture.name.clone();
+        self.notes_entry.text = mixture.notes.clone();
+        self.target_rgb = mixture.targeted_colour;
+        self.mixed_colour_display
+            .set_target_colour(mixture.targeted_colour.as_ref());
+        self.attributes_display
+            .set_target_colour(mixture.targeted_colour.as_ref());
+
+        self.mix_components.zero_all_parts();
+        for (rp, parts) in &mixture.components {
+            self.mix_components.add_paint(rp);
+            if let Some(comp) = self
+                .mix_components
+                .mix_components
+                .iter_mut()
+                .find(|c| c.range_paint.key() == rp.key())
+            {
+                comp.parts = *parts;
+            }
+        }
+
+        self.update_colour();
+        self.sync_button_states();
+    }
+
+    pub fn reset_mixture(&mut self) {
+        self.editing_mix_id = None;
+        self.current_mix_id = format!("Mix:{:03}", self.next_mix_num);
+        self.name_entry.text.clear();
+        self.notes_entry.text.clear();
+        self.mix_components.zero_all_parts();
+        self.update_colour();
+        self.sync_button_states();
+    }
 }
 
 #[derive(Debug, Default)]
@@ -186,6 +244,18 @@ impl<M: PaintMedium> MixtureMakerBuilder<M> {
                 ButtonItem::builder(MixtureMakerOp::TakeSample)
                     .label("Take Sample")
                     .build(),
+            )
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::CommitMixture)
+                    .label("Save Mixture")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::ResetMixture)
+                    .label("New / Reset")
+                    .enabled(false)
+                    .build(),
             );
 
         let mut zero_parts_button = ButtonBar::new();
@@ -207,6 +277,7 @@ impl<M: PaintMedium> MixtureMakerBuilder<M> {
             target_rgb: None,
             action_buttons,
             zero_parts_button,
+            editing_mix_id: None,
         }
     }
 }

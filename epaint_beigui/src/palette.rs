@@ -14,6 +14,13 @@ use epaint::paint_range::PaintRange;
 
 use crate::{MixtureHueWheel, MixtureMaker, PaintRangeManager};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PaletteAction<M: PaintMedium> {
+    None,
+    LoadRangeRequested,
+    MixtureCommitted(epaint::mixtures::Mixture<M>),
+}
+
 #[derive(Debug)]
 pub struct Palette<M: PaintMedium> {
     pub range_manager: PaintRangeManager<M>,
