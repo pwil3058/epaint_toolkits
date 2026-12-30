@@ -35,7 +35,7 @@ pub enum TableMenuMode {
 pub struct PaintTablePopup {
     pub target_key: Option<String>,
     pub position: Point,
-    last_click: Option<(String, std::time::Instant)>,
+    pub last_click: Option<(String, std::time::Instant)>,
 }
 
 const COL_ID_W: f32 = 68.0;
