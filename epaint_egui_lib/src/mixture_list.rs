@@ -24,7 +24,7 @@ impl<M: PaintMedium, A: Clone + PartialEq + Eq> ShowEpaint for MixtureList<M, A>
         let attr_types = self.attr_types.clone();
         let context_menu = self.context_menu.clone();
 
-        egui::ScrollArea::both()
+        egui::ScrollArea::horizontal()
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 egui::Grid::new(grid_id).spacing([4.0, 3.0]).show(ui, |ui| {

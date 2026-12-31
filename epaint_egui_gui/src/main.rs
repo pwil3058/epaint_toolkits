@@ -8,7 +8,7 @@ use colour_math::{ScalarAttributeType, fixed_denominator_rational_numbers::UFDRN
 use colour_math_beigui::ColourAttributeType;
 use epaint::paint_medium::AllPropertiesMedium;
 use epaint_beigui::icons::XPMS;
-use epaint_beigui::{FactoryAction, PaintFactory, Palette};
+use epaint_beigui::{FactoryAction, PaintFactory, Palette, PaletteAction};
 use epaint_egui_lib::{IconSet, ShowEpaint, xpm_to_icon_data};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -264,15 +264,44 @@ impl eframe::App for GuiRunner {
                 }
             }
             AppTab::Palette => match self.palette.show(ui) {
-                epaint_beigui::RangeManagerAction::LoadRangeRequested => {
-                    self.file_path_input = epaint_beigui::initial_load_path(
-                        self.palette.range_manager.last_loaded_file().as_deref(),
-                    )
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
-                    self.file_dialog = Some(FileDialogMode::LoadRange);
+                PaletteAction::LoadRangeRequested => {
+                    let start = self.palette.range_manager.last_loaded_file();
+                    if let Some(path) = epaint_beigui::pick_paint_file(start.as_deref())
+                        && let Err(err) = self.palette.range_manager.add_range_from_file(&path)
+                    {
+                        self.palette.range_manager.status_message = format!("Load failed: {err}");
+                    }
                 }
-                _ => {}
+                PaletteAction::LoadSessionRequested => {
+                    let start = self.palette.session_editor.current_path.as_deref();
+                    if let Some(path) = epaint_beigui::pick_paint_file(start) {
+                        match self.palette.session_editor.load_from_file(&path) {
+                            Ok(()) => {
+                                epaint_beigui::remember_paint_path(&path);
+                                self.palette.sync_hue_wheel_from_session();
+                            }
+                            Err(err) => {
+                                self.palette.session_editor.status_message =
+                                    format!("Load failed: {err}");
+                            }
+                        }
+                    }
+                }
+                PaletteAction::SaveSessionAsRequested => {
+                    let start = self.palette.session_editor.current_path.as_deref();
+                    if let Some(path) =
+                        epaint_beigui::save_paint_file(start, Some("mixing_session.json"))
+                    {
+                        match self.palette.session_editor.write_to_file(&path) {
+                            Ok(()) => epaint_beigui::remember_paint_path(&path),
+                            Err(err) => {
+                                self.palette.session_editor.status_message =
+                                    format!("Save failed: {err}");
+                            }
+                        }
+                    }
+                }
+                PaletteAction::None => {}
             },
         }
 

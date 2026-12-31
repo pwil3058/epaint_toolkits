@@ -387,10 +387,10 @@ impl HueWheel {
         }
     }
 
-    pub fn remove_item(&mut self, id: &str) -> ColouredShape {
+    pub fn remove_item(&mut self, id: &str) -> Option<ColouredShape> {
         match self.shapes.binary_search_by_key(&id, |s| s.id()) {
-            Ok(index) => self.shapes.remove(index),
-            Err(_) => unreachable!("{}: shape with this id not found", id),
+            Ok(index) => Some(self.shapes.remove(index)),
+            Err(_) => None,
         }
     }
 

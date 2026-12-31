@@ -36,9 +36,8 @@ pub enum RangeItemOp {
 pub enum RangeManagerAction<M: PaintMedium> {
     None,
     LoadRangeRequested,
-    InspectPaint(RangePaint<M>),
+    // InspectPaint(RangePaint<M>),
     AddToPalette(RangePaint<M>),
-    SetAsTarget(RangePaint<M>),
 }
 
 #[derive(Debug)]

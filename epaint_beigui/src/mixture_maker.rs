@@ -17,6 +17,7 @@ pub enum MixtureMakerOp {
     ZeroParts,
     CommitMixture,
     ResetMixture,
+    NormaliseParts,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +71,11 @@ impl<M: PaintMedium> MixtureMaker<M> {
             }
             MixtureMakerOp::ResetMixture => {
                 self.reset_mixture();
+                MixtureMakerAction::None
+            }
+            MixtureMakerOp::NormaliseParts => {
+                self.mix_components.normalize_parts();
+                self.update_colour();
                 MixtureMakerAction::None
             }
         };
@@ -144,10 +150,35 @@ impl<M: PaintMedium> MixtureMaker<M> {
         );
         self.action_buttons
             .set_enabled(&MixtureMakerOp::ClearTarget, self.target_rgb.is_some());
-        self.zero_parts_button.set_enabled(
-            &MixtureMakerOp::ZeroParts,
-            !self.mix_components.mix_components.is_empty(),
-        );
+
+        let is_editing = self.editing_mix_id.is_some();
+        let can_commit = self.is_ready_to_save();
+        if let Some(btn) = self
+            .action_buttons
+            .items
+            .iter_mut()
+            .find(|b| b.action == MixtureMakerOp::CommitMixture)
+        {
+            btn.label = Some(if is_editing {
+                "Update Mixture"
+            } else {
+                "Save Mixture"
+            });
+            btn.enabled = can_commit;
+        }
+
+        let can_reset = is_editing
+            || !self.name_entry.text.trim().is_empty()
+            || !self.notes_entry.text.trim().is_empty()
+            || self.mix_components.non_zero_component_count() > 0;
+        self.action_buttons
+            .set_enabled(&MixtureMakerOp::ResetMixture, can_reset);
+
+        let has_components = !self.mix_components.mix_components.is_empty();
+        self.zero_parts_button
+            .set_enabled(&MixtureMakerOp::ZeroParts, has_components);
+        self.zero_parts_button
+            .set_enabled(&MixtureMakerOp::NormaliseParts, has_components);
     }
 
     pub fn load_mixture_for_edit(&mut self, mixture: &Mixture<M>) {
@@ -259,12 +290,19 @@ impl<M: PaintMedium> MixtureMakerBuilder<M> {
             );
 
         let mut zero_parts_button = ButtonBar::new();
-        zero_parts_button.add_item(
-            ButtonItem::builder(MixtureMakerOp::ZeroParts)
-                .label("Zero Parts")
-                .enabled(false)
-                .build(),
-        );
+        zero_parts_button
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::ZeroParts)
+                    .label("Zero Parts")
+                    .enabled(false)
+                    .build(),
+            )
+            .add_item(
+                ButtonItem::builder(MixtureMakerOp::NormaliseParts)
+                    .label("Normalise Parts")
+                    .enabled(false)
+                    .build(),
+            );
 
         MixtureMaker::<M> {
             next_mix_num: 2,

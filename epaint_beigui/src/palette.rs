@@ -8,17 +8,29 @@ use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{Colour, ScalarAttributeType};
 use colour_math_beigui::{ColourAttributeType, MakeColouredShape};
 
+use epaint::mixtures::{MixingSession, Mixture};
 use epaint::paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
-use crate::{MixtureHueWheel, MixtureMaker, PaintRangeManager};
+use crate::{MixingSessionEditor, MixtureHueWheel, MixtureMaker, PaintRangeManager, SessionAction};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PaletteAction<M: PaintMedium> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaletteAction {
     None,
     LoadRangeRequested,
-    MixtureCommitted(epaint::mixtures::Mixture<M>),
+    LoadSessionRequested,
+    SaveSessionAsRequested,
+}
+
+impl From<SessionAction> for PaletteAction {
+    fn from(action: SessionAction) -> Self {
+        match action {
+            SessionAction::None => PaletteAction::None,
+            SessionAction::LoadRequested => PaletteAction::LoadSessionRequested,
+            SessionAction::SaveAsRequested => PaletteAction::SaveSessionAsRequested,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -26,6 +38,7 @@ pub struct Palette<M: PaintMedium> {
     pub range_manager: PaintRangeManager<M>,
     pub manager_open: bool,
     pub mixture_maker: MixtureMaker<M>,
+    pub session_editor: MixingSessionEditor<M>,
     pub status_message: String,
     pub hue_wheel: MixtureHueWheel,
 }
@@ -33,6 +46,7 @@ pub struct Palette<M: PaintMedium> {
 impl<M: PaintMedium> Palette<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
+    MixingSession<M>: Serialize + DeserializeOwned,
 {
     pub fn builder() -> PaletteBuilder<M> {
         PaletteBuilder::default()
@@ -70,6 +84,45 @@ where
         self.hue_wheel.set_target_colour(rgb.as_ref());
         self.mixture_maker.sync_button_states();
     }
+
+    pub fn commit_mixture(&mut self, mixture: Mixture<M>) {
+        self.hue_wheel.wheel.remove_item(&mixture.id);
+        self.hue_wheel.wheel.remove_item(&mixture.targeted_rgb_id());
+        self.hue_wheel.wheel.add_item(mixture.coloured_shape());
+        if mixture.targeted_colour.is_some() {
+            self.hue_wheel.wheel.add_item(mixture.targeted_rgb_shape());
+        }
+        self.session_editor.add_or_update_mixture(mixture);
+    }
+
+    pub fn edit_mixture(&mut self, mixture: &Mixture<M>) {
+        for (rp, _) in &mixture.components {
+            self.hue_wheel.wheel.add_item(rp.coloured_shape());
+        }
+        self.mixture_maker.load_mixture_for_edit(mixture);
+        self.set_target_colour(mixture.targeted_colour.as_ref());
+    }
+
+    pub fn remove_mixture_from_wheel(&mut self, id: &str) {
+        if let Some(mix) = self.session_editor.mixture_list.mixture(id) {
+            let target_id = mix.targeted_rgb_id();
+            self.hue_wheel.wheel.remove_item(&target_id);
+        }
+        self.hue_wheel.wheel.remove_item(id);
+    }
+
+    pub fn sync_hue_wheel_from_session(&mut self) {
+        self.hue_wheel.wheel.remove_all();
+        for rp in self.session_editor.to_mixing_session().series_paints() {
+            self.add_paint(&rp);
+        }
+        for mix in &self.session_editor.mixture_list.mixtures {
+            self.hue_wheel.wheel.add_item(mix.coloured_shape());
+            if mix.targeted_colour.is_some() {
+                self.hue_wheel.wheel.add_item(mix.targeted_rgb_shape());
+            }
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -84,6 +137,7 @@ pub struct PaletteBuilder<M: PaintMedium> {
 impl<M: PaintMedium> PaletteBuilder<M>
 where
     PaintRange<M>: Serialize + DeserializeOwned,
+    MixingSession<M>: Serialize + DeserializeOwned,
 {
     pub fn table_width(&mut self, width: UFDRNum) -> &mut Self {
         self.table_width = Some(width);
@@ -124,13 +178,19 @@ where
 
         let mut wheel_maker = MixtureHueWheel::builder();
         if let Some(ref wheel_attrs) = self.wheel_attr_types {
-            wheel_maker.scalar_attributes(&wheel_attrs);
+            wheel_maker.scalar_attributes(wheel_attrs);
+        }
+
+        let mut session_builder = MixingSessionEditor::builder();
+        if let Some(ref attrs) = self.table_attr_types {
+            session_builder.list_attr_types(attrs);
         }
 
         Palette {
             range_manager: mgr_builder.build(),
             manager_open: false,
             mixture_maker: maker_builder.build(),
+            session_editor: session_builder.build(),
             status_message: String::new(),
             hue_wheel: wheel_maker.build(),
         }
