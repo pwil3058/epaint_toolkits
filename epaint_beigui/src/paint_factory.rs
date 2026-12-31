@@ -91,7 +91,7 @@ where
 
     pub fn is_saveable(&self) -> bool {
         let id = self.range_id();
-        !id.proprietor.trim().is_empty() && !id.name.trim().is_empty()
+        !id.proprietor.trim().is_empty() && !id.range_name.trim().is_empty()
     }
 
     pub fn range_needs_saving(&self) -> bool {
@@ -242,7 +242,7 @@ where
         let mut file = File::open(path)?;
         let new_range = PaintRange::<M>::read(&mut file)?;
         self.unguarded_reset();
-        self.series_name_entry.text = new_range.range_id().name.clone();
+        self.series_name_entry.text = new_range.range_id().range_name.clone();
         self.proprietor_entry.text = new_range.range_id().proprietor.clone();
         for paint in new_range.paints() {
             self.hue_wheel.add_paint(paint);

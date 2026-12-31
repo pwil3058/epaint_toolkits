@@ -583,7 +583,7 @@ impl PropertiesMixer {
     pub fn new(property_types: &PropertyTypes) -> Self {
         Self {
             property_types: property_types.clone(),
-            sums: Vec::with_capacity(property_types.len()),
+            sums: vec![0; property_types.len()],
             total_parts: 0,
         }
     }

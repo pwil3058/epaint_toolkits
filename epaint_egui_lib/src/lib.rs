@@ -6,6 +6,7 @@ pub mod medium_editor;
 pub mod mix_components;
 pub mod mixing_session_editor;
 pub mod mixture_hue_wheel;
+pub mod mixture_inspector;
 pub mod mixture_list;
 pub mod mixture_maker;
 pub mod paint_editor;

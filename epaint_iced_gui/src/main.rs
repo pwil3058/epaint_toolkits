@@ -356,7 +356,7 @@ impl GuiRunner {
                         let slug = self
                             .factory
                             .range_id()
-                            .name
+                            .range_name
                             .trim()
                             .to_lowercase()
                             .replace(' ', "_");

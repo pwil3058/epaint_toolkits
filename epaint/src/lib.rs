@@ -40,15 +40,41 @@ pub trait LabelText {
     fn label_text(&self) -> String;
 }
 
+fn modified_acronym(s: &str) -> String {
+    s.split_whitespace()
+        .filter_map(|word| {
+            if word.eq_ignore_ascii_case("and") {
+                Some('&')
+            } else {
+                word.chars().next().map(|c| c.to_ascii_uppercase())
+            }
+        })
+        .collect()
+}
+
 #[derive(Serialize, Deserialize, Debug, Default, PartialOrd, Ord, PartialEq, Eq, Clone, Hash)]
 pub struct PaintRangeId {
     pub proprietor: String,
-    pub name: String,
+    pub range_name: String,
+}
+
+impl PaintRangeId {
+    pub fn abbrev_label(&self) -> String {
+        let prop = modified_acronym(&self.proprietor);
+        let range = modified_acronym(&self.range_name);
+        if prop.is_empty() {
+            range
+        } else if range.is_empty() {
+            prop
+        } else {
+            format!("{prop}: {range}")
+        }
+    }
 }
 
 impl fmt::Display for PaintRangeId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:({})", self.name, self.proprietor)
+        write!(f, "{}:({})", self.range_name, self.proprietor)
     }
 }
 
@@ -68,7 +94,10 @@ impl FromStr for PaintRangeId {
             .ok_or(regex::Error::Syntax(s.to_string()))?
             .as_str()
             .to_string();
-        Ok(Self { name, proprietor })
+        Ok(Self {
+            range_name: name,
+            proprietor,
+        })
     }
 }
 
@@ -132,6 +161,6 @@ mod tests {
         let paint_range_id: PaintRangeId =
             PaintRangeId::from_str("Red Magenta:(Daniel Smith)").expect("valid series_id");
         assert_eq!(paint_range_id.proprietor, "Daniel Smith");
-        assert_eq!(paint_range_id.name, "Red Magenta");
+        assert_eq!(paint_range_id.range_name, "Red Magenta");
     }
 }

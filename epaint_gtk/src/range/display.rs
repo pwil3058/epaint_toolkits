@@ -105,7 +105,7 @@ impl PaintDisplayBuilder {
         vbox.pack_start(&placard, false, false, 0);
 
         let series_id = range_paint.series_id();
-        let placard = Placard::builder().label(&series_id.name).build();
+        let placard = Placard::builder().label(&series_id.range_name).build();
         placard.set_widget_colour(&hcv);
         vbox.pack_start(&placard, false, false, 0);
 

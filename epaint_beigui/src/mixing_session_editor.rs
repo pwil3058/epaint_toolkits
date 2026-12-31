@@ -24,6 +24,7 @@ pub enum SessionToolbarOp {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MixtureItemOp {
     Edit,
+    Inspect,
     Remove,
 }
 
@@ -152,6 +153,7 @@ where
     pub fn apply_menu_action(&mut self, op: MixtureItemOp, id: &str) -> Option<Mixture<M>> {
         match op {
             MixtureItemOp::Edit => self.mixture_list.mixture(id).cloned(),
+            MixtureItemOp::Inspect => None,
             MixtureItemOp::Remove => {
                 self.request_remove_mixture(id);
                 None
@@ -263,6 +265,7 @@ where
         list_builder.context_menu(
             ContextMenu::new()
                 .item("Edit", MixtureItemOp::Edit)
+                .item("Inspect", MixtureItemOp::Inspect)
                 .item("Remove", MixtureItemOp::Remove),
         );
 

@@ -31,7 +31,7 @@ impl LegacyPaintRange {
     }
 
     pub fn set_range_name(&mut self, name: &str) {
-        self.range_id.name = name.to_string()
+        self.range_id.range_name = name.to_string()
     }
 
     pub fn add(&mut self, paint: LegacyPaint) -> Option<LegacyPaint> {

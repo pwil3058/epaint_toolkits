@@ -5,8 +5,8 @@ use epaint::mixtures::MixingSession;
 use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 use epaint_beigui::{
-    MixtureMakerAction, MixtureTableAction, Palette, PaletteAction, RangeManagerAction,
-    SessionAction, SessionConfirm,
+    MixtureItemOp, MixtureMakerAction, MixtureTableAction, Palette, PaletteAction,
+    RangeManagerAction, SessionAction, SessionConfirm,
 };
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -110,7 +110,9 @@ where
                         }
                     }
                     MixtureTableAction::Action(op, id) => {
-                        if let Some(mix) = self.session_editor.apply_menu_action(op, &id) {
+                        if op == MixtureItemOp::Inspect {
+                            self.inspect_mixture(&id);
+                        } else if let Some(mix) = self.session_editor.apply_menu_action(op, &id) {
                             self.edit_mixture(&mix);
                         }
                     }
@@ -181,10 +183,30 @@ where
                         RangeManagerAction::LoadRangeRequested => {
                             action = PaletteAction::LoadRangeRequested;
                         }
-                        // RangeManagerAction::InspectPaint(_) => todo!(),
                         RangeManagerAction::None => {}
                     }
                 });
+        }
+
+        let mut close_ids = Vec::new();
+        for mixture in &mut self.inspected_mixtures {
+            let viewport_id =
+                egui::ViewportId::from_hash_of(("mixture_inspector_viewport", &mixture.id));
+            let title = format!("Mixture {}: {}", mixture.id, mixture.name);
+            let builder = egui::ViewportBuilder::default()
+                .with_title(title)
+                .with_inner_size([860.0, 480.0]);
+
+            ui.ctx()
+                .show_viewport_immediate(viewport_id, builder, |ui, _class| {
+                    if ui.input(|i| i.viewport().close_requested()) {
+                        close_ids.push(mixture.id.clone());
+                    }
+                    mixture.show(ui);
+                });
+        }
+        for id in close_ids {
+            self.close_inspected_mixture(&id);
         }
 
         action

@@ -37,6 +37,8 @@ impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
             .into_color32();
         let tip = format!("{}\nParts: {}", self.range_paint.tooltip_text(), self.parts);
 
+        let mut decr_has_focus = false;
+        let mut incr_has_focus = false;
         let frame_resp = egui::Frame::NONE
             .fill(bg)
             .corner_radius(4.0)
@@ -48,7 +50,9 @@ impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
                         let decr_btn =
                             egui::Button::new(egui::RichText::new("−").color(fg).strong())
                                 .frame(false);
-                        if ui.add_enabled(self.parts > 0, decr_btn).clicked() {
+                        let decr_resp = ui.add_enabled(self.parts > 0, decr_btn);
+                        decr_has_focus = decr_resp.has_focus();
+                        if decr_resp.clicked() {
                             self.parts -= 1;
                             action = MixComponentAction::Changed;
                         }
@@ -63,7 +67,9 @@ impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
                         let incr_btn =
                             egui::Button::new(egui::RichText::new("+").color(fg).strong())
                                 .frame(false);
-                        if ui.add(incr_btn).clicked() {
+                        let incr_resp = ui.add(incr_btn);
+                        incr_has_focus = incr_resp.has_focus();
+                        if incr_resp.clicked() {
                             self.parts += 1;
                             action = MixComponentAction::Changed;
                         }
@@ -76,8 +82,24 @@ impl<M: PaintMedium> ShowEpaint for MixComponent<M> {
             .interact(egui::Sense::click())
             .on_hover_text(tip);
         if interact.clicked() {
+            interact.request_focus();
             self.parts += 1;
             action = MixComponentAction::Changed;
+        }
+        if interact.hovered() || interact.has_focus() || decr_has_focus || incr_has_focus {
+            let (up, down) = ui.ctx().input(|i| {
+                (
+                    i.key_pressed(egui::Key::ArrowUp),
+                    i.key_pressed(egui::Key::ArrowDown),
+                )
+            });
+            if up {
+                self.parts += 1;
+                action = MixComponentAction::Changed;
+            } else if down && self.parts > 0 {
+                self.parts -= 1;
+                action = MixComponentAction::Changed;
+            }
         }
         interact.context_menu(|ui| {
             ui.label(egui::RichText::new(self.range_paint.name()).strong());

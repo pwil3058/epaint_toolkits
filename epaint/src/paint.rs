@@ -167,7 +167,7 @@ impl<M: PaintMedium> TooltipText for RangePaint<M> {
             string.push_str(&self.paint.notes);
         }
         string.push('\n');
-        string.push_str(&self.series_id.name);
+        string.push_str(&self.series_id.range_name);
         string.push('\n');
         string.push_str(&self.series_id.proprietor);
         string.push('\n');

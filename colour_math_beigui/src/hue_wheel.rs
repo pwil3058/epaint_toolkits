@@ -134,6 +134,10 @@ impl ColouredShape {
         &self.id
     }
 
+    pub fn shape(&self) -> &Shape {
+        &self.shape
+    }
+
     fn xy(&self, scalar_attribute: ScalarAttributeType, zoom: &Zoom) -> Point {
         match self.cached_point {
             CachedPoint::Hued(point) => {

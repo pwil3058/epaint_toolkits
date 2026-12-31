@@ -47,7 +47,7 @@ impl PaintFactory {
         let series = self.paint_series.borrow();
         let series_id = series.range_id();
         self.file_manager.update_session_is_saveable(
-            !series_id.proprietor.is_empty() && !series_id.name.is_empty(),
+            !series_id.proprietor.is_empty() && !series_id.range_name.is_empty(),
         );
     }
 
@@ -151,7 +151,7 @@ impl PaintFactory {
         self.unguarded_reset();
         let id = new_series.range_id();
         self.proprietor_entry.set_text(&id.proprietor);
-        self.series_name_entry.set_text(&id.name);
+        self.series_name_entry.set_text(&id.range_name);
         {
             let mut series = self.paint_series.borrow_mut();
             *series = new_series;

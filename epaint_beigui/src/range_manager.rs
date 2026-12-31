@@ -63,9 +63,9 @@ where
     pub fn tab_title(&self) -> String {
         let id = self.range_id();
         if id.proprietor.is_empty() {
-            id.name.clone()
+            id.range_name.clone()
         } else {
-            format!("{} ({})", id.name, id.proprietor)
+            format!("{} ({})", id.range_name, id.proprietor)
         }
     }
 

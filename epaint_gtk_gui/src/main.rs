@@ -78,7 +78,7 @@ fn main() {
     let range_paint = LegacyRangePaint::from((
         &paint,
         &PaintRangeId {
-            name: "Series".to_string(),
+            range_name: "Series".to_string(),
             proprietor: "Owner".to_string(),
         },
     ));

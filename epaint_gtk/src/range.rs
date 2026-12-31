@@ -30,8 +30,8 @@ use gtk3_ext::gtkx::notebook::TabRemoveLabelBuilder;
 use epaint::{
     PaintRangeId,
     legacy_paint::LegacyRangePaint,
-    properties::PropertyTypes,
     legacy_paint_range::{LegacyPaintRange, LegacyRangePaintFinder},
+    properties::PropertyTypes,
 };
 
 use crate::{
@@ -369,12 +369,12 @@ impl RcRangeBinder for Rc<RangeBinder> {
             Err(index) => {
                 let l_text = format!(
                     "{}\n{}",
-                    new_range.range_id().name,
+                    new_range.range_id().range_name,
                     new_range.range_id().proprietor,
                 );
                 let tt_text = format!(
                     "Remove {} ({}) from the tool kit",
-                    new_range.range_id().name,
+                    new_range.range_id().range_name,
                     new_range.range_id().proprietor,
                 );
                 let label = TabRemoveLabelBuilder::new()
@@ -386,7 +386,7 @@ impl RcRangeBinder for Rc<RangeBinder> {
                 label.connect_remove_page(move || self_c.remove_range(&sid));
                 let l_text = format!(
                     "{} ({})",
-                    new_range.range_id().name,
+                    new_range.range_id().range_name,
                     new_range.range_id().proprietor,
                 );
                 let menu_label = gtk::Label::new(Some(l_text.as_str()));

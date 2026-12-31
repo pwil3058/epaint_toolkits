@@ -149,7 +149,7 @@ impl TooltipText for LegacyRangePaint {
         string.push('\n');
         string.push_str(&self.paint.notes);
         string.push('\n');
-        string.push_str(&self.series_id.name);
+        string.push_str(&self.series_id.range_name);
         string.push('\n');
         string.push_str(&self.series_id.proprietor);
 
@@ -185,7 +185,7 @@ mod paint_tests {
     #[test]
     fn test_paint_from() {
         let series_id = PaintRangeId {
-            name: "name".to_string(),
+            range_name: "name".to_string(),
             proprietor: "Proprieter".to_string(),
         };
         let target_paint = LegacyRangePaint {
@@ -223,7 +223,7 @@ mod paint_tests {
             properties: Properties(vec![Property::from((PropertyType::Transparency, 2))]),
         };
         let series_id = PaintRangeId {
-            name: "DS".to_string(),
+            range_name: "DS".to_string(),
             proprietor: "WC".to_string(),
         };
         let colln_paint: LegacyRangePaint = (&paint, &series_id).into();

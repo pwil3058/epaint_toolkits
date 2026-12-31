@@ -41,6 +41,7 @@ pub struct Palette<M: PaintMedium> {
     pub session_editor: MixingSessionEditor<M>,
     pub status_message: String,
     pub hue_wheel: MixtureHueWheel,
+    pub inspected_mixtures: Vec<Mixture<M>>,
 }
 
 impl<M: PaintMedium> Palette<M>
@@ -122,6 +123,22 @@ where
                 self.hue_wheel.wheel.add_item(mix.targeted_rgb_shape());
             }
         }
+        self.inspected_mixtures
+            .retain(|m| self.session_editor.mixture_list.mixture(&m.id).is_some());
+    }
+
+    pub fn inspect_mixture(&mut self, id: &str) {
+        if let Some(mix) = self.session_editor.mixture_list.mixture(id).cloned() {
+            if let Some(existing) = self.inspected_mixtures.iter_mut().find(|m| m.id == mix.id) {
+                *existing = mix;
+            } else {
+                self.inspected_mixtures.push(mix);
+            }
+        }
+    }
+
+    pub fn close_inspected_mixture(&mut self, id: &str) {
+        self.inspected_mixtures.retain(|m| m.id != id);
     }
 }
 
@@ -193,6 +210,7 @@ where
             session_editor: session_builder.build(),
             status_message: String::new(),
             hue_wheel: wheel_maker.build(),
+            inspected_mixtures: Vec::new(),
         }
     }
 }

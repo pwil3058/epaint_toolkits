@@ -44,7 +44,6 @@ impl<M: PaintMedium, A: Clone + PartialEq + Eq> ShowEpaint for MixtureList<M, A>
                         self.header_button(ui, header, MixtureSortColumn::Property(idx));
                     }
 
-                    ui.add(egui::Label::new(egui::RichText::new("Components").strong()));
                     self.header_button(ui, "Notes", MixtureSortColumn::Notes);
                     ui.end_row();
 
@@ -193,10 +192,6 @@ fn render_mixture_row<M: PaintMedium, A: Clone + PartialEq + Eq>(
         let resp = coloured_text_cell(ui, abbrev, mix_bg, mix_fg, is_selected);
         update_action(&resp, id, menu, &mut action);
     }
-
-    let comp_summary = MixtureList::<M, A>::components_summary(mixture);
-    let comp_resp = coloured_text_cell(ui, &comp_summary, mix_bg, mix_fg, is_selected);
-    update_action(&comp_resp, id, menu, &mut action);
 
     let notes_resp = ui.selectable_label(is_selected, &mixture.notes);
     update_action(&notes_resp, id, menu, &mut action);
