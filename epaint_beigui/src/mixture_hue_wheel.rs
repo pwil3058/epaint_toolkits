@@ -2,10 +2,11 @@
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{Colour, ScalarAttributeType};
-use colour_math_beigui::{HueWheel, MakeColouredShape, Shape};
+use colour_math_beigui::{HueWheel, Point};
 use epaint::PaintMedium;
 use epaint::mixtures::Mixture;
 
+use crate::hue_wheel::{HueWheelItem, IntoHueItem, MakeColouredShape};
 use crate::{ContextMenu, MixComponents};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,27 +43,34 @@ impl MixtureHueWheel {
         self.wheel.set_target_colour(colour);
     }
 
-    pub fn menu_for_id(&self, id: &str) -> Option<ContextMenu<MixtureWheelAction>> {
-        let shape = self.wheel.shapes.iter().find(|s| s.id() == id)?;
-        match shape.shape {
-            Shape::Diamond => Some(
+    pub fn menu_for_point(&self, point: &Point) -> Option<ContextMenu<MixtureWheelAction>> {
+        let coloured_shape = self.wheel.item_at_point(*point)?;
+        let item_id = coloured_shape.id();
+        match coloured_shape.shape().into_hue_item() {
+            HueWheelItem::Mixture => Some(
                 ContextMenu::new()
-                    .item("Edit", MixtureWheelAction::EditMixture(id.to_string()))
+                    .item("Edit", MixtureWheelAction::EditMixture(item_id.to_string()))
                     .item(
                         "Inspect",
-                        MixtureWheelAction::InspectMixture(id.to_string()),
+                        MixtureWheelAction::InspectMixture(item_id.to_string()),
                     )
-                    .item("Remove", MixtureWheelAction::RemoveMixture(id.to_string())),
-            ),
-            Shape::Square => Some(
-                ContextMenu::new()
-                    .item("Inspect", MixtureWheelAction::InspectPaint(id.to_string()))
                     .item(
-                        "Remove from Palette",
-                        MixtureWheelAction::RemovePaint(id.to_string()),
+                        "Remove",
+                        MixtureWheelAction::RemoveMixture(item_id.to_string()),
                     ),
             ),
-            Shape::Circle => None,
+            HueWheelItem::Paint => Some(
+                ContextMenu::new()
+                    .item(
+                        "Inspect",
+                        MixtureWheelAction::InspectPaint(item_id.to_string()),
+                    )
+                    .item(
+                        "Remove from Palette",
+                        MixtureWheelAction::RemovePaint(item_id.to_string()),
+                    ),
+            ),
+            _ => None,
         }
     }
 

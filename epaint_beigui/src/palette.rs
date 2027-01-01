@@ -5,15 +5,18 @@ use std::marker::PhantomData;
 use serde::{Serialize, de::DeserializeOwned};
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math::{Colour, ScalarAttributeType};
-use colour_math_beigui::{ColourAttributeType, MakeColouredShape};
+use colour_math::{Colour, RGB, ScalarAttributeType};
+use colour_math_beigui::ColourAttributeType;
 
 use epaint::mixtures::{MixingSession, Mixture};
 use epaint::paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
-use crate::{MixingSessionEditor, MixtureHueWheel, MixtureMaker, PaintRangeManager, SessionAction};
+use crate::{
+    MakeColouredShape, MixingSessionEditor, MixtureHueWheel, MixtureMaker, PaintRangeManager,
+    SessionAction,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PaletteAction {
@@ -59,16 +62,18 @@ where
         self.mixture_maker.sync_button_states();
     }
 
-    pub fn remove_paint(&mut self, key: &str) {
+    pub fn remove_paint(&mut self, range_paint: &RangePaint<M>) {
         if self
             .mixture_maker
             .mix_components
-            .remove_paint(key)
+            .remove_paint(range_paint.id())
             .is_some()
         {
             self.mixture_maker.update_colour();
         }
-        self.hue_wheel.wheel.remove_item(key);
+        self.hue_wheel
+            .wheel
+            .remove_item(&range_paint.coloured_shape_key());
         self.mixture_maker.sync_button_states();
     }
 
@@ -87,11 +92,15 @@ where
     }
 
     pub fn commit_mixture(&mut self, mixture: Mixture<M>) {
-        self.hue_wheel.wheel.remove_item(&mixture.id);
-        self.hue_wheel.wheel.remove_item(&mixture.targeted_rgb_id());
+        self.hue_wheel
+            .wheel
+            .remove_item(&mixture.coloured_shape_key());
+        self.hue_wheel.wheel.set_target_colour(None::<&RGB<u8>>);
         self.hue_wheel.wheel.add_item(mixture.coloured_shape());
-        if mixture.targeted_colour.is_some() {
-            self.hue_wheel.wheel.add_item(mixture.targeted_rgb_shape());
+        if let Some(targeted_colour) = mixture.targeted_colour {
+            self.hue_wheel
+                .wheel
+                .set_target_colour(Some(&targeted_colour));
         }
         self.session_editor.add_or_update_mixture(mixture);
     }
@@ -104,12 +113,18 @@ where
         self.set_target_colour(mixture.targeted_colour.as_ref());
     }
 
-    pub fn remove_mixture_from_wheel(&mut self, id: &str) {
-        if let Some(mix) = self.session_editor.mixture_list.mixture(id) {
-            let target_id = mix.targeted_rgb_id();
-            self.hue_wheel.wheel.remove_item(&target_id);
+    pub fn remove_mixture_from_wheel(&mut self, mixture: &Mixture<M>) {
+        if self
+            .session_editor
+            .mixture_list
+            .mixture(mixture.id())
+            .is_some()
+        {
+            self.hue_wheel.wheel.set_target_colour(None::<&RGB<u8>>);
         }
-        self.hue_wheel.wheel.remove_item(id);
+        self.hue_wheel
+            .wheel
+            .remove_item(&mixture.coloured_shape_key());
     }
 
     pub fn sync_hue_wheel_from_session(&mut self) {
@@ -119,8 +134,10 @@ where
         }
         for mix in &self.session_editor.mixture_list.mixtures {
             self.hue_wheel.wheel.add_item(mix.coloured_shape());
-            if mix.targeted_colour.is_some() {
-                self.hue_wheel.wheel.add_item(mix.targeted_rgb_shape());
+            if let Some(targeted_colour) = mix.targeted_colour {
+                self.hue_wheel
+                    .wheel
+                    .set_target_colour(Some(&targeted_colour));
             }
         }
         self.inspected_mixtures

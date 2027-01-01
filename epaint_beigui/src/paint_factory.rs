@@ -16,8 +16,8 @@ use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
 use crate::{
-    ButtonBar, ButtonItem, ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable, TakenPaint,
-    TextEntry,
+    ButtonBar, ButtonItem, ContextMenu, MakeColouredShape, PaintEditor, PaintHueWheel,
+    PaintRangeTable, TakenPaint, TextEntry,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -139,21 +139,23 @@ where
         match self.paint_editor.take_paint() {
             Ok(TakenPaint::New(paint)) => {
                 let key = paint.key().to_string();
+                let cs_key = paint.coloured_shape_key();
                 self.add_or_replace_paint(paint);
-                self.paint_table.selected_key = Some(key.clone());
-                self.hue_wheel.selected_key = Some(key.clone());
                 self.status_message = format!("Added paint '{key}'");
+                self.paint_table.selected_key = Some(key);
+                self.hue_wheel.selected_key = Some(cs_key);
             }
             Ok(TakenPaint::Edited { edited, original }) => {
                 if edited.key() != original.key() {
                     let _ = self.paint_table.paint_range.remove(original.key());
-                    self.hue_wheel.remove_paint(original.key());
+                    self.hue_wheel.remove_paint(&original.coloured_shape_key());
                 }
                 let key = edited.key().to_string();
+                let cs_key = edited.coloured_shape_key();
                 self.add_or_replace_paint(edited);
-                self.paint_table.selected_key = Some(key.clone());
-                self.hue_wheel.selected_key = Some(key.clone());
                 self.status_message = format!("Updated paint '{key}'");
+                self.paint_table.selected_key = Some(key);
+                self.hue_wheel.selected_key = Some(cs_key);
             }
             Err(err) => {
                 self.status_message = err.to_string();
@@ -163,7 +165,7 @@ where
 
     fn add_or_replace_paint(&mut self, paint: Paint<M>) {
         if let Some(old) = self.paint_table.paint_range.add(paint.clone()) {
-            self.hue_wheel.remove_paint(old.key());
+            self.hue_wheel.remove_paint(&old.coloured_shape_key());
         }
         self.hue_wheel.add_paint(&paint);
     }
@@ -180,7 +182,7 @@ where
         if let Some(paint) = self.paint_table.paint_range.get_paint(key).cloned() {
             self.paint_editor.edit_paint(&paint);
             self.paint_table.selected_key = Some(key.to_string());
-            self.hue_wheel.selected_key = Some(key.to_string());
+            self.hue_wheel.selected_key = Some(paint.coloured_shape_key());
             self.status_message = format!("Editing '{key}'");
         }
     }
@@ -190,8 +192,8 @@ where
     }
 
     pub fn perform_remove_paint(&mut self, key: &str) {
-        if self.paint_table.paint_range.remove(key).is_ok() {
-            self.hue_wheel.remove_paint(key);
+        if let Ok(paint) = self.paint_table.paint_range.remove(key) {
+            self.hue_wheel.remove_paint(&paint.coloured_shape_key());
             if self.paint_table.selected_key.as_deref() == Some(key) {
                 self.paint_table.selected_key = None;
             }

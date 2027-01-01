@@ -2,12 +2,12 @@
 
 use colour_math::ScalarAttributeType;
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math_beigui::{HueWheel, MakeColouredShape};
+use colour_math_beigui::{ColouredShapeKey, HueWheel};
 
 use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
 
-use crate::ContextMenu;
+use crate::{ContextMenu, MakeColouredShape};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaintWheelAction<A: Clone> {
@@ -20,7 +20,7 @@ pub enum PaintWheelAction<A: Clone> {
 #[derive(Debug)]
 pub struct PaintHueWheel<A = ()> {
     pub wheel: HueWheel,
-    pub selected_key: Option<String>,
+    pub selected_key: Option<ColouredShapeKey>,
     pub context_menu: ContextMenu<A>,
 }
 
@@ -33,9 +33,9 @@ impl<A: Clone> PaintHueWheel<A> {
         let _ = self.wheel.add_item(paint.coloured_shape());
     }
 
-    pub fn remove_paint(&mut self, key: &str) {
+    pub fn remove_paint(&mut self, key: &ColouredShapeKey) {
         let _ = self.wheel.remove_item(key);
-        if self.selected_key.as_deref() == Some(key) {
+        if self.selected_key == Some(key.clone()) {
             self.selected_key = None;
         }
     }
