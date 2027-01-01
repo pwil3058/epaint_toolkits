@@ -9,8 +9,6 @@ use serde::{Deserialize, Serialize};
 use colour_math::{Colour, IntoRGB};
 use colour_math::{LightLevel, RGB, ScalarAttributeType, mixing::WeightedAverageMixer};
 
-use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
-
 use colour_math_derive::Colour;
 
 use crate::paint::RangePaint;
@@ -62,20 +60,27 @@ impl<M: PaintMedium> Mixture<M> {
         self.targeted_colour
     }
 
-    pub fn targeted_rgb_shape(&self) -> ColouredShape {
-        let tooltip_text = format!("Target for: {}", self.tooltip_text());
-        let id = self.targeted_rgb_id();
-        ColouredShape::new(
-            &self.targeted_colour.expect("programmer error"),
-            &id,
-            &tooltip_text,
-            Shape::Circle,
-        )
-    }
-
-    pub fn targeted_rgb_id(&self) -> String {
-        format!("TARGET({})", self.name)
-    }
+    // pub fn targeted_rgb_coloured_shape(&self) -> ColouredShape {
+    // let tooltip_text = format!("Target for: {}", self.tooltip_text());
+    // let id = self.targeted_rgb_id();
+    // ColouredShape::new(
+    // &self.targeted_colour.expect("programmer error"),
+    // &id,
+    // &tooltip_text,
+    // Shape::Circle,
+    // )
+    // }
+    //
+    // pub fn targeted_rgb_coloured_shape_key(&self) -> ColouredShapeKey {
+    // ColouredShapeKey {
+    // id: self.targeted_rgb_id(),
+    // shape: Shape::Circle,
+    // }
+    // }
+    //
+    // pub fn targeted_rgb_id(&self) -> String {
+    // format!("TARGET({})", self.name)
+    // }
 
     pub fn components(&self) -> impl Iterator<Item = &(RangePaint<M>, u64)> {
         self.components.iter()
@@ -97,13 +102,6 @@ impl<M: PaintMedium> TooltipText for Mixture<M> {
 impl<M: PaintMedium> LabelText for Mixture<M> {
     fn label_text(&self) -> String {
         format!("Mix {}: {}", self.id, self.name)
-    }
-}
-
-impl<M: PaintMedium> MakeColouredShape for Mixture<M> {
-    fn coloured_shape(&self) -> ColouredShape {
-        let tooltip_text = self.tooltip_text();
-        ColouredShape::new(&self.colour, &self.id, &tooltip_text, Shape::Diamond)
     }
 }
 

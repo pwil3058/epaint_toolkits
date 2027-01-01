@@ -5,7 +5,7 @@ use serde_with::serde_as;
 
 use colour_math::ScalarAttributeType;
 use colour_math::{LightLevel, RGB};
-use colour_math_beigui::{ColouredShape, MakeColouredShape, Shape};
+
 use colour_math_derive::Colour;
 
 use crate::paint_medium::PaintMedium;
@@ -42,13 +42,6 @@ impl<M: PaintMedium> Paint<M> {
 
     pub fn key(&self) -> &str {
         &self.id
-    }
-}
-
-impl<M: PaintMedium> MakeColouredShape for Paint<M> {
-    fn coloured_shape(&self) -> ColouredShape {
-        let tooltip_text = self.tooltip_text();
-        ColouredShape::new(&self.colour, self.key(), &tooltip_text, Shape::Square)
     }
 }
 
@@ -149,13 +142,6 @@ impl<M: PaintMedium> RangePaint<M> {
 
     pub fn series_id(&self) -> &PaintRangeId {
         &self.series_id
-    }
-}
-
-impl<M: PaintMedium> MakeColouredShape for RangePaint<M> {
-    fn coloured_shape(&self) -> ColouredShape {
-        let tooltip_text = self.tooltip_text();
-        ColouredShape::new(&self.paint.colour, &self.key, &tooltip_text, Shape::Square)
     }
 }
 
