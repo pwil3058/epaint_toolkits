@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType};
-use colour_math_beigui::{ColourEditor, ColouredShape, HueWheel, Image, ScreenSampler, Shape};
+use colour_math_beigui::{
+    ColourEditor, ColouredShape, ColouredShapeKey, HueWheel, Image, ScreenSampler, Shape,
+};
 use colour_math_iced_lib::{
     ColourEditorMessage, ColourEditorUiState, HueWheelMessage, HueWheelUiState, HueWheelView,
     ManipulatorMessage, RGBHexMessage, ScreenSamplerMessage, update_colour_editor,
@@ -74,7 +76,11 @@ impl GuiRunner {
             (&HCV::WHITE, "hcv_white", "The lightest grey", Shape::Circle),
             (&HCV::BLACK, "hcv_black", "The darkest grey", Shape::Circle),
         ] {
-            wheel.add_item(ColouredShape::new(colour, name, tooltip, shape));
+            let key = ColouredShapeKey {
+                id: name.to_string(),
+                shape,
+            };
+            wheel.add_item(ColouredShape::new(key, colour, tooltip));
         }
 
         let (main_id, open_main) = window::open(window::Settings {

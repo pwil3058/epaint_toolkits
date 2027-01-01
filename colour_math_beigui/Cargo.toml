@@ -5,6 +5,8 @@ edition = "2024"
 
 [dependencies]
 xcap.workspace = true
+serde.workspace = true
 
 approximately_equal.workspace = true
 colour_math.workspace = true
+colour_math_derive.workspace = true

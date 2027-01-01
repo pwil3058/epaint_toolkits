@@ -8,6 +8,8 @@ use colour_math::{
     attributes::Value, hcv::HCV, hue::*, rgb::RGB,
 };
 
+use colour_math_derive::Colour;
+
 use crate::{DrawShapes, Point};
 
 #[derive(Debug)]
@@ -102,17 +104,23 @@ enum CachedPoint {
     Grey(Point),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ColouredShapeKey {
+    pub id: String,
+    pub shape: Shape,
+}
+
+#[derive(Debug, Colour)]
 pub struct ColouredShape {
-    id: String,
-    colour: HCV,
+    key: ColouredShapeKey,
+    #[colour]
+    colour: RGB<u8>,
     cached_point: CachedPoint,
     tooltip_text: String,
-    shape: Shape,
 }
 
 impl ColouredShape {
-    pub fn new(colour: &impl Colour, id: &str, tooltip_text: &str, shape: Shape) -> Self {
+    pub fn new(key: ColouredShapeKey, colour: &impl Colour, tooltip_text: &str) -> Self {
         let cached_point = if let Some(hue_angle) = colour.hue_angle() {
             CachedPoint::Hued(Point::from((hue_angle, UFDRNum::ONE)))
         } else {
@@ -121,21 +129,25 @@ impl ColouredShape {
                 y: FDRNum::ONE - FDRNum::from_prop(colour.value().into_prop()) * 2,
             })
         };
+
         Self {
-            id: id.to_string(),
-            colour: colour.into_hcv(),
+            key,
+            colour: colour.into_rgb(),
             cached_point,
             tooltip_text: tooltip_text.to_string(),
-            shape,
         }
     }
 
+    pub fn key(&self) -> &ColouredShapeKey {
+        &self.key
+    }
+
     pub fn id(&self) -> &str {
-        &self.id
+        &self.key.id
     }
 
     pub fn shape(&self) -> &Shape {
-        &self.shape
+        &self.key.shape
     }
 
     fn xy(&self, scalar_attribute: ScalarAttributeType, zoom: &Zoom) -> Point {
@@ -159,7 +171,7 @@ impl ColouredShape {
         draw_shapes.set_line_colour(&self.colour.best_foreground());
         draw_shapes.set_line_width(UFDRNum::from(0.01));
         let xy = self.xy(scalar_attribute, zoom);
-        match self.shape {
+        match self.key.shape {
             Shape::Circle => {
                 draw_shapes.draw_circle(xy, UFDRNum::SHAPE_RADIUS, true);
                 draw_shapes.draw_circle(xy, UFDRNum::SHAPE_RADIUS, false);
@@ -188,7 +200,7 @@ impl ColouredShape {
     ) -> Proximity {
         let delta = self.xy(scalar_attribute, zoom) - point;
         let distance = delta.hypot();
-        match self.shape {
+        match self.key.shape {
             Shape::Circle | Shape::BackSight => {
                 if distance < UFDRNum::SHAPE_RADIUS {
                     Proximity::Enclosed(distance)
@@ -220,36 +232,44 @@ impl ColouredShape {
 }
 
 pub trait MakeColouredShape {
+    const SHAPE: Shape;
+    fn coloured_shape_key(&self) -> ColouredShapeKey;
     fn coloured_shape(&self) -> ColouredShape;
+}
+
+impl<L: LightLevel> MakeColouredShape for RGB<L> {
+    const SHAPE: Shape = Shape::Circle;
+
+    fn coloured_shape_key(&self) -> ColouredShapeKey {
+        let id = format!("ID: {}", self.pango_string());
+        ColouredShapeKey {
+            id,
+            shape: Self::SHAPE,
+        }
+    }
+
+    fn coloured_shape(&self) -> ColouredShape {
+        let key = self.coloured_shape_key();
+        let tooltip_text = format!("RGB: {}", key.id);
+        ColouredShape::new(key, self, &tooltip_text)
+    }
 }
 
 impl<L: LightLevel> From<RGB<L>> for ColouredShape {
     fn from(rgb: RGB<L>) -> Self {
-        let id = format!("ID: {}", rgb.pango_string());
-        let tooltip_text = format!("RGB: {id}");
-        ColouredShape::new(&rgb, &id, &tooltip_text, Shape::Circle)
+        rgb.coloured_shape()
     }
 }
 
-impl Ord for ColouredShape {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.id.cmp(&other.id)
+impl<L: LightLevel> From<(RGB<L>, Shape)> for ColouredShape {
+    fn from((rgb, shape): (RGB<L>, Shape)) -> Self {
+        let pango_string = rgb.pango_string();
+        let id = format!("ID: {}", pango_string);
+        let key = ColouredShapeKey { id, shape };
+        let tooltip_text = format!("RGB: {}", pango_string);
+        Self::new(key, &rgb, &tooltip_text)
     }
 }
-
-impl PartialOrd for ColouredShape {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl PartialEq for ColouredShape {
-    fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
-    }
-}
-
-impl Eq for ColouredShape {}
 
 pub trait Graticule {
     fn draw_rings(num_rings: u8, zoom: &Zoom, draw_shapes: &impl DrawShapes) {
@@ -377,8 +397,8 @@ impl HueWheel {
     }
 
     pub fn add_item(&mut self, coloured_item: ColouredShape) -> Option<ColouredShape> {
-        let id = coloured_item.id();
-        match self.shapes.binary_search_by_key(&id, |s| s.id()) {
+        let key = coloured_item.key();
+        match self.shapes.binary_search_by_key(&key, |s| s.key()) {
             Ok(index) => {
                 self.shapes.push(coloured_item);
                 let old = self.shapes.swap_remove(index);
@@ -391,8 +411,8 @@ impl HueWheel {
         }
     }
 
-    pub fn remove_item(&mut self, id: &str) -> Option<ColouredShape> {
-        match self.shapes.binary_search_by_key(&id, |s| s.id()) {
+    pub fn remove_item(&mut self, key: &ColouredShapeKey) -> Option<ColouredShape> {
+        match self.shapes.binary_search_by_key(&key, |s| s.key()) {
             Ok(index) => Some(self.shapes.remove(index)),
             Err(_) => None,
         }
@@ -404,9 +424,13 @@ impl HueWheel {
 
     pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
         if let Some(colour) = colour {
-            let target =
-                ColouredShape::new(colour, "###target###", "Target Colour", Shape::BackSight);
-            self.target = Some(target);
+            let id = "###target###".to_string();
+            let key = ColouredShapeKey {
+                id,
+                shape: Shape::BackSight,
+            };
+            let tooltip_text = format!("Target Colour ({})", colour.pango_string());
+            self.target = Some(ColouredShape::new(key, colour, &tooltip_text));
         } else {
             self.target = None;
         }

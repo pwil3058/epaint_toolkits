@@ -16,7 +16,7 @@ use gtk3_ext::{
 };
 use path_utilities::expand_home_dir_or_mine;
 
-use colour_math::{HCV, HueConstants, RGB, ScalarAttributeType, Value};
+use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType, Value};
 use colour_math_beigui::hue_wheel::{ColouredShape, Shape};
 use colour_math_gtk::{
     attributes::ColourAttributeDisplayStack, colour_edit::ColourEditorBuilder,
@@ -95,24 +95,9 @@ fn main() {
         .menu_item_specs(&[("add", ("Add", None, Some("Add something")).into(), 0)])
         .build();
     vbox.pack_start(gtk_hue_wheel.pwo(), true, true, 0);
-    gtk_hue_wheel.add_item(ColouredShape::new(
-        &HCV::RED,
-        "Red",
-        "Pure Red",
-        Shape::Square,
-    ));
-    gtk_hue_wheel.add_item(ColouredShape::new(
-        &HCV::YELLOW,
-        "Yellow",
-        "Pure Yellow",
-        Shape::Diamond,
-    ));
-    gtk_hue_wheel.add_item(ColouredShape::new(
-        &HCV::new_grey(Value::ONE / 2),
-        "Grey",
-        "Middle Grey",
-        Shape::Circle,
-    ));
+    gtk_hue_wheel.add_item(ColouredShape::from((RGB::<u8>::RED, Shape::Square)));
+    gtk_hue_wheel.add_item(ColouredShape::from((RGB::<u8>::YELLOW, Shape::Diamond)));
+    gtk_hue_wheel.add_item(ColouredShape::from((RGB::<u8>::MEDIUM_GREY, Shape::Circle)));
 
     let colour_editor = ColourEditorBuilder::new().attributes(&attributes).build();
     let cads_c = Rc::clone(&cads);
