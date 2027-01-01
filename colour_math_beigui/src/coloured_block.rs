@@ -113,12 +113,8 @@ impl ColouredBlock {
         self.colour = colour.into_rgb::<u8>()
     }
 
-    pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
-        self.target_colour = if let Some(colour) = colour {
-            Some(colour.into_rgb::<u8>())
-        } else {
-            None
-        }
+    pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
+        self.target_colour = colour.copied()
     }
 
     pub fn set_width(&mut self, width: UFDRNum) {

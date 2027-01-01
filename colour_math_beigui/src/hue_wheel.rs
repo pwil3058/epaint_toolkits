@@ -392,7 +392,7 @@ impl HueWheel {
         self.shapes.clear();
     }
 
-    pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
+    pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
         if let Some(colour) = colour {
             let id = "###target###".to_string();
             let key = ColouredShapeKey {

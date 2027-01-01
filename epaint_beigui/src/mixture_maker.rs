@@ -143,6 +143,12 @@ impl<M: PaintMedium> MixtureMaker<M> {
         self.mixed_colour_display.set_colour(&colour);
     }
 
+    pub fn set_target_colour(&mut self, target_colour: Option<&RGB<u8>>) {
+        self.target_rgb = target_colour.copied();
+        self.mixed_colour_display.set_target_colour(target_colour);
+        self.attributes_display.set_target_colour(target_colour);
+    }
+
     pub fn sync_button_states(&mut self) {
         self.action_buttons.set_enabled(
             &MixtureMakerOp::SetTargetFromSamples,

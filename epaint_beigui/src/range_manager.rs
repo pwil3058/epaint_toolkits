@@ -9,7 +9,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use path_utilities::absolute_path_buf;
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math::{Colour, HCV, ScalarAttributeType};
+use colour_math::{RGB, ScalarAttributeType};
 use colour_math_beigui::ColourAttributeType;
 
 use epaint::PaintRangeId;
@@ -69,7 +69,7 @@ where
         }
     }
 
-    pub fn set_target_colour(&mut self, colour: Option<&HCV>) {
+    pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
         self.hue_wheel.wheel.set_target_colour(colour);
     }
 }
@@ -80,7 +80,7 @@ pub struct LoadedRangePageBuilder<M: PaintMedium> {
     table_width: Option<UFDRNum>,
     table_attr_types: Option<Vec<ColourAttributeType>>,
     wheel_attr_types: Option<Vec<ScalarAttributeType>>,
-    target_colour: Option<HCV>,
+    target_colour: Option<RGB<u8>>,
 }
 
 impl<M: PaintMedium> LoadedRangePageBuilder<M>
@@ -113,7 +113,7 @@ where
         self
     }
 
-    pub fn target_colour(&mut self, colour: Option<&HCV>) -> &mut Self {
+    pub fn target_colour(&mut self, colour: Option<&RGB<u8>>) -> &mut Self {
         self.target_colour = colour.copied();
         self
     }
@@ -200,7 +200,7 @@ where
 pub struct PaintRangeManager<M: PaintMedium> {
     pub pages: Vec<RangePageSlot<M>>,
     pub active_tab: usize,
-    pub target_colour: Option<HCV>,
+    pub target_colour: Option<RGB<u8>>,
     pub has_target: bool,
     pub toolbar: ButtonBar<RangeToolbarOp>,
     table_width: Option<UFDRNum>,
@@ -338,8 +338,8 @@ where
         }
     }
 
-    pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
-        self.target_colour = colour.map(|c| c.into_hcv());
+    pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
+        self.target_colour = colour.copied();
         self.has_target = self.target_colour.is_some();
         let target_ref = self.target_colour.as_ref();
         for slot in &mut self.pages {

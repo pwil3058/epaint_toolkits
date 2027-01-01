@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math::{Colour, ScalarAttributeType};
+use colour_math::{RGB, ScalarAttributeType};
 use colour_math_beigui::{HueWheel, Point};
 use epaint::PaintMedium;
 use epaint::mixtures::Mixture;
@@ -39,7 +39,7 @@ impl MixtureHueWheel {
         MixtureHueWheelBuilder::default()
     }
 
-    pub fn set_target_colour(&mut self, colour: Option<&impl Colour>) {
+    pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
         self.wheel.set_target_colour(colour);
     }
 

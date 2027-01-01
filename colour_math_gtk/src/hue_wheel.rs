@@ -81,7 +81,12 @@ impl GtkHueWheel {
     }
 
     pub fn set_target_colour(&self, colour: Option<&impl GdkColour>) {
-        self.hue_wheel.borrow_mut().set_target_colour(colour);
+        let rgb = if let Some(colour) = colour {
+            Some(&colour.into_rgb())
+        } else {
+            None
+        };
+        self.hue_wheel.borrow_mut().set_target_colour(rgb);
     }
 
     pub fn update_popup_condns(&self, changed_condns: MaskedCondns) {
