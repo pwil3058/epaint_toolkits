@@ -231,36 +231,6 @@ impl ColouredShape {
     }
 }
 
-pub trait MakeColouredShape {
-    const SHAPE: Shape;
-    fn coloured_shape_key(&self) -> ColouredShapeKey;
-    fn coloured_shape(&self) -> ColouredShape;
-}
-
-impl<L: LightLevel> MakeColouredShape for RGB<L> {
-    const SHAPE: Shape = Shape::Circle;
-
-    fn coloured_shape_key(&self) -> ColouredShapeKey {
-        let id = format!("ID: {}", self.pango_string());
-        ColouredShapeKey {
-            id,
-            shape: Self::SHAPE,
-        }
-    }
-
-    fn coloured_shape(&self) -> ColouredShape {
-        let key = self.coloured_shape_key();
-        let tooltip_text = format!("RGB: {}", key.id);
-        ColouredShape::new(key, self, &tooltip_text)
-    }
-}
-
-impl<L: LightLevel> From<RGB<L>> for ColouredShape {
-    fn from(rgb: RGB<L>) -> Self {
-        rgb.coloured_shape()
-    }
-}
-
 impl<L: LightLevel> From<(RGB<L>, Shape)> for ColouredShape {
     fn from((rgb, shape): (RGB<L>, Shape)) -> Self {
         let pango_string = rgb.pango_string();
