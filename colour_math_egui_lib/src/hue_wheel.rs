@@ -2,16 +2,36 @@
 
 pub(crate) use eframe::egui;
 
-use colour_math_beigui::HueWheel;
+use colour_math_beigui::{ColouredShape, HueWheel};
 
 use crate::drawer::Drawer;
 use crate::*;
+
+pub trait ShowHueWheelWithMenu {
+    fn show_with_menu<A: Clone + Send + Sync + 'static>(
+        &mut self,
+        ui: &mut egui::Ui,
+        menu_for: impl FnMut(&ColouredShape) -> Option<Vec<(&'static str, A)>>,
+    ) -> Option<A>;
+}
 
 impl ShowColourMath for HueWheel {
     type Output = ();
 
     fn show(&mut self, ui: &mut egui::Ui) {
+        let _ = self.show_with_menu::<()>(ui, |_| None);
+    }
+}
+
+impl ShowHueWheelWithMenu for HueWheel {
+    fn show_with_menu<A: Clone + Send + Sync + 'static>(
+        &mut self,
+        ui: &mut egui::Ui,
+        mut menu_for: impl FnMut(&ColouredShape) -> Option<Vec<(&'static str, A)>>,
+    ) -> Option<A> {
+        let mut chosen = None;
         let side_dimension = f32::from(self.side_dimension);
+
         ui.vertical(|ui| {
             ui.horizontal(|ui| {
                 for &attr in &self.scalar_attributes {
@@ -71,6 +91,34 @@ impl ShowColourMath for HueWheel {
                     });
                 }
             }
+
+            if resp.secondary_clicked()
+                && let Some(pos) = resp.interact_pointer_pos()
+            {
+                let backend_point = drawer.transform_pos2(pos);
+                let hit = self
+                    .item_at_point(backend_point)
+                    .and_then(|cs| menu_for(cs).map(|items| (cs.id().to_string(), items)));
+                ui.data_mut(|d| d.insert_temp(resp.id, hit));
+            }
+
+            if let Some((id, items)) = ui
+                .data(|d| d.get_temp::<Option<(String, Vec<(&'static str, A)>)>>(resp.id))
+                .flatten()
+            {
+                resp.context_menu(|ui| {
+                    ui.label(egui::RichText::new(&id).strong());
+                    ui.separator();
+                    for (label, act) in &items {
+                        if ui.button(*label).clicked() {
+                            chosen = Some(act.clone());
+                            ui.close();
+                        }
+                    }
+                });
+            }
         });
+
+        chosen
     }
 }
