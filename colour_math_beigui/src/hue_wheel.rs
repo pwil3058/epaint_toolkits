@@ -110,6 +110,12 @@ pub struct ColouredItemKey {
     pub shape: Shape,
 }
 
+impl ColouredItemKey {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+}
+
 #[derive(Debug, Colour)]
 pub struct ColouredShape {
     key: ColouredItemKey,
