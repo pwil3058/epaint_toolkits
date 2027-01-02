@@ -3,7 +3,7 @@
 use eframe::egui;
 
 use colour_math::{HCV, HueConstants, RGBConstants};
-use colour_math_beigui::{ColouredShape, ColouredShapeKey, HueWheel, Shape};
+use colour_math_beigui::{ColouredItemKey, ColouredShape, HueWheel, Shape};
 
 use colour_math_egui_lib::ShowColourMath;
 
@@ -53,7 +53,7 @@ impl GuiRunner {
             (&HCV::WHITE, "hcv_white", "The lightest grey", Shape::Circle),
             (&HCV::BLACK, "hcv_black", "The darkest grey", Shape::Circle),
         ] {
-            let key = ColouredShapeKey {
+            let key = ColouredItemKey {
                 id: name.to_string(),
                 shape,
             };

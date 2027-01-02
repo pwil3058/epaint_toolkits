@@ -105,14 +105,14 @@ enum CachedPoint {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ColouredShapeKey {
+pub struct ColouredItemKey {
     pub id: String,
     pub shape: Shape,
 }
 
 #[derive(Debug, Colour)]
 pub struct ColouredShape {
-    key: ColouredShapeKey,
+    key: ColouredItemKey,
     #[colour]
     colour: RGB<u8>,
     cached_point: CachedPoint,
@@ -120,7 +120,7 @@ pub struct ColouredShape {
 }
 
 impl ColouredShape {
-    pub fn new(key: ColouredShapeKey, colour: &impl Colour, tooltip_text: &str) -> Self {
+    pub fn new(key: ColouredItemKey, colour: &impl Colour, tooltip_text: &str) -> Self {
         let cached_point = if let Some(hue_angle) = colour.hue_angle() {
             CachedPoint::Hued(Point::from((hue_angle, UFDRNum::ONE)))
         } else {
@@ -138,7 +138,7 @@ impl ColouredShape {
         }
     }
 
-    pub fn key(&self) -> &ColouredShapeKey {
+    pub fn key(&self) -> &ColouredItemKey {
         &self.key
     }
 
@@ -235,7 +235,7 @@ impl<L: LightLevel> From<(RGB<L>, Shape)> for ColouredShape {
     fn from((rgb, shape): (RGB<L>, Shape)) -> Self {
         let pango_string = rgb.pango_string();
         let id = format!("ID: {}", pango_string);
-        let key = ColouredShapeKey { id, shape };
+        let key = ColouredItemKey { id, shape };
         let tooltip_text = format!("RGB: {}", pango_string);
         Self::new(key, &rgb, &tooltip_text)
     }
@@ -381,7 +381,7 @@ impl HueWheel {
         }
     }
 
-    pub fn remove_item(&mut self, key: &ColouredShapeKey) -> Option<ColouredShape> {
+    pub fn remove_item(&mut self, key: &ColouredItemKey) -> Option<ColouredShape> {
         match self.shapes.binary_search_by_key(&key, |s| s.key()) {
             Ok(index) => Some(self.shapes.remove(index)),
             Err(_) => None,
@@ -395,7 +395,7 @@ impl HueWheel {
     pub fn set_target_colour(&mut self, colour: Option<&RGB<u8>>) {
         if let Some(colour) = colour {
             let id = "###target###".to_string();
-            let key = ColouredShapeKey {
+            let key = ColouredItemKey {
                 id,
                 shape: Shape::BackSight,
             };

@@ -16,7 +16,7 @@ use gtk3_ext::{
 
 use crate::{attributes::ScalarAttributeSelector, colour::GdkColour};
 use colour_math::ScalarAttributeType;
-use colour_math_beigui::{ColouredShape, ColouredShapeKey, HueWheel};
+use colour_math_beigui::{ColouredItemKey, ColouredShape, HueWheel};
 use colour_math_cairo::*;
 
 type PopupCallback = Box<dyn Fn(&str)>;
@@ -70,7 +70,7 @@ impl GtkHueWheel {
         self.drawing_area.queue_draw();
     }
 
-    pub fn remove_item(&self, key: &ColouredShapeKey) {
+    pub fn remove_item(&self, key: &ColouredItemKey) {
         self.hue_wheel.borrow_mut().remove_item(key);
         self.drawing_area.queue_draw();
     }

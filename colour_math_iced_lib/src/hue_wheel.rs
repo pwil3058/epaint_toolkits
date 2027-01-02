@@ -7,7 +7,7 @@ use iced::{Alignment, Color, Element, Length, Padding, Rectangle, Renderer, Them
 
 use colour_math::ScalarAttributeType;
 use colour_math::fixed_denominator_rational_numbers::FDRNum;
-use colour_math_beigui::{ColouredShapeKey, HueWheel, Point};
+use colour_math_beigui::{ColouredItemKey, HueWheel, Point};
 
 use crate::ColourMathFrom;
 use crate::drawer::IcedDrawer;
@@ -20,7 +20,7 @@ pub enum HueWheelMessage {
     ZoomIn,
     ZoomOut,
     HoverChanged(Option<(String, iced::Point)>),
-    ShapeClicked(ColouredShapeKey),
+    ShapeClicked(ColouredItemKey),
     ShapeSecondaryClicked(String, iced::Point),
 }
 

@@ -16,7 +16,7 @@ use gtk3_ext::{
 };
 use path_utilities::expand_home_dir_or_mine;
 
-use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType, Value};
+use colour_math::{HueConstants, RGB, RGBConstants, ScalarAttributeType};
 use colour_math_beigui::hue_wheel::{ColouredShape, Shape};
 use colour_math_gtk::{
     attributes::ColourAttributeDisplayStack, colour_edit::ColourEditorBuilder,

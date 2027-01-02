@@ -2,7 +2,7 @@
 
 use colour_math::{HCV, HueConstants, RGB, RGBConstants, ScalarAttributeType};
 use colour_math_beigui::{
-    ColourEditor, ColouredShape, ColouredShapeKey, HueWheel, Image, ScreenSampler, Shape,
+    ColourEditor, ColouredItemKey, ColouredShape, HueWheel, Image, ScreenSampler, Shape,
 };
 use colour_math_iced_lib::{
     ColourEditorMessage, ColourEditorUiState, HueWheelMessage, HueWheelUiState, HueWheelView,
@@ -76,7 +76,7 @@ impl GuiRunner {
             (&HCV::WHITE, "hcv_white", "The lightest grey", Shape::Circle),
             (&HCV::BLACK, "hcv_black", "The darkest grey", Shape::Circle),
         ] {
-            let key = ColouredShapeKey {
+            let key = ColouredItemKey {
                 id: name.to_string(),
                 shape,
             };
