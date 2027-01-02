@@ -113,6 +113,10 @@ impl<M: PaintMedium> MixtureMaker<M> {
         self.mix_components.add_paint(&range_paint);
     }
 
+    pub fn average_sample_rgb(&self) -> Option<RGB<u8>> {
+        self.mixed_colour_display.average_sample_rgb()
+    }
+
     pub fn mixture(&self) -> Option<Mixture<M>> {
         if !self.is_ready_to_save() {
             None

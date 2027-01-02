@@ -86,6 +86,10 @@ where
         self.target_colour = target_colour.copied()
     }
 
+    pub fn set_target_colour_from_samples(&mut self) {
+        self.set_target_colour(self.mixture_maker.average_sample_rgb().as_ref())
+    }
+
     pub fn commit_mixture(&mut self, mixture: Mixture<M>) {
         self.hue_wheel
             .wheel

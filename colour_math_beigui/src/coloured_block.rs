@@ -192,10 +192,6 @@ impl ColouredBlock {
         }
     }
 
-    pub fn set_target_colour_from_samples(&mut self) {
-        self.set_target_colour(self.average_sample_rgb().as_ref())
-    }
-
     pub fn remove_image_at(&mut self, point: &Point) -> Option<SampleImage> {
         let mut index: Option<usize> = None;
         for (i, image) in self.sample_images.iter().enumerate().rev() {
