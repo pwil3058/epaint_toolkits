@@ -32,7 +32,7 @@ use gtk3_ext::{
 use colour_math::{HCV, LegacyWeightedAverageMixer, RGBConstants, ScalarAttributeType};
 use colour_math_cairo::CairoSetColour;
 
-use epaint_beigui::MakeColouredShape;
+use epaint_beigui::ColouredItem;
 
 #[cfg(feature = "targeted_mixtures")]
 use colour_math::{IntoRGB, LightLevel, RGB};
@@ -367,8 +367,7 @@ impl MixtureMixer {
 
     fn remove_range_paint(&self, range_paint: &LegacyRangePaint) {
         self.range_paint_spinner_box.remove_paint(range_paint);
-        self.hue_wheel
-            .remove_item(&range_paint.coloured_shape_key());
+        self.hue_wheel.remove_item(&range_paint.coloured_item_key());
     }
 
     fn contributions_changed(&self) {

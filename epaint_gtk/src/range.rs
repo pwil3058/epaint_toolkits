@@ -33,7 +33,7 @@ use epaint::{
     properties::PropertyTypes,
 };
 
-use epaint_beigui::MakeColouredShape;
+use epaint_beigui::ColouredItem;
 
 use crate::{
     icons,

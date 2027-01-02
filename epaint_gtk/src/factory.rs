@@ -18,14 +18,14 @@ use gtk3_ext::{
 
 use colour_math::ScalarAttributeType;
 
-use colour_math_beigui::ColouredShapeKey;
+use colour_math_beigui::ColouredItemKey;
 
 use colour_math_gtk::hue_wheel::{GtkHueWheel, GtkHueWheelBuilder};
 
 use epaint::properties::PropertyTypes;
 use epaint::{legacy_paint::LegacyPaint, legacy_paint_range::LegacyPaintRange};
 
-use epaint_beigui::hue_wheel::{HueWheelItem, MakeColouredShape};
+use epaint_beigui::hue_wheel::{ColouredItem, ColouredItemType};
 
 use crate::{
     list::{PaintListRow, PaintListViewSpec},
@@ -67,7 +67,7 @@ impl PaintFactory {
 
     fn do_add_paint_work(&self, paint: &LegacyPaint) {
         if let Some(old_paint) = self.paint_series.borrow_mut().add(paint.clone()) {
-            self.hue_wheel.remove_item(&old_paint.coloured_shape_key());
+            self.hue_wheel.remove_item(&old_paint.coloured_item_key());
             self.list_view.remove_row(old_paint.key());
         }
         self.hue_wheel.add_item(paint.coloured_shape());
@@ -77,9 +77,9 @@ impl PaintFactory {
 
     fn do_remove_paint_work(&self, id: &str) -> epaint::Result<()> {
         self.paint_series.borrow_mut().remove(id)?;
-        let cs_key = ColouredShapeKey {
+        let cs_key = ColouredItemKey {
             id: id.to_string(),
-            shape: HueWheelItem::Paint.shape(),
+            shape: ColouredItemType::Paint.shape(),
         };
         self.hue_wheel.remove_item(&cs_key);
         self.list_view.remove_row(id);
