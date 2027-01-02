@@ -30,8 +30,9 @@ use gtk3_ext::{
 };
 
 use colour_math::{HCV, LegacyWeightedAverageMixer, RGBConstants, ScalarAttributeType};
-use colour_math_beigui::MakeColouredShape;
 use colour_math_cairo::CairoSetColour;
+
+use epaint_beigui::MakeColouredShape;
 
 #[cfg(feature = "targeted_mixtures")]
 use colour_math::{IntoRGB, LightLevel, RGB};
@@ -366,7 +367,8 @@ impl MixtureMixer {
 
     fn remove_range_paint(&self, range_paint: &LegacyRangePaint) {
         self.range_paint_spinner_box.remove_paint(range_paint);
-        self.hue_wheel.remove_item(range_paint.key());
+        self.hue_wheel
+            .remove_item(&range_paint.coloured_shape_key());
     }
 
     fn contributions_changed(&self) {
@@ -517,8 +519,8 @@ impl MixtureMixer {
         );
         let mixed_paint = mixed_paint_builder.build();
         self.hue_wheel.add_item(mixed_paint.coloured_shape());
-        #[cfg(feature = "targeted_mixtures")]
-        self.hue_wheel.add_item(mixed_paint.targeted_rgb_shape());
+        // #[cfg(feature = "targeted_mixtures")]
+        // self.hue_wheel.add_item(mixed_paint.targeted_rgb_shape());
         self.list_view.add_row(&mixed_paint.row(&self.attributes));
         self.mix_entry.id_label.set_label(&self.format_mix_id());
         self.mix_entry.name_entry.set_text("");

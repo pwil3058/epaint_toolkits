@@ -23,7 +23,6 @@ use gtk3_ext::{
 use recollections::{recall, remember};
 
 use colour_math::{HCV, ScalarAttributeType};
-use colour_math_beigui::MakeColouredShape;
 use colour_math_gtk::{colour::GdkColour, hue_wheel::GtkHueWheel};
 use gtk3_ext::gtkx::notebook::TabRemoveLabelBuilder;
 
@@ -33,6 +32,8 @@ use epaint::{
     legacy_paint_range::{LegacyPaintRange, LegacyRangePaintFinder},
     properties::PropertyTypes,
 };
+
+use epaint_beigui::MakeColouredShape;
 
 use crate::{
     icons,
