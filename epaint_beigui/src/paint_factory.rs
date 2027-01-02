@@ -8,7 +8,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use colour_math::ScalarAttributeType;
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math_beigui::ColourAttributeType;
+use colour_math_beigui::{ColourAttributeType, ColouredItemKey};
 
 use epaint::PaintRangeId;
 use epaint::paint::Paint;
@@ -16,8 +16,8 @@ use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
 use crate::{
-    ButtonBar, ButtonItem, ContextMenu, MakeColouredShape, PaintEditor, PaintHueWheel,
-    PaintRangeTable, TakenPaint, TextEntry,
+    ButtonBar, ButtonItem, ColouredItem, ContextMenu, PaintEditor, PaintHueWheel, PaintRangeTable,
+    TakenPaint, TextEntry,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -56,8 +56,8 @@ pub enum FactoryAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PendingConfirm {
-    RemovePaint(String),
-    EditDiscardingChanges(String),
+    RemovePaint(ColouredItemKey),
+    EditDiscardingChanges(ColouredItemKey),
     ResetDiscardingRange,
     LoadDiscardingRange,
 }
@@ -139,22 +139,22 @@ where
         match self.paint_editor.take_paint() {
             Ok(TakenPaint::New(paint)) => {
                 let key = paint.key().to_string();
-                let cs_key = paint.coloured_shape_key();
+                let cs_key = paint.coloured_item_key();
                 self.add_or_replace_paint(paint);
                 self.status_message = format!("Added paint '{key}'");
-                self.paint_table.selected_key = Some(key);
+                self.paint_table.selected_key = Some(cs_key.to_owned());
                 self.hue_wheel.selected_key = Some(cs_key);
             }
             Ok(TakenPaint::Edited { edited, original }) => {
                 if edited.key() != original.key() {
                     let _ = self.paint_table.paint_range.remove(original.key());
-                    self.hue_wheel.remove_paint(&original.coloured_shape_key());
+                    self.hue_wheel.remove_paint(&original.coloured_item_key());
                 }
                 let key = edited.key().to_string();
-                let cs_key = edited.coloured_shape_key();
+                let cs_key = edited.coloured_item_key();
                 self.add_or_replace_paint(edited);
                 self.status_message = format!("Updated paint '{key}'");
-                self.paint_table.selected_key = Some(key);
+                self.paint_table.selected_key = Some(cs_key.to_owned());
                 self.hue_wheel.selected_key = Some(cs_key);
             }
             Err(err) => {
@@ -165,47 +165,44 @@ where
 
     fn add_or_replace_paint(&mut self, paint: Paint<M>) {
         if let Some(old) = self.paint_table.paint_range.add(paint.clone()) {
-            self.hue_wheel.remove_paint(&old.coloured_shape_key());
+            self.hue_wheel.remove_paint(&old.coloured_item_key());
         }
         self.hue_wheel.add_paint(&paint);
     }
 
-    pub fn request_edit_paint(&mut self, key: &str) {
+    pub fn request_edit_paint(&mut self, key: &ColouredItemKey) {
         if self.paint_editor.has_changes() {
-            self.pending_confirm = Some(PendingConfirm::EditDiscardingChanges(key.to_string()));
+            self.pending_confirm = Some(PendingConfirm::EditDiscardingChanges(key.to_owned()));
         } else {
             self.perform_edit_paint(key);
         }
     }
 
-    pub fn perform_edit_paint(&mut self, key: &str) {
-        if let Some(paint) = self.paint_table.paint_range.get_paint(key).cloned() {
+    pub fn perform_edit_paint(&mut self, key: &ColouredItemKey) {
+        if let Some(paint) = self.paint_table.paint_range.get_paint(key.id()).cloned() {
             self.paint_editor.edit_paint(&paint);
-            self.paint_table.selected_key = Some(key.to_string());
-            self.hue_wheel.selected_key = Some(paint.coloured_shape_key());
-            self.status_message = format!("Editing '{key}'");
+            self.paint_table.selected_key = Some(paint.coloured_item_key());
+            self.hue_wheel.selected_key = Some(paint.coloured_item_key());
+            self.status_message = format!("Editing '{}:{}'", paint.id, paint.name);
         }
     }
 
-    pub fn request_remove_paint(&mut self, key: &str) {
-        self.pending_confirm = Some(PendingConfirm::RemovePaint(key.to_string()));
+    pub fn request_remove_paint(&mut self, key: &ColouredItemKey) {
+        self.pending_confirm = Some(PendingConfirm::RemovePaint(key.to_owned()));
     }
 
-    pub fn perform_remove_paint(&mut self, key: &str) {
-        if let Ok(paint) = self.paint_table.paint_range.remove(key) {
-            self.hue_wheel.remove_paint(&paint.coloured_shape_key());
-            if self.paint_table.selected_key.as_deref() == Some(key) {
-                self.paint_table.selected_key = None;
-            }
+    pub fn perform_remove_paint(&mut self, key: &ColouredItemKey) {
+        if let Some(paint) = self.paint_table.remove_paint(key) {
+            self.hue_wheel.remove_paint(&paint.coloured_item_key());
             if self
                 .paint_editor
                 .edited_paint
                 .as_ref()
-                .is_some_and(|p| p.key() == key)
+                .is_some_and(|p| p.key() == key.id())
             {
                 self.paint_editor.reset();
             }
-            self.status_message = format!("Removed paint '{key}'");
+            self.status_message = format!("Removed paint '{}:{}'", paint.id, paint.name);
         }
     }
 
@@ -324,7 +321,7 @@ where
         }
     }
 
-    pub fn apply_menu_action(&mut self, op: FactoryPaintOp, key: &str) {
+    pub fn apply_menu_action(&mut self, op: FactoryPaintOp, key: &ColouredItemKey) {
         match op {
             FactoryPaintOp::Edit => self.request_edit_paint(key),
             FactoryPaintOp::Remove => self.request_remove_paint(key),

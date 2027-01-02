@@ -3,14 +3,13 @@
 use std::cmp::Ordering;
 use std::marker::PhantomData;
 
-use colour_math::{ColourAttributes, RGB, fixed_denominator_rational_numbers::UFDRNum};
-use colour_math_beigui::ColourAttributeType;
+use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum};
+use colour_math_beigui::{ColourAttributeType, ColouredItemKey};
 
 use epaint::mixtures::Mixture;
-use epaint::paint::RangePaint;
 use epaint::paint_medium::PaintMedium;
 
-use crate::menu::*;
+use crate::{ColouredItem, menu::*};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MixtureSortColumn {
@@ -24,9 +23,9 @@ pub enum MixtureSortColumn {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MixtureTableAction<A> {
     None,
-    Selected(String),
-    Activated(String),
-    Action(A, String),
+    Selected(ColouredItemKey),
+    Activated(ColouredItemKey),
+    Action(A, ColouredItemKey),
 }
 
 #[derive(Debug)]
@@ -34,12 +33,10 @@ pub struct MixtureList<M: PaintMedium, A: Clone> {
     pub min_width: UFDRNum,
     pub mixtures: Vec<Mixture<M>>,
     pub attr_types: Vec<ColourAttributeType>,
-    pub selected_key: Option<String>,
+    pub selected_key: Option<ColouredItemKey>,
     pub sort_column: MixtureSortColumn,
     pub sort_ascending: bool,
     pub context_menu: ContextMenu<A>,
-    pub targeted_colour: Option<RGB<u8>>,
-    pub components: Vec<(RangePaint<M>, u64)>,
 }
 
 impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
@@ -126,10 +123,22 @@ impl<M: PaintMedium, A: Clone> MixtureList<M, A> {
         }
     }
 
-    pub fn remove_mixture(&mut self, id: &str) -> Option<Mixture<M>> {
+    pub fn remove_mixture(&mut self, key: &ColouredItemKey) -> Option<Mixture<M>> {
         debug_assert!(self.is_sorted_unique());
-        let index = self.mixtures.binary_search_by_key(&id, |m| m.id()).ok()?;
-        Some(self.mixtures.remove(index))
+        let index = self
+            .mixtures
+            .binary_search_by_key(&key.id(), |m| m.id())
+            .ok()?;
+        let mixture = self.mixtures.remove(index);
+        let needs_clearing = if let Some(selected_key) = &self.selected_key {
+            selected_key == &mixture.coloured_item_key()
+        } else {
+            false
+        };
+        if needs_clearing {
+            self.selected_key = None;
+        }
+        Some(mixture)
     }
 
     pub fn mixture(&self, id: &str) -> Option<&Mixture<M>> {
@@ -201,8 +210,6 @@ impl<M: PaintMedium, A> MixtureListBuilder<M, A> {
             sort_ascending: true,
             selected_key: None,
             context_menu: self.context_menu.clone(),
-            targeted_colour: None,
-            components: Vec::new(),
         }
     }
 }

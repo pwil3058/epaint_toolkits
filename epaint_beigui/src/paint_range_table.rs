@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::marker::PhantomData;
 
 use colour_math::{ColourAttributes, fixed_denominator_rational_numbers::UFDRNum};
-use colour_math_beigui::ColourAttributeType;
+use colour_math_beigui::{ColourAttributeType, ColouredItemKey};
 
 use epaint::paint::Paint;
 use epaint::paint_medium::PaintMedium;
@@ -24,9 +24,9 @@ pub enum SortColumn {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaintTableAction<A> {
     None,
-    Selected(String),
-    Activated(String),
-    Action(A, String),
+    Selected(ColouredItemKey),
+    Activated(ColouredItemKey),
+    Action(A, ColouredItemKey),
 }
 
 #[derive(Debug)]
@@ -34,7 +34,7 @@ pub struct PaintRangeTable<M: PaintMedium, A: Clone> {
     pub min_width: UFDRNum,
     pub paint_range: PaintRange<M>,
     pub attr_types: Vec<ColourAttributeType>,
-    pub selected_key: Option<String>,
+    pub selected_key: Option<ColouredItemKey>,
     pub sort_column: SortColumn,
     pub sort_ascending: bool,
     pub context_menu: ContextMenu<A>,
@@ -65,6 +65,14 @@ impl<M: PaintMedium, A: Clone> PaintRangeTable<M, A> {
             }
         });
         paints
+    }
+
+    pub fn remove_paint(&mut self, key: &ColouredItemKey) -> Option<Paint<M>> {
+        let paint = self.paint_range.remove(key.id()).ok()?;
+        if Some(key) == self.selected_key.as_ref() {
+            self.selected_key = None;
+        }
+        Some(paint)
     }
 
     fn compare_paints(&self, a: &Paint<M>, b: &Paint<M>) -> Ordering {

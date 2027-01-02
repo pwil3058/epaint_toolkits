@@ -2,28 +2,28 @@
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{RGB, ScalarAttributeType};
-use colour_math_beigui::{HueWheel, Point};
+use colour_math_beigui::{ColouredItemKey, HueWheel, Point};
 use epaint::PaintMedium;
 use epaint::mixtures::Mixture;
 
-use crate::hue_wheel::{HueWheelItem, IntoHueItem, MakeColouredShape};
+use crate::hue_wheel::{ColouredItem, ColouredItemType, IntoColouredItemType};
 use crate::{ContextMenu, MixComponents};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MixtureWheelAction {
     None,
-    Selected(String),
-    EditMixture(String),
-    RemoveMixture(String),
-    InspectMixture(String),
-    InspectPaint(String),
-    RemovePaint(String),
+    Selected(ColouredItemKey),
+    EditMixture(ColouredItemKey),
+    RemoveMixture(ColouredItemKey),
+    InspectMixture(ColouredItemKey),
+    InspectPaint(ColouredItemKey),
+    RemovePaint(ColouredItemKey),
 }
 
 #[derive(Debug)]
 pub struct MixtureHueWheel {
     pub wheel: HueWheel,
-    pub selected_id: Option<String>,
+    pub selected_id: Option<ColouredItemKey>,
     pub mixture_menu: ContextMenu<MixtureWheelAction>,
     pub paint_menu: ContextMenu<MixtureWheelAction>,
 }
@@ -45,29 +45,29 @@ impl MixtureHueWheel {
 
     pub fn menu_for_point(&self, point: &Point) -> Option<ContextMenu<MixtureWheelAction>> {
         let coloured_shape = self.wheel.item_at_point(*point)?;
-        let item_id = coloured_shape.id();
-        match coloured_shape.shape().into_hue_item() {
-            HueWheelItem::Mixture => Some(
+        let ci_key = coloured_shape.key();
+        match coloured_shape.shape().into_coloured_item_type() {
+            ColouredItemType::Mixture => Some(
                 ContextMenu::new()
-                    .item("Edit", MixtureWheelAction::EditMixture(item_id.to_string()))
+                    .item("Edit", MixtureWheelAction::EditMixture(ci_key.to_owned()))
                     .item(
                         "Inspect",
-                        MixtureWheelAction::InspectMixture(item_id.to_string()),
+                        MixtureWheelAction::InspectMixture(ci_key.to_owned()),
                     )
                     .item(
                         "Remove",
-                        MixtureWheelAction::RemoveMixture(item_id.to_string()),
+                        MixtureWheelAction::RemoveMixture(ci_key.to_owned()),
                     ),
             ),
-            HueWheelItem::Paint => Some(
+            ColouredItemType::Paint => Some(
                 ContextMenu::new()
                     .item(
                         "Inspect",
-                        MixtureWheelAction::InspectPaint(item_id.to_string()),
+                        MixtureWheelAction::InspectPaint(ci_key.to_owned()),
                     )
                     .item(
                         "Remove from Palette",
-                        MixtureWheelAction::RemovePaint(item_id.to_string()),
+                        MixtureWheelAction::RemovePaint(ci_key.to_owned()),
                     ),
             ),
             _ => None,

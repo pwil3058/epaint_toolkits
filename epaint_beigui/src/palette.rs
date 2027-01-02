@@ -6,7 +6,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
 use colour_math::{RGB, ScalarAttributeType};
-use colour_math_beigui::ColourAttributeType;
+use colour_math_beigui::{ColourAttributeType, ColouredItemKey};
 
 use epaint::mixtures::{MixingSession, Mixture};
 use epaint::paint::RangePaint;
@@ -14,7 +14,7 @@ use epaint::paint_medium::PaintMedium;
 use epaint::paint_range::PaintRange;
 
 use crate::{
-    MakeColouredShape, MixingSessionEditor, MixtureHueWheel, MixtureMaker, PaintRangeManager,
+    ColouredItem, MixingSessionEditor, MixtureHueWheel, MixtureMaker, PaintRangeManager,
     SessionAction,
 };
 
@@ -44,6 +44,7 @@ pub struct Palette<M: PaintMedium> {
     pub session_editor: MixingSessionEditor<M>,
     pub status_message: String,
     pub hue_wheel: MixtureHueWheel,
+    pub inspected_paints: Vec<RangePaint<M>>,
     pub inspected_mixtures: Vec<Mixture<M>>,
     pub target_colour: Option<RGB<u8>>,
 }
@@ -74,7 +75,8 @@ where
         }
         self.hue_wheel
             .wheel
-            .remove_item(&range_paint.coloured_shape_key());
+            .remove_item(&range_paint.coloured_item_key());
+        self.close_inspected_paint(range_paint.id());
         self.mixture_maker.sync_button_states();
     }
 
@@ -93,8 +95,7 @@ where
     pub fn commit_mixture(&mut self, mixture: Mixture<M>) {
         self.hue_wheel
             .wheel
-            .remove_item(&mixture.coloured_shape_key());
-        self.hue_wheel.wheel.set_target_colour(None::<&RGB<u8>>);
+            .remove_item(&mixture.coloured_item_key());
         self.hue_wheel.wheel.add_item(mixture.coloured_shape());
         self.session_editor.add_or_update_mixture(mixture);
     }
@@ -107,10 +108,8 @@ where
         self.set_target_colour(mixture.targeted_colour.as_ref());
     }
 
-    pub fn remove_mixture_from_wheel(&mut self, mixture: &Mixture<M>) {
-        self.hue_wheel
-            .wheel
-            .remove_item(&mixture.coloured_shape_key());
+    pub fn remove_mixture_from_wheel(&mut self, key: &ColouredItemKey) {
+        self.hue_wheel.wheel.remove_item(key);
     }
 
     pub fn sync_hue_wheel_from_session(&mut self) {
@@ -123,6 +122,31 @@ where
         }
         self.inspected_mixtures
             .retain(|m| self.session_editor.mixture_list.mixture(&m.id).is_some());
+    }
+
+    pub fn inspect_paint(&mut self, key: &str) {
+        if let Some(comp) = self
+            .mixture_maker
+            .mix_components
+            .mix_components
+            .iter()
+            .find(|c| c.range_paint.key() == key)
+        {
+            let rp = comp.range_paint.clone();
+            if let Some(existing) = self
+                .inspected_paints
+                .iter_mut()
+                .find(|p| p.key() == rp.key())
+            {
+                *existing = rp;
+            } else {
+                self.inspected_paints.push(rp);
+            }
+        }
+    }
+
+    pub fn close_inspected_paint(&mut self, key: &str) {
+        self.inspected_paints.retain(|p| p.key() != key);
     }
 
     pub fn inspect_mixture(&mut self, id: &str) {
@@ -208,6 +232,7 @@ where
             session_editor: session_builder.build(),
             status_message: String::new(),
             hue_wheel: wheel_maker.build(),
+            inspected_paints: Vec::new(),
             inspected_mixtures: Vec::new(),
             target_colour: None,
         }

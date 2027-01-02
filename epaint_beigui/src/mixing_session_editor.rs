@@ -6,7 +6,7 @@ use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 use colour_math::fixed_denominator_rational_numbers::UFDRNum;
-use colour_math_beigui::ColourAttributeType;
+use colour_math_beigui::{ColourAttributeType, ColouredItemKey};
 use epaint::mixtures::{MixingSession, Mixture};
 use epaint::paint_medium::PaintMedium;
 use serde::{Serialize, de::DeserializeOwned};
@@ -37,7 +37,7 @@ pub enum SessionAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionConfirm {
-    RemoveMixture(String),
+    RemoveMixture(ColouredItemKey),
     ResetDiscardingSession,
     LoadDiscardingSession,
 }
@@ -104,16 +104,13 @@ where
         self.sync_button_states();
     }
 
-    pub fn request_remove_mixture(&mut self, id: &str) {
-        self.pending_confirm = Some(SessionConfirm::RemoveMixture(id.to_string()));
+    pub fn request_remove_mixture(&mut self, key: &ColouredItemKey) {
+        self.pending_confirm = Some(SessionConfirm::RemoveMixture(key.clone()));
     }
 
-    pub fn perform_remove_mixture(&mut self, id: &str) {
-        if self.mixture_list.remove_mixture(id).is_some() {
-            if self.mixture_list.selected_key.as_deref() == Some(id) {
-                self.mixture_list.selected_key = None;
-            }
-            self.status_message = format!("Removed mixture '{id}'");
+    pub fn perform_remove_mixture(&mut self, key: &ColouredItemKey) {
+        if let Some(mixture) = self.mixture_list.remove_mixture(key) {
+            self.status_message = format!("Removed mixture '{}:{}'", mixture.id(), mixture.name());
         }
         self.sync_button_states();
     }
@@ -150,12 +147,16 @@ where
         }
     }
 
-    pub fn apply_menu_action(&mut self, op: MixtureItemOp, id: &str) -> Option<Mixture<M>> {
+    pub fn apply_menu_action(
+        &mut self,
+        op: MixtureItemOp,
+        key: &ColouredItemKey,
+    ) -> Option<Mixture<M>> {
         match op {
-            MixtureItemOp::Edit => self.mixture_list.mixture(id).cloned(),
+            MixtureItemOp::Edit => self.mixture_list.mixture(key.id()).cloned(),
             MixtureItemOp::Inspect => None,
             MixtureItemOp::Remove => {
-                self.request_remove_mixture(id);
+                self.request_remove_mixture(key);
                 None
             }
         }
