@@ -223,7 +223,7 @@ impl GuiRunner {
             Message::Wheel(w_msg) => {
                 update_hue_wheel(&mut self.standalone_wheel, &mut self.wheel_ui, &w_msg);
                 if let HueWheelMessage::ShapeClicked(id) = w_msg {
-                    self.status = format!("Clicked wheel item: {id}");
+                    self.status = format!("Clicked wheel item: {id:?}");
                 }
                 Task::none()
             }

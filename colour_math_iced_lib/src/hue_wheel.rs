@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Peter Williams <pwil3058@bigpond.net.au> <pwil3058@gmail.com>.
 
-use colour_math::ScalarAttributeType;
-use colour_math::fixed_denominator_rational_numbers::FDRNum;
-use colour_math_beigui::{HueWheel, Point};
 use iced::mouse;
 use iced::widget::canvas::{self, Canvas, Event, Geometry};
 use iced::widget::{button, column, container, radio, row, space, stack, text};
 use iced::{Alignment, Color, Element, Length, Padding, Rectangle, Renderer, Theme, Vector};
+
+use colour_math::ScalarAttributeType;
+use colour_math::fixed_denominator_rational_numbers::FDRNum;
+use colour_math_beigui::{ColouredShapeKey, HueWheel, Point};
 
 use crate::ColourMathFrom;
 use crate::drawer::IcedDrawer;
@@ -19,7 +20,7 @@ pub enum HueWheelMessage {
     ZoomIn,
     ZoomOut,
     HoverChanged(Option<(String, iced::Point)>),
-    ShapeClicked(String),
+    ShapeClicked(ColouredShapeKey),
     ShapeSecondaryClicked(String, iced::Point),
 }
 
@@ -189,7 +190,7 @@ impl<'a> canvas::Program<HueWheelMessage> for HueWheelProgram<'a> {
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 if let Some(shape) = self.wheel.item_at_point(pt) {
                     Some(canvas::Action::publish(HueWheelMessage::ShapeClicked(
-                        shape.id().to_string(),
+                        shape.key().clone(),
                     )))
                 } else {
                     state.dragging_from = Some(pos);
